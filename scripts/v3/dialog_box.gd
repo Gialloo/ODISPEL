@@ -44,6 +44,8 @@ var _choices: VBoxContainer
 var _waiting_choice: bool = false
 var _speaker_col: Color = Ui.YELLOW
 var _speaker_side: String = "sx"
+var _voice_id: String = ""        # chi parla: il suo tic accompagna le lettere che compaiono (0.67)
+var _voice_at: int = 0            # ultima lettera che ha fatto il tic
 var _auto: Button
 var _log_btn: Button
 var _log: Control = null
@@ -131,6 +133,7 @@ func play(lines: Array, recap: String = "") -> void:
 	_stage.modulate.a = 0.0
 	create_tween().tween_property(_stage, "modulate:a", 1.0, 0.15)
 	Breadcrumb.mark("dialogo")
+	Sfx.music_talk(true)
 	_layout()
 	_next()
 
@@ -240,6 +243,9 @@ func _next() -> void:
 	_text.text = str(ln.get("testo", ""))
 	_shown = 0.0
 	_auto_t = 0.0
+	_voice_id = id
+	_voice_at = 0
+	Sfx.play("battuta")
 	_text.visible_characters = 0 if _cps() > 0.0 else -1
 	history.append({"nome": display, "col": _speaker_col.to_html(false), "testo": _text.text})
 	if history.size() > LOG_MAX:
@@ -272,6 +278,17 @@ func _next() -> void:
 		_stage.move_child(p, 2 if talking else 1)
 	_layout()
 	Settings.buzz(6)
+
+
+# un tic ogni 3 lettere che compaiono (gli spazi e la punteggiatura non parlano): ritmo da fumetto, non da macchina da scrivere
+func _voice_tick() -> void:
+	var n: int = mini(_text.visible_characters, _text.text.length())
+	if n - _voice_at < 3:
+		return
+	_voice_at = n
+	var c: String = _text.text.substr(n - 1, 1)
+	if c != " " and c != "," and c != "." and c != "!" and c != "?":
+		Sfx.voice(_voice_id)
 
 
 func _done() -> bool:
@@ -441,6 +458,7 @@ func _close(skipped: bool) -> void:
 		return
 	_active = false
 	_stage.visible = false
+	Sfx.music_talk(false)
 	close_log()
 	if skipped and _recap != "":
 		_recap_lbl.text = "RIASSUNTO · " + _recap
@@ -465,6 +483,7 @@ func _process(delta: float) -> void:
 	_shown += delta * (cps if cps > 0.0 else 100000.0)
 	if _text.visible_characters >= 0:
 		_text.visible_characters = int(_shown)
+		_voice_tick()
 	if not _waiting_choice and _done():
 		_maybe_choices()
 		if Settings.auto_text and not _waiting_choice:

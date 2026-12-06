@@ -26,7 +26,7 @@ func _run() -> void:
 		_chk(st != null and st.get_length() > 0.02, "effetto " + str(n))
 		if st != null:
 			_chk(st.get_length() < 4.0, "effetto corto " + str(n))
-	for track in ["battaglia", "boss"]:
+	for track in ["battaglia", "boss", "quartiere"]:
 		var lens: Array = []
 		for stem in Sfx.STEMS:
 			var st: AudioStream = load("%smusica/%s_%s.ogg" % [Sfx.DIR, track, stem]) as AudioStream

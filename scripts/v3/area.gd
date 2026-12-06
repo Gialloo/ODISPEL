@@ -581,6 +581,7 @@ func _prompt_show() -> void:
 		return
 	_prompt_last = _prompt.text
 	if _prompt.visible:
+		Sfx.play("esamina")        # 0.67: avvicinarsi a qualcosa si sente, non solo si vede
 		_prompt.pivot_offset = _prompt.get_combined_minimum_size() * 0.5
 		_prompt.scale = Vector2(1.25, 1.25)
 		_prompt.create_tween().tween_property(_prompt, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

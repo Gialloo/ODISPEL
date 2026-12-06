@@ -1,5 +1,13 @@
 # Novità
 
+## 0.67.0 · Il quartiere ha un suono
+
+- **Musica del quartiere**: il titolo, la strada, le scene e il finale non sono più muti. Un lo-fi notturno che cambia dosaggio con la schermata (tema al titolo, batteria in strada, solo tappeto sotto le scene) senza mai ripartire da capo.
+- **Mentre si legge** una battuta la batteria e il tema si fanno da parte.
+- **Voci nei dialoghi**: ognuno ha il suo tic mentre compaiono le lettere (Saul basso, Rio alto, Echo digitale). Si spegne nelle Impostazioni, «Voci nei dialoghi».
+- **Pulsanti e strada**: ogni pulsante risponde con un suono, e avvicinarsi a qualcosa da guardare si sente.
+- Tutto sintetizzato da `tools/gen_suoni.py` (CC0), circa 1 MB in più.
+
 ## 0.66.3 · Più fluido
 
 - Niente più scatti a ogni cambio di turno: i ritratti di chi gioca dopo si caricano in anticipo.

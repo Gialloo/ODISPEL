@@ -151,6 +151,7 @@ func go(screen: String, args: Dictionary = {}) -> void:
 		current.call("configure", args)
 	add_child(current)
 	move_child(current, 0)
+	Sfx.music_for(screen)          # 0.67: anche titolo, strada e scene hanno la loro musica (la battaglia sceglie da sola)
 	await get_tree().process_frame
 	screen_shown.emit()
 	var tw2 := create_tween().set_ignore_time_scale(true)

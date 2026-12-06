@@ -23,7 +23,22 @@ const GAIN: Dictionary = {
 	"colpo": -4.0, "colpo_forte": -3.0, "critico": -1.0, "scudo": -4.0, "ferita": -3.0, "cura": -4.0,
 	"schivata": -5.0, "break": 0.0, "camera": -9.0, "combo": -6.0, "ko": -3.0, "colpo_finale": 0.0,
 	"cutin": -3.0, "turno": -8.0, "ui_sposta": -12.0, "ui_ok": -8.0, "ui_indietro": -8.0,
-	"vittoria": -2.0, "sconfitta": -3.0,
+	"vittoria": -2.0, "sconfitta": -3.0, "voce": -17.0, "battuta": -16.0, "esamina": -9.0,
+}
+# FUORI DALLA BATTAGLIA (0.67, 6/12/2026, P0 «audio» del game director): titolo, strada e scene non sono piu' muti.
+# La musica del quartiere ha gli stessi quattro strati della battaglia; ogni schermata ne sceglie il dosaggio.
+const MIX_SCHERMATA: Dictionary = {
+	"menu": [1.0, 0.0, 0.8, 1.0],      # titolo: tappeto, piano e tema, senza batteria
+	"area": [1.0, 0.85, 0.65, 0.0],    # strada: si cammina a tempo, il tema resta per il titolo e il finale
+	"scene": [1.0, 0.0, 0.5, 0.0],     # scene di storia: sotto le parole, mai sopra
+	"card": [1.0, 0.0, 0.8, 0.6],      # cartello del capitolo
+	"ending": [1.0, 0.85, 0.8, 1.0],   # finale: tutto il quartiere insieme
+}
+# mentre si legge una battuta la batteria e il tema si fanno da parte (si legge meglio)
+const MIX_DIALOGO: Array = [1.0, 0.45, 0.8, 0.5]
+# la «voce» di ognuno: lo stesso tic, intonato diverso (scelta provvisoria, l'ultima parola e' dell'autore)
+const VOCI: Dictionary = {
+	"lance": 0.95, "nox": 1.18, "rio": 1.32, "saul": 0.8, "echo": 1.55, "distributore": 0.66,
 }
 const QUIET_DB: float = -60.0
 
@@ -44,6 +59,7 @@ var _duck: float = 1.0              # la musica si abbassa sotto il cut-in e il 
 var _duck_until: int = 0
 var _fade_out: float = -1.0         # >= 0: secondi che mancano al silenzio (la musica sta sfumando)
 var _fade_len: float = 1.0
+var _talk: bool = false             # un dialogo e' aperto: strati abbassati con MIX_DIALOGO
 
 
 # ---------------------------------------------------------------- funzioni da chiamare
@@ -86,10 +102,31 @@ static func duck(sec: float) -> void:
 		s._duck_until = Time.get_ticks_msec() + int(sec * 1000.0)
 
 
-static func music_start(track: String) -> void:
+static func music_start(track: String, levels: Array = []) -> void:
 	var s: Sfx = _inst()
 	if s != null:
-		s._start_music(track)
+		s._start_music(track, levels)
+
+
+# musica giusta per la schermata (menu, strada, scene...): la battaglia sceglie da sola la sua
+static func music_for(screen: String) -> void:
+	if MIX_SCHERMATA.has(screen):
+		music_start("quartiere", MIX_SCHERMATA[screen])
+
+
+static func music_talk(on: bool) -> void:
+	if _me != null and is_instance_valid(_me):
+		_me._talk = on
+
+
+# un tic della «voce» di chi parla (dialoghi): niente per il narratore e per chi non ha voce
+static func voice(id: String) -> void:
+	Settings.ensure_loaded()
+	if not Settings.voices or not VOCI.has(id):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	play("voce", 0.0, float(VOCI[id]) * rng.randf_range(0.96, 1.04))
 
 
 static func music_stop(fade: float = 0.5) -> void:
@@ -164,16 +201,17 @@ func _play(sfx_name: String, delay: float, pitch: float, db: float) -> void:
 	p.play()
 
 
-func _start_music(track: String) -> void:
+func _start_music(track: String, levels: Array = []) -> void:
 	if not is_inside_tree():
 		await ready
 	_fade_out = -1.0
 	_level = 0
 	_hold_until = 0
-	_want = [1.0, 0.35, 0.0, 0.0]
-	_vol = _want.duplicate()
+	_talk = false
+	_want = [1.0, 0.35, 0.0, 0.0] if levels.size() != STEMS.size() else levels.duplicate()
 	if _track == track and _music.playing:
-		return
+		return            # stessa musica: gli strati scivolano verso il nuovo dosaggio, senza ripartire
+	_vol = _want.duplicate()
 	_track = track
 	_sync = AudioStreamSynchronized.new()
 	_sync.stream_count = STEMS.size()
@@ -208,6 +246,8 @@ func _process(delta: float) -> void:
 		_set_level(mini(_level, 2))
 	for i in STEMS.size():
 		var w: float = float(_want[i])
+		if _talk and _track == "quartiere":
+			w *= float(MIX_DIALOGO[i])
 		var v: float = float(_vol[i])
 		# sale svelto (si sente subito che il COMBO conta), scende piano
 		v = move_toward(v, w, delta * (2.5 if w > v else 0.6))
