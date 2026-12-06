@@ -58,5 +58,6 @@ godot --headless --path . -s tools/v3_sagome.gd                     # rifà le s
 4. `godot --headless --path . --export-release "Windows Desktop" build/win/OFFICIAL_DEMO_ODISPEL.exe` e zip in `releases/OFFICIAL DEMO ODISPEL pc vX.Y.Z.zip`.
 5. `releases/SHA256SUMS.txt`, commit, push sul branch `claude/v3-prologo` del repo `Gialloo/ODISPEL` (branch orfano, niente storia in comune con la V2):
    il workflow `itch.yml` verifica la firma con apksigner e carica sulla pagina della V2 `boomeranza/odispel`, canali `android-v3` e `windows-v3`.
+6. Aggiorna i link di download del sito (`sito/index.html`, cerca la versione vecchia): il workflow `sito.yml` lo ripubblica su https://gialloo.github.io/ODISPEL/.
 
 Pacchetto Android: `com.gialloo.odispel.v3` (convive con la V2 sul telefono).

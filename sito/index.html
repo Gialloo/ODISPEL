@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ODISPEL · Tutti guardano. Pochi vedono.</title>
+<meta name="description" content="ODISPEL: una città di oggi, un velo che la separa dalla magia e quattro persone che non si sarebbero mai scelte. Gioca gratis l'atto 1 su Android e PC.">
+<meta name="theme-color" content="#060a16">
+<meta property="og:title" content="ODISPEL · Tutti guardano. Pochi vedono.">
+<meta property="og:description" content="Gioco di ruolo 3D a turni, notte urbana e neon. Demo gratuita dell'atto 1 per Android e PC.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gialloo.github.io/ODISPEL/">
+<meta property="og:image" content="https://gialloo.github.io/ODISPEL/img/20_ingresso_boss.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://gialloo.github.io/ODISPEL/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060a16'/%3E%3Crect x='10' y='10' width='12' height='12' fill='%2335f2e1' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/lance.webp"><link rel="preload" as="image" href="img/nox.webp"><link rel="preload" as="image" href="img/saul.webp"><link rel="preload" as="image" href="img/rio.webp">
+<style>
+/* VOICE occasion: sito ufficiale di un gioco, notte urbana e neon, immersivo ma leggero
+   IDEA si entra nel gioco: l'insegna ODISPEL si accende, il vetro si rompe come nel Break, la città si apre mentre scorri
+   PICTURE una scena fissata sullo schermo: cielo, due file di palazzi e la squadra che sale e si apre a ventaglio con lo scorrimento
+   COLOUR notte blu #060a16, inchiostro #eef4ff, colori dei quattro, ciano neon #35f2e1 per le azioni
+   TYPE Dela Gothic One (titoli da manga, larga e pesante) + testo di sistema, testo di sistema per leggere
+   LAYOUT laptop: scena a tutto schermo, titolo in alto a sinistra; telefono: titolo in alto, squadra nella metà bassa */
+:root{color-scheme:dark;--bg:#060a16;--bg2:#0c1326;--bg3:#141e38;--ink:#eef4ff;--dim:#a8b5d8;--line:#1d2846;--neon:#35f2e1;--lance:#ff4d5e;--nox:#5468ff;--saul:#2fd27f;--rio:#a85cff;--unk:#6f6790;--pad:max(5vw,16px,env(safe-area-inset-left,0px));--padr:max(5vw,16px,env(safe-area-inset-right,0px));--top:64px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body.lock{overflow:hidden}
+a{color:inherit}
+img{display:block}
+h1,h2,h3{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line-height:1;letter-spacing:.01em;margin:0}
+p{margin:0 0 14px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--neon);outline-offset:3px}
+.in{max-width:1240px;margin:0 auto}
+.band{padding:clamp(64px,9vw,128px) var(--padr) clamp(64px,9vw,128px) var(--pad)}
+.kick{display:inline-flex;align-items:center;gap:10px;color:var(--neon);font-weight:700;font-size:15px;margin-bottom:14px}
+.kick::before{content:"";width:22px;height:3px;background:var(--neon)}
+h2{font-size:clamp(32px,4.8vw,60px);margin-bottom:24px}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;font-weight:700;text-decoration:none;border:2px solid var(--neon);border-radius:3px;white-space:nowrap;overflow:hidden;transition:color .2s,border-color .2s,transform .15s}
+.btn::before{content:"";position:absolute;inset:0;background:var(--neon);transform:translateX(-101%);transition:transform .25s cubic-bezier(.2,.8,.2,1);z-index:-1}
+.btn{z-index:0}
+.btn.p{color:#14100a;background:var(--neon)}
+.btn.p::before{background:#fff}
+.btn.g{color:var(--neon)}
+.btn:hover::before{transform:none}
+.btn.g:hover{color:#14100a}
+.btn:active{transform:scale(.97)}
+/* entrata */
+.intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#03050c;cursor:pointer}
+.intro.cracked{background:transparent}
+.sign{font-family:"Dela Gothic One",Impact,sans-serif;font-size:clamp(44px,11vw,150px);letter-spacing:.02em;color:#18223d;transition:opacity .15s}
+.sign.on{color:#e8fffd;text-shadow:0 0 8px #35f2e1,0 0 28px #35f2e1,0 0 70px rgba(53,242,225,.6);animation:flick 1s steps(1) both}
+@keyframes flick{0%{opacity:.2}8%{opacity:1}12%{opacity:.3}20%{opacity:1}26%{opacity:.5}30%,100%{opacity:1}}
+.intro svg{position:absolute;inset:0;width:100%;height:100%}
+.shard{position:absolute;inset:0;background:#03050c;will-change:transform,opacity;transition:transform .85s cubic-bezier(.3,.6,.2,1),opacity .85s ease-in}
+.cracks{position:absolute;inset:0;width:100%;height:100%;will-change:opacity;transition:opacity .5s .15s}
+.skip{position:absolute;right:var(--padr);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:none;border:1px solid #3a3358;color:#8e86ad;padding:8px 14px;font-size:14px;min-height:44px}
+/* testata */
+.top{position:fixed;left:0;right:0;top:0;z-index:20;will-change:transform;padding:env(safe-area-inset-top,0px) var(--padr) 0 var(--pad);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+.top.solid{background:rgba(6,10,22,.94);border-color:var(--line)}
+.top .in{display:flex;align-items:center;gap:28px;height:var(--top)}
+.logo{font-family:"Dela Gothic One",Impact,sans-serif;font-size:21px;letter-spacing:.04em;text-decoration:none;display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo i{width:12px;height:12px;background:var(--neon);transform:rotate(45deg);box-shadow:0 0 12px var(--neon)}
+.links{display:flex;gap:26px}
+.links a{text-decoration:none;color:var(--dim);font-weight:600;font-size:15px;padding:6px 0;border-bottom:2px solid transparent;transition:color .2s}
+.links a:hover,.links a.on{color:var(--ink);border-color:var(--neon)}
+.top .btn{min-height:42px;padding:0 18px;font-size:15px}
+.burger{display:none;width:48px;height:48px;border:0;background:transparent;position:relative;margin-right:-10px}
+.burger span,.burger span::before,.burger span::after{position:absolute;left:12px;width:24px;height:2px;background:var(--ink);content:""}
+.burger span{top:23px}.burger span::before{top:-7px;left:0}.burger span::after{top:7px;left:0}
+.menu{position:fixed;inset:0;z-index:30;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 8px) var(--padr) calc(32px + env(safe-area-inset-bottom,0px)) var(--pad);display:flex;flex-direction:column}
+.menu .x{align-self:flex-end;width:48px;height:48px;border:0;background:transparent;font-size:34px;line-height:1}
+.menu nav{display:flex;flex-direction:column;margin-top:12px}
+.menu nav a{font-family:"Dela Gothic One",Impact,sans-serif;font-size:34px;text-decoration:none;padding:10px 0;border-bottom:1px solid var(--line);animation:mi .4s both}
+.menu nav a:nth-child(2){animation-delay:.04s}.menu nav a:nth-child(3){animation-delay:.08s}.menu nav a:nth-child(4){animation-delay:.12s}.menu nav a:nth-child(5){animation-delay:.16s}.menu nav a:nth-child(6){animation-delay:.2s}
+@keyframes mi{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+.menu .btn{margin-top:auto}
+/* scena */
+.scene{position:relative;height:210svh}
+.pin{position:sticky;top:0;height:100svh;overflow:hidden;background:radial-gradient(70% 60% at 70% 20%,#123a78 0%,transparent 70%),radial-gradient(50% 40% at 15% 80%,rgba(255,77,94,.18) 0%,transparent 70%),linear-gradient(#03050c,#0a1430 60%,#0d1a3a)}
+.layer{position:absolute;left:0;right:0;bottom:0;will-change:transform}
+.layer svg{display:block;width:100%;height:100%}
+.far{height:62%}.near{height:44%}
+.stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 12%,#fff7,transparent),radial-gradient(1.5px 1.5px at 85% 40%,#fff6,transparent),radial-gradient(1px 1px at 40% 8%,#fff6,transparent),radial-gradient(1px 1px at 55% 22%,#fff5,transparent)}
+.head{position:absolute;z-index:4;left:var(--pad);right:var(--padr);top:calc(var(--top) + env(safe-area-inset-top,0px) + clamp(16px,6vh,72px));will-change:transform,opacity}
+.head h1{font-size:clamp(56px,9.4vw,150px);line-height:.95;text-shadow:0 0 50px rgba(53,242,225,.18)}
+.head .tag{font-family:"Dela Gothic One",Impact,sans-serif;font-size:clamp(19px,2.1vw,30px);color:var(--neon);margin:14px 0 12px}
+.head p{color:var(--dim);font-size:clamp(17px,1.4vw,19px);max-width:27em;margin:0}
+.head .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.head .meta{margin-top:12px;font-size:14px;color:var(--dim)}
+.crew{position:absolute;z-index:3;left:0;right:0;bottom:0;height:72%;display:flex;justify-content:flex-end;align-items:flex-end;padding-right:var(--padr);--mw:15vw;--mg:-1.5vw}
+.mate{position:relative;border-top:3px solid var(--c);background:linear-gradient(color-mix(in srgb,var(--c) 30%,transparent),transparent 60%);height:100%;flex:0 0 var(--mw);width:var(--mw);margin-left:var(--mg);will-change:transform;text-decoration:none;overflow:hidden}
+.mate:first-child{margin-left:0}
+.mate img{position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-width:none;height:100%;width:auto;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.mate b{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;font-size:clamp(15px,1.7vw,24px);padding:4px 12px;background:var(--c);color:#0b0714;opacity:0;transition:opacity .3s;white-space:nowrap}
+.hint{position:absolute;z-index:5;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:13px;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:6px}
+.hint i{width:2px;height:28px;background:linear-gradient(var(--neon),transparent);animation:dr 1.6s infinite}
+@keyframes dr{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+/* striscia */
+.stripw{overflow:hidden;position:relative;z-index:6;padding:12px 0;margin-top:-12px}
+.strip{overflow:hidden;background:var(--neon);color:#0b0714;padding:14px 0;transform:rotate(-1.5deg);margin:0 -2vw;position:relative}
+.strip div{display:flex;width:max-content;animation:mq 26s linear infinite}
+.strip span{font-family:"Dela Gothic One",Impact,sans-serif;font-size:clamp(18px,2.3vw,28px);padding:0 22px;white-space:nowrap}
+.strip span::after{content:"";display:inline-block;width:.42em;height:.42em;background:#0b0714;transform:rotate(45deg);margin-left:44px;vertical-align:.18em}
+@keyframes mq{to{transform:translateX(-50%)}}
+/* storia */
+.story .in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:start}
+.words{font-family:"Dela Gothic One",Impact,sans-serif;font-size:clamp(36px,4.8vw,64px);line-height:1.06;margin:0}
+.words span{opacity:.28;transition:opacity .25s,color .25s}
+.mate{will-change:transform}
+.mate b{will-change:opacity}
+.words span.on{opacity:1}
+.crew.lab .mate b{opacity:1}
+.words span.hi{color:var(--neon)}
+.story .words{will-change:transform;contain:paint}
+.story p{font-size:18px;color:var(--dim)}
+.story .words{font-size:clamp(28px,3.7vw,50px);line-height:1.15;color:var(--ink);line-height:1.06;margin:0}
+/* personaggi */
+.cast{--c:var(--lance);position:relative;overflow:hidden;background:radial-gradient(80% 70% at 72% 45%,color-mix(in srgb,var(--c) 50%,transparent) 0%,transparent 62%),var(--bg2);padding-bottom:clamp(40px,5vw,72px)}
+.cast .in{position:relative}
+.ghost{position:absolute;right:-2vw;top:clamp(70px,9vw,120px);font-family:"Dela Gothic One",Impact,sans-serif;font-size:clamp(110px,17vw,250px);line-height:.85;color:transparent;-webkit-text-stroke:2px color-mix(in srgb,var(--c) 70%,#fff);opacity:.22;pointer-events:none;white-space:nowrap;user-select:none;will-change:transform}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'info art' 'picker art';column-gap:32px;align-items:end;min-height:580px;touch-action:pan-y}
+.info{grid-area:info;position:relative;z-index:2;align-self:center;padding-bottom:20px}
+.art{grid-area:art;position:relative;height:min(70svh,660px);min-height:420px;perspective:900px}
+.picker{grid-area:picker;position:relative;z-index:3;display:flex;align-items:center;gap:14px;border-top:1px solid rgba(255,255,255,.12);padding-top:22px}
+.role{display:inline-block;background:var(--c);color:#0b0714;font-weight:800;font-size:14px;padding:5px 12px;margin-bottom:14px}
+.name{font-size:clamp(48px,6.6vw,92px);margin-bottom:16px}
+.quote{font-size:clamp(19px,1.7vw,22px);line-height:1.45;margin-bottom:16px;padding-left:16px;border-left:3px solid var(--c)}
+.desc{color:var(--dim);font-size:17px;max-width:34em}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.stat{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);padding:12px 14px}
+.stat small{display:block;color:var(--dim);font-size:13px;margin-bottom:2px}
+.stat span{font-weight:600;font-size:15px;line-height:1.35;display:block}
+.slab{position:absolute;left:12%;right:12%;bottom:6%;top:14%;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 85%,#fff 0%),color-mix(in srgb,var(--c) 30%,transparent));clip-path:polygon(18% 0,100% 6%,84% 100%,0 92%);opacity:.55;transition:background .5s;will-change:transform}
+.fig{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform;transition:transform .2s ease-out}
+.fig img,.fig svg{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-50%) translateZ(40px);-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.art.swap .fig img,.art.swap .fig svg{animation:sw .5s cubic-bezier(.2,.8,.2,1)}
+.info.swap>*{animation:fi .5s cubic-bezier(.2,.8,.2,1) both}
+.info.swap>*:nth-child(2){animation-delay:.04s}.info.swap>*:nth-child(3){animation-delay:.08s}.info.swap>*:nth-child(4){animation-delay:.12s}.info.swap>*:nth-child(5){animation-delay:.16s}
+@keyframes sw{from{opacity:0;transform:translateX(calc(-50% + 60px * var(--d,1))) translateZ(40px)}to{opacity:1}}
+@keyframes fi{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.thumbs{display:flex;gap:10px;flex-wrap:nowrap}
+.th{--c:var(--lance);flex:0 0 auto;width:58px;height:58px;border-radius:50%;padding:0;border:3px solid transparent;background:color-mix(in srgb,var(--c) 55%,#0b0714);overflow:hidden;transition:transform .15s,border-color .15s}
+.th img{width:100%;height:100%;object-fit:cover}
+.th[aria-pressed=true]{border-color:#fff;transform:scale(1.1)}
+.th:hover{transform:scale(1.06)}
+.th.q{display:grid;place-items:center;font-family:"Dela Gothic One",Impact,sans-serif;font-size:26px;color:#d7d0f0;border:2px dashed rgba(255,255,255,.3)}
+.th.q[aria-pressed=true]{border:3px solid #fff}
+.nav2{margin-left:auto;display:flex;gap:8px}
+.nav2 button{width:50px;height:50px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);font-size:22px;transition:border-color .15s,background .15s}
+.nav2 button:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+.count{color:var(--dim);font-size:14px;white-space:nowrap}
+.hintc{font-size:13px;color:var(--dim);display:none}
+/* mondo a riquadri */
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(200px,auto);gap:16px}
+.tile{position:relative;overflow:hidden;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:26px;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .25s,border-color .25s}
+.tile:hover{transform:translateY(-4px);border-color:var(--c)}
+.tile h3{font-size:clamp(22px,2vw,30px);margin-bottom:8px}
+.tile p{color:var(--dim);margin:0;font-size:16px}
+.tile.big{grid-column:span 2;grid-row:span 2;background:radial-gradient(80% 70% at 70% 30%,rgba(168,92,255,.45),transparent 70%),var(--bg2)}
+.tile.wide{grid-column:span 2}
+.tile .art2{position:absolute;right:-10px;top:-10px;width:62%;max-width:360px;opacity:.95}
+.tile .num{font-family:"Dela Gothic One",Impact,sans-serif;font-size:60px;line-height:1;color:var(--c);margin-bottom:auto}
+/* demo */
+.demo{background:linear-gradient(180deg,var(--bg),#100a1e)}
+.demo .in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,72px);align-items:center}
+.feat{list-style:none;padding:0;margin:4px 0 28px;display:grid;gap:12px}
+.feat li{display:flex;gap:12px;font-size:17px}
+.feat li::before{content:"";flex:0 0 10px;height:10px;margin-top:9px;background:var(--neon);transform:rotate(45deg)}
+.screen{position:relative;border:2px solid var(--line);background:#000;aspect-ratio:16/9;overflow:hidden;border-radius:6px}
+.screen img{width:100%;height:100%;object-fit:cover;transition:opacity .25s}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.tab{padding:0;border:2px solid var(--line);background:#000;aspect-ratio:16/9;overflow:hidden;opacity:.55;transition:opacity .15s,border-color .15s;border-radius:4px}
+.tab img{width:100%;height:100%;object-fit:cover}
+.tab[aria-pressed=true]{opacity:1;border-color:var(--neon)}
+.tab:hover{opacity:1}
+.cap{font-size:14px;color:var(--dim);margin-top:10px}
+/* novità */
+.news{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+/* domande */
+.faq{display:grid;gap:10px;max-width:860px}
+.faq details{background:var(--bg2);border:1px solid var(--line);border-radius:6px;transition:border-color .2s}
+.faq details[open]{border-color:var(--neon)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:56px;padding:12px 20px;font-weight:700;font-size:17px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:"Dela Gothic One",Impact,sans-serif;font-size:24px;color:var(--neon);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding:0 20px 18px;margin:0;color:var(--dim)}
+.dl{display:flex;gap:12px;flex-wrap:wrap}
+.dl .btn{flex-direction:column;line-height:1.15;padding:8px 26px}
+.dl .btn small{font-weight:500;font-size:13px;opacity:.8}
+.ver{font-size:14px;color:var(--dim);margin-top:14px}
+.ver a{color:var(--neon)}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+footer nav a{text-decoration:none}
+footer nav a:hover{color:var(--ink)}
+.n{border-top:3px solid var(--c);background:var(--bg2);padding:22px;transition:transform .2s}
+.n:hover{transform:translateY(-3px)}
+.n time{font-weight:700;font-size:14px;color:var(--c)}
+.n h3{font:700 20px/1.3 system-ui,sans-serif;margin:8px 0}
+.n p{color:var(--dim);font-size:16px;margin:0}
+.note{font-size:13px;color:var(--dim);margin-top:16px}
+.join{background:var(--neon);color:#14100a;padding:clamp(48px,6vw,80px) var(--padr) clamp(48px,6vw,80px) var(--pad)}
+.join .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.join h2{margin-bottom:8px}
+.join p{margin:0;font-size:17px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 230px;font:16px system-ui,sans-serif;min-height:54px;padding:0 16px;border:2px solid #14100a;background:#fffbea;color:#14100a;border-radius:0}
+form button{min-height:54px;padding:0 26px;border:0;background:#14100a;color:var(--neon);font-weight:800}
+#ok{margin-top:10px;font-weight:600}
+footer{padding:36px var(--padr) calc(36px + env(safe-area-inset-bottom,0px)) var(--pad);color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
+footer .in{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
+footer .logo{font-size:20px;margin-right:auto;color:var(--ink)}
+@media(max-width:960px){
+ .links,.top .btn{display:none}.burger{display:block}
+ .story .in,.demo .in,.join .in{grid-template-columns:minmax(0,1fr)}
+ .news{grid-template-columns:minmax(0,1fr)}
+ .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stage{grid-template-columns:minmax(0,1fr);grid-template-areas:'picker' 'art' 'info';min-height:0}
+ .art{height:min(48svh,440px);min-height:300px}
+ .info{padding-top:18px}
+ .picker{margin-bottom:4px;border:0;padding-top:0;flex-wrap:wrap}
+ .ghost{top:160px}
+ .hintc{display:block;width:100%}
+ .crew{justify-content:center;height:50%;padding:0;--mw:27vw;--mg:-3vw}
+}
+@media(max-width:600px){
+ .scene{height:180svh}
+ .head h1{font-size:clamp(44px,13.6vw,72px)}
+ .head .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .head .btn{padding:0 10px}
+ .crew{height:44%;--mw:28vw;--mg:-4vw}
+ .mate b{font-size:13px;padding:3px 7px}
+ .thumbs{gap:8px}
+ .th{width:48px;height:48px}
+ .th.q{font-size:22px}
+ .nav2,.count{display:none}
+ .stats{grid-template-columns:minmax(0,1fr)}
+ .stat{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+ .stat small{margin:0}.stat span{text-align:right}
+ .bento{grid-template-columns:minmax(0,1fr)}
+ .tile.big,.tile.wide{grid-column:auto;grid-row:auto}
+ .tile.big{min-height:340px}
+ .tabs{gap:6px}
+}
+
+@supports (animation-timeline: view()){
+ .scene{view-timeline:--hero block}
+ .far,.near,.head,.mate,.mate b,.hint{animation-timeline:--hero;animation-range:contain 0% contain 100%;animation-fill-mode:both;animation-timing-function:linear;animation-duration:1ms}
+ .far{animation-name:aFar}.near{animation-name:aNear}.head{animation-name:aHead}.hint{animation-name:aHint}
+ .mate:nth-child(1){animation-name:aM1}.mate:nth-child(2){animation-name:aM2}.mate:nth-child(3){animation-name:aM3}.mate:nth-child(4){animation-name:aM4}
+ .mate b{animation-name:aLab;animation-range:contain 30% contain 65%}
+ .words span{transition:none;animation:aW linear both;animation-timeline:view();animation-range:cover calc(18% + var(--i)*1.4%) cover calc(24% + var(--i)*1.4%)}
+}
+@keyframes aFar{to{transform:translateY(-30px)}}
+@keyframes aNear{to{transform:translateY(60px)}}
+@keyframes aHead{45%{transform:translateY(-40px);opacity:1}to{transform:translateY(-90px);opacity:0}}
+@keyframes aHint{20%,to{opacity:0}}
+@keyframes aM1{from{transform:translate(0,14%) scale(.92)}to{transform:translate(-5vw,0) scale(1)}}
+@keyframes aM2{from{transform:translate(0,14%) scale(.92)}to{transform:translate(-1.7vw,0) scale(1)}}
+@keyframes aM3{from{transform:translate(0,14%) scale(.92)}to{transform:translate(1.7vw,0) scale(1)}}
+@keyframes aM4{from{transform:translate(0,14%) scale(.92)}to{transform:translate(5vw,0) scale(1)}}
+@keyframes aLab{from{opacity:0}to{opacity:1}}
+@keyframes aW{from{opacity:.28}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.far,.near,.head,.mate,.mate b,.hint,.words span{animation:none!important}.strip div,.hint i,.sign.on{animation:none}.scene{height:auto}.pin{position:relative}.words span{opacity:1}}
+</style>
+
+</head><body>
+<div class="intro" id="intro">
+  <div class="sign" id="sign" aria-hidden="true">ODISPEL</div>
+  <button class="skip" id="skip" type="button">Salta</button>
+</div>
+
+<header class="top" id="top"><div class="in">
+  <a class="logo" href="#home"><i></i>ODISPEL</a>
+  <nav class="links" aria-label="Sezioni"><a href="#storia">Storia</a><a href="#personaggi">Personaggi</a><a href="#mondo">Mondo</a><a href="#demo">Demo</a><a href="#novita">Novità</a><a href="#domande">Domande</a></nav>
+  <a class="btn p" href="#demo">Gioca la demo</a>
+  <button class="burger" id="burger" aria-label="Apri il menu" aria-expanded="false"><span></span></button>
+</div></header>
+
+<div class="menu" id="menu" hidden>
+  <button class="x" id="close" aria-label="Chiudi il menu">×</button>
+  <nav><a href="#storia">Storia</a><a href="#personaggi">Personaggi</a><a href="#mondo">Mondo</a><a href="#demo">Demo</a><a href="#novita">Novità</a><a href="#domande">Domande</a></nav>
+  <a class="btn p" href="#demo">Gioca la demo</a>
+</div>
+
+<section class="scene" id="home">
+  <div class="pin" id="pin">
+    <div class="stars"></div>
+    <div class="layer far" id="far"><svg id="farS" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div class="layer near" id="near"><svg id="nearS" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div class="head" id="head">
+      <h1>ODISPEL</h1>
+      <div class="tag">Tutti guardano. Pochi vedono.</div>
+      <p>Una città di oggi, un velo che la separa dalla magia e quattro persone che non si sarebbero mai scelte.</p>
+      <div class="row"><a class="btn p" href="#demo">Gioca la demo</a><a class="btn g" href="#personaggi">Conosci la squadra</a></div>
+      <div class="meta">Gratis · Android e PC · versione 0.66.3</div>
+    </div>
+    <div class="crew" id="crew"></div>
+    <div class="hint" id="hint"><span>Scorri</span><i></i></div>
+  </div>
+</section>
+
+<div class="stripw"><div class="strip" aria-hidden="true"><div><span>Lance</span><span>Nox</span><span>Saul</span><span>Rio</span><span>Tutti guardano</span><span>Pochi vedono</span><span>Lance</span><span>Nox</span><span>Saul</span><span>Rio</span><span>Tutti guardano</span><span>Pochi vedono</span></div></div></div>
+
+<section class="band story" id="storia"><div class="in">
+  <div><div class="kick">La storia</div><p class="words" id="words">Quattro sconosciuti. *Una *città *che *cambia *forma. Nessuno ha scelto gli altri.</p></div>
+  <div>
+    <p>In città vivono maghi con la licenza, maghi fuori legge e i Kairos, creature di un altro piano. La gente comune non li vede: li separa un velo che si fa ogni notte più sottile.</p>
+    <p>Un soldato che indaga per conto suo, una maga cresciuta sui libri del padre, un imbroglione che dice sempre la verità e un ragazzo che non è più del tutto umano. All'inizio si sopportano a malapena. Quartiere dopo quartiere, diventano una famiglia.</p>
+  </div>
+</div></section>
+
+<section class="band cast" id="personaggi"><div class="in">
+  <div class="ghost" id="ghost" aria-hidden="true">LANCE</div>
+  <div class="kick">Personaggi</div>
+  <div class="stage" id="stage">
+    <div class="picker"><div class="thumbs" id="thumbs" role="group" aria-label="Scegli un personaggio"></div><span class="count" id="count"></span><div class="nav2"><button type="button" id="prev" aria-label="Personaggio precedente">←</button><button type="button" id="next" aria-label="Personaggio successivo">→</button></div><span class="hintc">Tocca un volto o scorri il ritratto col dito</span></div>
+    <div class="info" id="info" aria-live="polite"></div>
+    <div class="art" id="art"><div class="slab" id="slab"></div><div class="fig" id="fig"></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="mondo"><div class="in">
+  <div class="kick">Il mondo</div><h2>Oltre il velo</h2>
+  <div class="bento">
+    <div class="tile big" style="--c:var(--rio)">
+      <svg class="art2" viewBox="0 0 300 300" aria-hidden="true"><defs><radialGradient id="eye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe14a"/><stop offset=".35" stop-color="#ff9a3c"/><stop offset="1" stop-color="#a85cff" stop-opacity="0"/></radialGradient></defs><circle cx="170" cy="130" r="110" fill="url(#eye)" opacity=".35"/><path d="M40 140C90 70 250 70 290 140C250 210 90 210 40 140Z" fill="#1a0f2e" stroke="#a85cff" stroke-width="6"/><circle cx="165" cy="140" r="46" fill="#ffe14a"/><ellipse cx="165" cy="140" rx="10" ry="40" fill="#08060f"/><path d="M60 100l-30-40M110 80l-14-50M220 80l16-50M270 104l30-38" stroke="#a85cff" stroke-width="6" stroke-linecap="round"/></svg>
+      <h3>I Kairos</h3><p>Creature di un altro piano. Imparano da quello che vivono, e quello che imparano può diventare parte del loro corpo.</p></div>
+    <div class="tile" style="--c:var(--saul)"><div class="num">1</div><h3>Nido per zona</h3><p>Lo difendono creature scelte e un boss che ci ha costruito la sua tana.</p></div>
+    <div class="tile" style="--c:var(--lance)"><div class="num">4</div><h3>Strade</h3><p>Come una campagna da tavolo: ognuno ha il suo percorso.</p></div>
+    <div class="tile wide" style="--c:var(--nox)"><h3>Città che cambia forma</h3><p>Caverne dentro i palazzi, ponti tra i grattacieli, gravità storta. Liberare un quartiere non lo riporta com'era: qualcosa resta sempre.</p></div>
+    <div class="tile wide" style="--c:var(--neon)"><h3>Chi guida, nota</h3><p>Con Saul in testa saltano fuori soldi e nascondigli, con Nox artefatti e magia, con Rio odori e nidi, con Lance armi e tracce tattiche. Nessun radar: il personaggio commenta, tu cerchi.</p></div>
+    <div class="tile" style="--c:var(--saul)"><div class="num">2</div><h3>Gioco e manga</h3><p>Un gioco a capitoli, curati uno per uno, e un manga. Stesso mondo, e nessuno dei due spiega tutto.</p></div>
+    <div class="tile" style="--c:var(--lance)"><div class="num">30′</div><h3>Di demo</h3><p>Il primo atto, gratis, dall'incontro tra Lance e Rio in poi.</p></div>
+  </div>
+</div></section>
+
+<section class="band demo" id="demo"><div class="in">
+  <div>
+    <div class="kick">Demo gratuita</div><h2>Gioca l'atto 1</h2>
+    <p style="color:var(--dim);font-size:18px">Un gioco di ruolo 3D a turni: esplori la città di notte, parli con la squadra e in battaglia decidi chi protegge chi. Si comincia con Lance, in ricognizione per conto suo.</p>
+    <ul class="feat"><li>Pensato per il telefono, gira anche su PC</li><li>Battaglie a turni con Break, reazioni e Ultimate</li><li>Chi guida la squadra nota cose diverse in giro</li><li>Circa 30–40 minuti, gratis</li><li>In italiano</li></ul>
+    <div class="dl"><a class="btn p" href="https://github.com/Gialloo/ODISPEL/raw/claude/v3-prologo/releases/OFFICIAL%20DEMO%20ODISPEL%20mobile%20v.0.66.3.apk">Android<small>APK · 57 MB</small></a><a class="btn g" href="https://github.com/Gialloo/ODISPEL/raw/claude/v3-prologo/releases/OFFICIAL%20DEMO%20ODISPEL%20pc%20v0.66.3.zip">PC Windows<small>ZIP · 68 MB</small></a></div>
+    <p class="ver">Versione 0.66.3 dell'8 novembre 2026. <a href="https://github.com/Gialloo/ODISPEL/tree/claude/v3-prologo/releases">Tutti i file e i codici di controllo</a></p>
+  </div>
+  <div>
+    <div class="screen"><img id="shot" src="img/01_turno_mirino.webp" alt="" loading="lazy" decoding="async" width="1100" height="619"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="cap" id="cap"></div>
+  </div>
+</div></section>
+
+<section class="band" id="novita"><div class="in">
+  <div class="kick">Novità</div><h2>Dal diario di lavoro</h2>
+  <div class="news">
+    <article class="n" style="--c:var(--neon)"><time>11 novembre 2026</time><h3>La storia ha il suo canone</h3><p>Lance, Nox, Saul e Rio hanno archi, legami e destini fissati. Da qui partono gioco e manga.</p></article>
+    <article class="n" style="--c:var(--lance)"><time>8 novembre 2026</time><h3>Demo 0.66: nuova regia in battaglia</h3><p>Ognuno ha il suo sguardo: Saul il visore notturno, Lance il monitor di sorveglianza. E i cambi di turno non scattano più.</p></article>
+    <article class="n" style="--c:var(--rio)"><time>7 novembre 2026</time><h3>I modelli ufficiali dei quattro</h3><p>Ritratti disegnati e modelli 3D, ognuno con il suo colore: rosso, blu, verde, viola.</p></article>
+    <article class="n" style="--c:var(--nox)"><time>24 ottobre 2026</time><h3>Notte urbana e neon</h3><p>Lo stile è deciso: la città di oggi, di notte, accesa dalle insegne.</p></article>
+  </div>
+  <p class="note">I pulsanti della demo scaricano i file dal repository pubblico. La pagina itch.io per ora è riservata al playtest.</p>
+</div></section>
+
+<section class="band" id="domande"><div class="in">
+  <div class="kick">Domande</div><h2>Prima di giocare</h2>
+  <div class="faq">
+    <details><summary>La demo è gratis?</summary><p>Sì. È l'atto 1 completo, senza pubblicità e senza acquisti.</p></details>
+    <details><summary>Su cosa gira?</summary><p>Sui telefoni Android, con il file APK: al primo avvio il telefono chiede il permesso di installare app da fonti esterne. Su PC Windows basta estrarre lo ZIP e avviare il gioco.</p></details>
+    <details><summary>Quanto dura?</summary><p>Circa 30–40 minuti, di più se frughi in ogni angolo del quartiere.</p></details>
+    <details><summary>Devo sapere già qualcosa di ODISPEL?</summary><p>No. Si parte da zero, come Lance: il mondo, i Kairos e il velo li scopri giocando.</p></details>
+    <details><summary>Ci sarà il seguito?</summary><p>Sì: il gioco esce a capitoli, ognuno curato con calma. Accanto al gioco è previsto un manga.</p></details>
+  </div>
+</div></section>
+
+<section class="join"><div class="in">
+  <div><h2>Resta sveglio con noi</h2><p>Una mail quando esce qualcosa: demo, manga, arte. Niente altro.</p></div>
+  <div><form id="f"><input id="mail" type="email" required placeholder="La tua email" aria-label="La tua email" autocomplete="email"><button>Avvisami</button></form><div id="ok" hidden>Fatto. Nel prototipo la mail non viene salvata.</div></div>
+</div></section>
+
+<footer><div class="in"><span class="logo"><i></i>ODISPEL</span><nav aria-label="Fondo pagina"><a href="#demo">Demo</a><a href="#domande">Domande</a><a href="https://github.com/Gialloo/ODISPEL">Codice del gioco</a><a href="#home">Torna su</a></nav><span>Un'opera di Gianluca</span><span>Gioco · Manga · Arte</span></div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+document.documentElement.lang="it";
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}};
+const P=[
+ {id:"lance",n:"Lance",c:"var(--lance)",role:"Ricognitore militare",q:"«Nessuno mi ha mandato. Ho visto cose strane in città, e sono venuto a guardare.»",d:"Sa usare qualsiasi arma. La sua storia comincia con una missione suicida, e la rabbia verso chi l'ha trasformato non se n'è mai andata. Tiene le distanze da tutti, soprattutto da chi vuole curarlo.",t:[["Cerca","armi e tracce tattiche"],["Stile","One Man Army"],["Segreto","cucina per i vecchi compagni"]]},
+ {id:"nox",n:"Nox",c:"var(--nox)",role:"Maga ricercatrice",q:"«La magia non è un trucco. Era il lavoro di mio padre. Adesso è il mio.»",d:"Cresciuta in un mondo magico, ha preso dal padre disciplina e rigore. Dopo la sua morte il sogno che condividevano è finito in fondo a un cassetto, sotto il lavoro e la famiglia. Lo sta tirando fuori.",t:[["Cerca","artefatti e tracce di magia"],["Stile","prepara il campo"],["Legame","Rio si fida solo di lei"]]},
+ {id:"saul",n:"Saul",c:"var(--saul)",role:"Affari poco chiari",q:"«Dico sempre la verità. Non è colpa mia se nessuno mi crede.»",d:"Sincero, ma sa recitare: le sue verità più banali sembrano bugie, e lui ci guadagna. Prepara scherzi con una cura maniacale e vuole essere scoperto, senza mai confessarlo.",t:[["Cerca","soldi e nascondigli"],["Stile","improvvisa"],["Regola","dipende"]]},
+ {id:"rio",n:"Rio",c:"var(--rio)",role:"Anomalia",q:"Non alza la testa. Continua a rovistare.",d:"Prima era un ragazzo come tanti, seduto a cena. Ora il suo corpo si riconfigura da solo: sensi, organi, capacità nuove. È curioso di tutto e non ha idea delle reazioni che provoca.",t:[["Cerca","odori, nidi, tracce"],["Stile","si adatta"],["Attenzione","non è addestrato"]]},
+ {id:"ignoto-1",n:"???",c:"var(--unk)",role:"Identità da scoprire",q:"Tra i resti, qualcuno ha visto una maschera.",d:"La troverai nella demo, se guardi bene.",t:[],x:1},
+ {id:"ignoto-2",n:"???",c:"var(--unk)",role:"Identità da scoprire",q:"Ogni nido ha un padrone.",d:"Non serve cercarlo. Sarà lui a trovare voi.",t:[],x:1}
+];
+const main=P.filter(p=>!p.x);
+
+/* entrata: insegna al neon, poi il vetro si rompe */
+const intro=$("#intro");
+const endIntro=()=>{intro.remove();ss.set("odispel-intro","1")};
+function crack(){
+  if(!intro.isConnected)return;
+  const W=innerWidth,H=innerHeight,cx=W*.5,cy=H*.47,R=Math.hypot(W,H);
+  let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;
+  const N=10,inner=[],outer=[];
+  for(let i=0;i<N;i++){const a=i/N*Math.PI*2+r()*.4,d=Math.min(W,H)*(.12+r()*.18);inner.push([cx+Math.cos(a)*d,cy+Math.sin(a)*d]);}
+  for(let i=0;i<N*2;i++){const a=i/(N*2)*Math.PI*2+.1,x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;outer.push([x,y]);}
+  const polys=[];
+  for(let i=0;i<N;i++){const j=(i+1)%N;polys.push([[cx,cy],inner[i],inner[j]]);polys.push([inner[i],outer[2*i],outer[2*i+1],outer[(2*i+2)%(N*2)],inner[j]]);}
+  const lines=document.createElementNS("http://www.w3.org/2000/svg","svg");lines.setAttribute("class","cracks");lines.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  lines.innerHTML=polys.map(p=>`<polygon points="${p.map(q=>q.map(Math.round).join(",")).join(" ")}" fill="none" stroke="#bffaf4" stroke-width="1.5"/>`).join("");
+  const frag=document.createDocumentFragment();
+  const sh=polys.map(p=>{const d=document.createElement("div");d.className="shard";d.style.clipPath=`polygon(${p.map(q=>`${Math.round(q[0])}px ${Math.round(q[1])}px`).join(",")})`;frag.appendChild(d);return d});
+  intro.classList.add("cracked");$("#sign").remove();intro.appendChild(frag);intro.appendChild(lines);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{lines.style.opacity=0;sh.forEach((e,k)=>{const p=polys[k],mx=p.reduce((a,q)=>a+q[0],0)/p.length-cx,my=p.reduce((a,q)=>a+q[1],0)/p.length-cy,l=Math.hypot(mx,my)||1,f=180+r()*260;e.style.transformOrigin=`${Math.round(cx+mx)}px ${Math.round(cy+my)}px`;e.style.transform=`translate3d(${(mx/l*f).toFixed(0)}px,${(my/l*f+120).toFixed(0)}px,0) rotate(${((r()-.5)*60).toFixed(0)}deg)`;e.style.opacity=0})}));
+  setTimeout(endIntro,950);
+}
+if(RM||ss.get("odispel-intro")){intro.remove()}else{
+  setTimeout(()=>$("#sign").classList.add("on"),150);
+  const t=setTimeout(crack,1450);
+  const go=()=>{clearTimeout(t);crack()};
+  intro.addEventListener("click",go);$("#skip").addEventListener("click",e=>{e.stopPropagation();clearTimeout(t);endIntro()});
+}
+
+/* città su due piani */
+function city(svg,seed,minH,maxH,base,win,neonP){
+  const W=1600,H=600;let s=seed;const r=()=>(s=s*16807%2147483647)/2147483647;
+  const neon=["#ff4d5e","#5468ff","#2fd27f","#a85cff","#35f2e1"];let o="",x=-10;
+  while(x<W){const w=50+r()*110,h=H*(minH+r()*(maxH-minH));o+=`<rect x="${x.toFixed(0)}" y="${(H-h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${base}"/>`;
+    for(let yy=H-h+16;yy<H-10;yy+=24)for(let xx=x+10;xx<x+w-12;xx+=18)if(r()<.16)o+=`<rect x="${xx.toFixed(0)}" y="${yy.toFixed(0)}" width="8" height="11" fill="${r()<.85?win:neon[(r()*5)|0]}"/>`;
+    if(r()<neonP)o+=`<rect x="${(x+8).toFixed(0)}" y="${(H-h+26).toFixed(0)}" width="${Math.min(w-16,70).toFixed(0)}" height="7" rx="3" fill="${neon[(r()*5)|0]}"/>`;
+    x+=w+3}
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=o;
+}
+city($("#farS"),7,.25,.85,"#0e1730","#1f3060",.12);
+city($("#nearS"),19,.2,.75,"#060c1c","#2a3f70",.3);
+
+/* squadra nella scena */
+const crew=$("#crew");
+crew.innerHTML=main.map((p,k)=>`<a class="mate" href="#${p.id}" style="--c:${p.c};z-index:${k===1||k===2?2:1}"><img src="img/${p.id}.webp" alt="${p.n}" fetchpriority="high" decoding="async"><b>${p.n}</b></a>`).join("");
+const mates=[...crew.children];
+
+/* scorrimento: se il browser lo sa fare, le animazioni le muove il compositore (CSS); altrimenti un ciclo leggero */
+const scene=$("#home"),head=$("#head"),far=$("#far"),near=$("#near"),hint=$("#hint"),top=$("#top"),words=$("#words");
+words.innerHTML=words.textContent.split(" ").map((w,i)=>w.startsWith("*")?`<span class="hi" style="--i:${i}">${w.slice(1)}</span>`:`<span style="--i:${i}">${w}</span>`).join(" ");
+const ws=[...words.children];
+const CSSSD=CSS.supports("animation-timeline: view()");
+let G={st:0,sh:1,vh:1,wt:0,wh:1,small:false},ticking=false,lastOn=-1,lab=false;
+const measure=()=>{const y=scrollY,vh=innerHeight;G={st:scene.getBoundingClientRect().top+y,sh:Math.max(1,scene.offsetHeight-vh),vh,wt:words.getBoundingClientRect().top+y,wh:words.offsetHeight,small:innerWidth<960};};
+function frame(){
+  ticking=false;const sy=scrollY;
+  top.classList.toggle("solid",sy>G.vh*.6);
+  if(RM||CSSSD)return;
+  if(sy<G.st+G.sh+G.vh){
+    const p=Math.min(1,Math.max(0,(sy-G.st)/G.sh));
+    far.style.transform=`translate3d(0,${(-p*30).toFixed(1)}px,0)`;
+    near.style.transform=`translate3d(0,${(p*60).toFixed(1)}px,0)`;
+    head.style.transform=`translate3d(0,${(-p*90).toFixed(1)}px,0)`;head.style.opacity=(1-Math.max(0,p-.45)*1.8).toFixed(2);
+    const sp=[-1,-.33,.33,1],k2=innerWidth*.05;
+    mates.forEach((m,k)=>{m.style.transform=`translate3d(${(sp[k]*p*k2).toFixed(1)}px,${((1-p)*14).toFixed(1)}%,0) scale(${(.92+p*.08).toFixed(3)})`});
+    const l=p>.45;if(l!==lab){lab=l;crew.classList.toggle("lab",l)}
+    hint.style.opacity=Math.max(0,1-p*4).toFixed(2);
+  }
+  const q=Math.min(1,Math.max(0,(sy+G.vh*.85-G.wt)/(G.wh+G.vh*.35))),on=Math.min(ws.length,Math.floor(q*ws.length)+1);
+  if(on!==lastOn){lastOn=on;ws.forEach((w,k)=>w.classList.toggle("on",k<on))}
+}
+addEventListener("scroll",()=>{if(!ticking){ticking=true;requestAnimationFrame(frame)}},{passive:true});
+addEventListener("resize",()=>{measure();frame()});addEventListener("load",()=>{measure();frame()});measure();frame();
+if(RM)ws.forEach(w=>w.classList.add("on"));
+
+/* personaggi */
+const thumbs=$("#thumbs"),fig=$("#fig"),art=$("#art"),info=$("#info");
+const SIL='<svg viewBox="0 0 400 560" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3158"/><stop offset="1" stop-color="#191230"/></linearGradient></defs><path d="M200 70c52 0 86 40 86 96 0 40-18 74-44 90 70 14 128 60 148 150l10 154H0l10-154c20-90 78-136 148-150-26-16-44-50-44-90 0-56 34-96 86-96z" fill="url(#sg)"/><text x="200" y="210" text-anchor="middle" font-family="Dela Gothic One,Impact,sans-serif" font-size="120" fill="#ffe14a">?</text></svg>';
+thumbs.innerHTML=P.map(p=>`<button type="button" class="th${p.x?" q":""}" data-id="${p.id}" style="--c:${p.c}" aria-pressed="false" aria-label="${p.x?"Personaggio da scoprire":p.n}">${p.x?"?":`<img src="img/${p.id}_t.webp" alt="" loading="lazy" decoding="async">`}</button>`).join("");
+let cur=0;
+function show(i,dir){
+  cur=(i+P.length)%P.length;const p=P[cur];
+  $("#personaggi").style.setProperty("--c",p.c);
+  $("#ghost").textContent=p.x?"???":p.n.toUpperCase();
+  thumbs.querySelectorAll(".th").forEach((b,k)=>b.setAttribute("aria-pressed",k===cur));
+  $("#count").textContent=`${cur+1} di ${P.length}`;
+  fig.innerHTML=p.x?SIL:`<img src="img/${p.id}.webp" alt="${p.n}" decoding="async">`;
+  info.innerHTML=`<span class="role">${p.role}</span><h3 class="name">${p.n}</h3><p class="quote">${p.q}</p><p class="desc">${p.d}</p>${p.t.length?`<div class="stats">${p.t.map(t=>`<div class="stat"><small>${t[0]}</small><span>${t[1]}</span></div>`).join("")}</div>`:""}`;
+  if(dir!==undefined&&!RM){art.style.setProperty("--d",dir);[art,info].forEach(e=>{e.classList.remove("swap");void e.offsetWidth;e.classList.add("swap")})}
+}
+thumbs.addEventListener("click",e=>{const b=e.target.closest(".th");if(!b)return;const i=P.findIndex(p=>p.id===b.dataset.id);if(i!==cur)show(i,i>cur?1:-1);history.replaceState(null,"","#"+b.dataset.id)});
+$("#prev").onclick=()=>show(cur-1,-1);$("#next").onclick=()=>show(cur+1,1);
+const stage=$("#stage");let sx=null,sy0=0;
+stage.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;sx=e.clientX;sy0=e.clientY});
+stage.addEventListener("pointerup",e=>{if(sx===null)return;const dx=e.clientX-sx,dy=e.clientY-sy0;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))show(cur+(dx<0?1:-1),dx<0?1:-1)});
+/* profondità: il ritratto segue il mouse */
+if(!RM&&matchMedia("(hover:hover)").matches){
+  stage.addEventListener("pointermove",e=>{const r=art.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;fig.style.transform=`rotateY(${x*14}deg) rotateX(${-y*8}deg)`;$("#slab").style.transform=`translate(${-x*24}px,${-y*16}px)`;$("#ghost").style.transform=`translateX(${-x*30}px)`});
+  stage.addEventListener("pointerleave",()=>{fig.style.transform="";$("#slab").style.transform="";$("#ghost").style.transform=""});
+}
+document.addEventListener("keydown",e=>{const r=$("#personaggi").getBoundingClientRect();if(r.top<innerHeight*.5&&r.bottom>innerHeight*.5){if(e.key==="ArrowRight")show(cur+1,1);if(e.key==="ArrowLeft")show(cur-1,-1)}});
+const route=()=>{const i=P.findIndex(p=>p.id===location.hash.slice(1));if(i>=0){show(i,1);$("#personaggi").scrollIntoView()}};
+addEventListener("hashchange",route);
+show(0);if(location.hash)route();
+
+/* demo */
+const S=[["01_turno_mirino","Il turno di Rio: il mirino segna il bersaglio"],["06_break_090","Break: il vetro si rompe e il nemico va a terra"],["11_reazione_arrow","Le reazioni: schiva, copri o ferma il colpo"],["20_ingresso_boss","Un'anomalia entra in scena: l'Autovelox"],["21_colpo_finale","Il colpo finale di Lance"],["22_esplorazione","In giro per il quartiere: capitolo 1, Rosso fisso"]];
+const tabs=$("#tabs"),shot=$("#shot");
+tabs.innerHTML=S.map((s,k)=>`<button type="button" class="tab" aria-pressed="${k===0}" aria-label="${s[1]}"><img src="img/${s[0]}.webp" alt="" loading="lazy" decoding="async"></button>`).join("");
+const pick=k=>{shot.src=`img/${S[k][0]}.webp`;shot.alt=S[k][1];$("#cap").textContent=S[k][1];tabs.querySelectorAll(".tab").forEach((b,j)=>b.setAttribute("aria-pressed",j===k))};
+tabs.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b)pick([...tabs.children].indexOf(b))});pick(0);
+
+/* menu */
+const menu=$("#menu"),bg=$("#burger");
+const setM=o=>{menu.hidden=!o;bg.setAttribute("aria-expanded",o);document.body.classList.toggle("lock",o)};
+bg.onclick=()=>setM(true);$("#close").onclick=()=>setM(false);
+menu.addEventListener("click",e=>{if(e.target.closest("a"))setM(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")setM(false)});
+/* sezione attiva */
+const L=[...document.querySelectorAll(".links a")];
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)L.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+en.target.id))}),{rootMargin:"-45% 0px -50% 0px"});
+["storia","personaggi","mondo","demo","novita","domande"].forEach(id=>io.observe(document.getElementById(id)));
+$("#f").addEventListener("submit",e=>{e.preventDefault();$("#ok").hidden=false});
+}
+</script>
+
+</body></html>

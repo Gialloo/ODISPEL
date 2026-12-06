@@ -1,0 +1,34 @@
+# Pubblica il sito ufficiale (cartella sito/) su GitHub Pages: https://gialloo.github.io/ODISPEL/
+# Parte da solo quando cambia sito/ sul branch principale, oppure a mano da Actions.
+# Non tocca releases/ e quindi non fa partire la pubblicazione su itch.
+name: Pubblica il sito
+
+on:
+  push:
+    branches: [claude/v3-prologo]
+    paths: ['sito/**', '.github/workflows/sito.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sito
+      - id: deploy
+        uses: actions/deploy-pages@v4
