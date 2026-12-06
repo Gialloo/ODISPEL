@@ -122,6 +122,7 @@ static func button(text: String, bg: Color = YELLOW, size: int = 26, min_w: floa
 	b.add_theme_stylebox_override("disabled", box(bg.darkened(0.62), INK, 4, 6, 3))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.custom_minimum_size = Vector2(min_w, 64.0 if is_touch() else 52.0)
+	b.pressed.connect(func() -> void: Sfx.play("ui_ok"))     # 0.67: ogni pulsante risponde (in battaglia lo faceva gia')
 	return b
 
 

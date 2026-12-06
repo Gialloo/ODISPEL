@@ -454,6 +454,135 @@ SFX = {
 }
 
 
+# ---------------------------------------------------------------- fuori dalla battaglia (0.67, 6/12/2026)
+# P0 «audio» del game director: fino alla 0.66 il titolo, la strada e le scene erano muti, solo il combattimento suonava.
+# Stessa regola: tutto sintetizzato qui, CC0, si rigenera con  python3 tools/gen_suoni.py citta
+# Generati DOPO la musica della battaglia: il seme fisso resta uguale e i file di prima escono identici.
+def epiano(freq, t, decay=3.0):
+    """piano elettrico morbido (sinusoidi con armoniche che si spengono presto): la notte, non la rissa"""
+    v = np.sin(2 * np.pi * freq * t) + 0.25 * np.sin(2 * np.pi * freq * 2 * t) * np.exp(-6 * t)
+    v += 0.08 * np.sin(2 * np.pi * freq * 3.01 * t) * np.exp(-10 * t)
+    return v * np.exp(-decay * t)
+
+
+def music_quartiere(name, bpm, chords, lead):
+    """Musica del quartiere: lo-fi notturno a 4 strati, stessi nomi della battaglia (lo stesso Sfx li suona).
+    base = tappeto caldo, basso e brusio della citta' (neon, traffico lontano) · ritmo = batteria lo-fi col fruscio
+    del nastro · arpeggio = piano elettrico che risponde · melodia = il tema, per il titolo e i finali."""
+    beat = 60.0 / bpm
+    L = len(chords) * 4 * beat          # un accordo a battuta
+    tail = 3.0
+    N = int(SR * (L + tail))
+
+    def place(buf, x, sec):
+        i = int(SR * sec)
+        seg = x[: N - i]
+        buf[i: i + len(seg)] += seg
+
+    def wrap(buf):
+        n = int(SR * L)
+        out = buf[:n].copy()
+        out[: N - n] += buf[n:]
+        return out
+
+    base = np.zeros(N)
+    ritmo = np.zeros(N)
+    arp = np.zeros(N)
+    mel = np.zeros(N)
+    for ci, ch in enumerate(chords):
+        st = ci * 4 * beat
+        d = 4 * beat
+        t = T(d + 1.2)
+        e = np.minimum(1, t / 0.6) * np.clip((d + 1.1 - t) / 1.1, 0, 1)
+        pad = sum(saw(midi(n), t, 0.22, detune=dt) for n in ch for dt in (-6, 6)) * e
+        place(base, pad * 0.05, st)
+        root = ch[0] - 12
+        for k, (bb, dur) in enumerate(((0, 1.5), (1.5, 0.5), (2.5, 1.5))):
+            tb = T(dur * beat)
+            b = np.sin(2 * np.pi * midi(root) * tb) * env_ad(len(tb), 0.01, 2.5)
+            place(base, b * (0.34 if k != 1 else 0.2), st + bb * beat)
+    # brusio della citta': rumore scuro che respira piano + ronzio del neon (50 Hz e armoniche, appena)
+    hum = band(noise(L + tail), 60, 500) * (0.55 + 0.45 * np.sin(2 * np.pi * np.arange(N) / SR / (L / 2))) * 0.05
+    t_all = np.arange(N) / SR
+    neon = (np.sin(2 * np.pi * 100 * t_all) + 0.4 * np.sin(2 * np.pi * 200 * t_all)) * 0.006
+    base += hum[:N] + neon
+    # --- ritmo lo-fi: cassa morbida, rimshot sul 2 e 4, charleston chiuso in ottavi "swing", fruscio del nastro
+    for bi in range(len(chords) * 4):
+        tb = bi * beat
+        if bi % 4 in (0, 2) or (bi % 8 == 6):
+            place(ritmo, kick_body(110, 42, 0.35, 10) * 0.55, tb + (0.75 * beat if bi % 8 == 6 else 0))
+        if bi % 2 == 1:
+            rim = band(noise(0.08), 900, 4500) * env_exp(int(SR * 0.08), 45) * 0.3
+            rim += np.sin(2 * np.pi * 420 * T(0.08)) * env_exp(int(SR * 0.08), 60) * 0.18
+            place(ritmo, rim, tb)
+        for h in range(2):
+            hat = band(noise(0.05), 6000, 12000) * env_exp(int(SR * 0.05), 80)
+            place(ritmo, hat * (0.07 if h == 0 else 0.045), tb + h * beat * 0.58)
+    crackle = np.zeros(N)
+    for _ in range(int((L + tail) * 7)):
+        i = int(rng.uniform(0, N - 200))
+        crackle[i: i + 40] += band(noise(40 / SR + 0.001), 2000, 9000)[:40] * rng.uniform(0.02, 0.07)
+    ritmo += crackle + band(noise(L + tail), 3000, 9000)[:N] * 0.006
+    # --- piano elettrico: note sparse dell'accordo, a terzine lente, con eco
+    for ci, ch in enumerate(chords):
+        pattern = [(0.5, ch[1] + 12), (1.0, ch[3] + 12 if len(ch) > 3 else ch[2] + 12), (2.0, ch[2] + 12),
+                   (3.0, ch[0] + 24), (3.5, ch[2] + 12)]
+        for (bb, n) in pattern:
+            tb = T(2.0)
+            place(arp, epiano(midi(n), tb, 2.2) * 0.16, ci * 4 * beat + bb * beat)
+    echo = np.zeros(N)
+    dly = int(SR * beat * 1.5)
+    for r in range(1, 3):
+        echo[dly * r:] += arp[: N - dly * r] * (0.3 ** r)
+    arp = reverb(arp + echo, 1.4, 0.3, 5000)[:N]
+    # --- melodia: un fischio morbido sopra (seno con vibrato lento), molto riverbero: la citta' di notte
+    for (stb, durb, n) in lead:
+        d = durb * beat
+        t = T(d + 0.3)
+        vib = 1 + 0.006 * np.sin(2 * np.pi * 4.5 * t) * np.clip((t - 0.25) / 0.3, 0, 1)
+        ph = 2 * np.pi * np.cumsum(midi(n) * vib) / SR
+        v = np.sin(ph) + 0.12 * np.sin(2 * ph)
+        e = np.minimum(1, t / 0.06) * np.clip((d + 0.25 - t) / 0.25, 0, 1)
+        place(mel, v * e * 0.17, stb * beat)
+    mel = reverb(mel, 2.0, 0.4, 5000)[:N]
+    stems = {"base": wrap(base), "ritmo": wrap(ritmo), "arpeggio": wrap(arp), "melodia": wrap(mel)}
+    k = 0.85 / (np.max(np.abs(sum(stems.values()))) + 1e-9)
+    for sname, x in stems.items():
+        write_ogg(os.path.join(OUT, "musica", "%s_%s.ogg" % (name, sname)), x * k, q=2)
+    print("  musica %s: %.2f s, %d bpm" % (name, L, bpm))
+
+
+# tema del quartiere: (battito, durata, nota midi). 16 battute a 78 bpm, due frasi che si rispondono
+LEAD_QUARTIERE = [
+    (2, 1, 76), (3, 1, 74), (4, 3, 72), (8, 0.5, 72), (8.5, 0.5, 74), (9, 2, 76), (11, 1, 79), (12, 4, 76),
+    (18, 1, 81), (19, 1, 79), (20, 2, 76), (22, 2, 74), (24, 1, 72), (25, 1, 74), (26, 4, 69),
+    (34, 1, 76), (35, 1, 74), (36, 3, 72), (40, 0.5, 72), (40.5, 0.5, 74), (41, 2, 76), (43, 1, 79), (44, 4, 81),
+    (50, 1, 79), (51, 1, 76), (52, 2, 74), (54, 2, 72), (56, 1, 71), (57, 1, 72), (58, 5, 69),
+]
+
+
+def sfx_voce():            # la "voce" delle battute: un tic morbido; il gioco lo intona per ogni personaggio
+    t = T(0.045)
+    v = square(midi(72), t, 0.35) * env_ad(len(t), 0.002, 70)
+    return norm(fade(v, 0.001, 0.01), 0.3)
+
+
+def sfx_battuta():         # nuova battuta: un soffio corto di carta, sotto il tic
+    x = band(noise(0.09), 1500, 6000) * env_ad(int(SR * 0.09), 0.01, 40)
+    return norm(fade(x, 0.002, 0.02), 0.22)
+
+
+def sfx_esamina():         # avvicinarsi a qualcosa da guardare in strada: due note di vetro
+    s = 0.5
+    t = T(s)
+    a = epiano(midi(88), t, 6) * 0.6
+    b = at(epiano(midi(95), t, 5) * 0.5, 0.06, s)
+    return norm(fade(reverb(mix(a, b), 0.8, 0.3), 0.001, 0.1), 0.32)
+
+
+SFX_CITTA = {"voce": sfx_voce, "battuta": sfx_battuta, "esamina": sfx_esamina}
+
+
 def main():
     only = sys.argv[1:]
     for name, fn in SFX.items():
@@ -466,6 +595,15 @@ def main():
         music("battaglia", 128, [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], 57, LEAD_NEMICO)
         # boss: Re minore, 140 bpm, Dm Bb Gm A (piu' scuro, la dominante maggiore tira)
         music("boss", 140, [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]], 50, LEAD_BOSS)
+    if not only or "citta" in only:
+        for name, fn in SFX_CITTA.items():
+            write_ogg(os.path.join(OUT, name + ".ogg"), fn())
+            print("  effetto", name)
+        # quartiere: La minore, 78 bpm, Fmaj7 Em7 Dm7 Am7 / Fmaj7 G6 Em7 Am(add9), due volte con la seconda chiusa sul Do
+        q1 = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [45, 48, 52, 55]]
+        q2 = [[53, 57, 60, 64], [55, 59, 62, 64], [52, 55, 59, 62], [45, 48, 52, 59]]
+        q3 = [[53, 57, 60, 64], [55, 59, 62, 64], [48, 52, 55, 59], [45, 48, 52, 59]]
+        music_quartiere("quartiere", 78, q1 + q2 + q1 + q3, LEAD_QUARTIERE)
 
 
 if __name__ == "__main__":

@@ -69,6 +69,7 @@ func _build() -> void:
 	_row("Effetti sonori", Settings.volume_text(Settings.sfx_volume), func() -> void:
 		Settings.sfx_volume = Settings.next_volume(Settings.sfx_volume)
 		Sfx.play("ui_ok"))
+	_row("Voci nei dialoghi", "SÌ" if Settings.voices else "NO", func() -> void: Settings.voices = not Settings.voices)
 	_row("Scosse della camera", Settings.level_text(Settings.shake), func() -> void: Settings.shake = Settings.next_level(Settings.shake))
 	_row("Lampi", Settings.level_text(Settings.flash), func() -> void: Settings.flash = Settings.next_level(Settings.flash))
 	# tre scelte: sempre, solo la prima volta per personaggio (le ripetute si saltano), mai
