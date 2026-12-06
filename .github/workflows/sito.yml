@@ -1,12 +1,18 @@
 # Pubblica il sito ufficiale (cartella sito/) su GitHub Pages: https://gialloo.github.io/ODISPEL/
-# Parte da solo quando cambia sito/ sul branch principale, oppure a mano da Actions.
+# Insieme al sito crea le versioni da giocare nel browser di ogni gioco, prese dal loro branch:
+#   gioca/v3/        OFFICIAL DEMO (claude/v3-prologo)
+#   gioca/capitolo1/ Capitolo 1 stile Persona (claude/project-thread-lz0ibr, demo_capitolo1/)
+#   gioca/overload/  OVERLOAD (OVERLOAD)
+#   gioca/v2/        Test V2 (claude/battaglia-v2)
+#   gioca/action/    ODISPEL Action (ccr-a679f7a6-usvtop, odispel_action/)
+# Parte da solo quando cambia sito/ o il gioco V3 sul branch principale, oppure a mano da Actions.
 # Non tocca releases/ e quindi non fa partire la pubblicazione su itch.
 name: Pubblica il sito
 
 on:
   push:
     branches: [claude/v3-prologo]
-    paths: ['sito/**', '.github/workflows/sito.yml']
+    paths: ['sito/**', 'scripts/**', 'scenes/**', 'data/**', 'assets/**', 'project.godot', '.github/workflows/sito.yml']
   workflow_dispatch:
 
 permissions:
@@ -18,17 +24,71 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+env:
+  GODOT: 4.7.2
+
 jobs:
   pubblica:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: v3
+
+      # Godot e il modello di esportazione Web (senza thread, così gira su GitHub Pages), tenuti in cache.
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}-web
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSL -o g.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q g.zip && rm g.zip
+          curl -sSL -o t.tpz "https://github.com/godotengine/godot-builds/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_export_templates.tpz"
+          unzip -q -j t.tpz templates/web_nothreads_release.zip templates/version.txt -d templates && rm t.tpz
+      - run: |
+          T=~/.local/share/godot/export_templates/${GODOT}.stable
+          mkdir -p "$T" && cp ~/godot/templates/* "$T/"
+          echo "G=$HOME/godot/Godot_v${GODOT}-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with: { ref: claude/project-thread-lz0ibr, path: capitolo1 }
+      - uses: actions/checkout@v4
+        with: { ref: OVERLOAD, path: overload }
+      - uses: actions/checkout@v4
+        with: { ref: claude/battaglia-v2, path: v2 }
+      - uses: actions/checkout@v4
+        with: { ref: ccr-a679f7a6-usvtop, path: action }
+
+      - name: Versioni da giocare nel browser
+        run: |
+          set -e
+          mkdir -p _site/gioca
+          cp -r v3/sito/. _site/
+          esporta () {  # $1 cartella del progetto, $2 nome nel sito
+            python3 v3/sito/strumenti/preset_web.py "$1"
+            mkdir -p "_site/gioca/$2"
+            ( cd "$1" && timeout 1200 "$G" --headless --path . --import > /dev/null 2>&1 || true
+              "$G" --headless --path . --export-release "Web" "$GITHUB_WORKSPACE/_site/gioca/$2/index.html" 2>&1 | tail -3 )
+            test -s "_site/gioca/$2/index.pck"
+            du -sh "_site/gioca/$2"
+          }
+          esporta v3 v3
+          esporta capitolo1/demo_capitolo1 capitolo1
+          esporta overload overload
+          esporta v2 v2
+          esporta action/odispel_action action
+          rm -rf _site/strumenti
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: sito
+          path: _site
       - id: deploy
         uses: actions/deploy-pages@v4

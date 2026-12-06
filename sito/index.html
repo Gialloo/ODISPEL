@@ -7,7 +7,7 @@
 <meta property="og:description" content="Gioco di ruolo 3D a turni, notte urbana e neon. Demo gratuita dell'atto 1 per Android e PC.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gialloo.github.io/ODISPEL/">
-<meta property="og:image" content="https://gialloo.github.io/ODISPEL/img/20_ingresso_boss.webp">
+<meta property="og:image" content="https://gialloo.github.io/ODISPEL/img/v3/battaglia.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://gialloo.github.io/ODISPEL/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060a16'/%3E%3Crect x='10' y='10' width='12' height='12' fill='%2335f2e1' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
@@ -75,7 +75,7 @@ h2{font-size:clamp(32px,4.8vw,60px);margin-bottom:24px}
 .menu .x{align-self:flex-end;width:48px;height:48px;border:0;background:transparent;font-size:34px;line-height:1}
 .menu nav{display:flex;flex-direction:column;margin-top:12px}
 .menu nav a{font-family:"Dela Gothic One",Impact,sans-serif;font-size:34px;text-decoration:none;padding:10px 0;border-bottom:1px solid var(--line);animation:mi .4s both}
-.menu nav a:nth-child(2){animation-delay:.04s}.menu nav a:nth-child(3){animation-delay:.08s}.menu nav a:nth-child(4){animation-delay:.12s}.menu nav a:nth-child(5){animation-delay:.16s}.menu nav a:nth-child(6){animation-delay:.2s}
+.menu nav a:nth-child(2){animation-delay:.04s}.menu nav a:nth-child(3){animation-delay:.08s}.menu nav a:nth-child(4){animation-delay:.12s}.menu nav a:nth-child(5){animation-delay:.16s}.menu nav a:nth-child(6){animation-delay:.2s}.menu nav a:nth-child(7){animation-delay:.24s}
 @keyframes mi{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
 .menu .btn{margin-top:auto}
 /* scena */
@@ -180,6 +180,15 @@ h2{font-size:clamp(32px,4.8vw,60px);margin-bottom:24px}
 .cap{font-size:14px;color:var(--dim);margin-top:10px}
 /* novità */
 .news{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+/* giochi */
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px}
+.gcards .card{position:relative;display:flex;flex-direction:column;text-decoration:none;background:var(--bg2);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:4px;overflow:hidden;transition:transform .2s,border-color .2s}
+.gcards .card:hover{transform:translateY(-4px);border-color:var(--c)}
+.gcards .card img{aspect-ratio:16/9;object-fit:cover;width:100%;height:auto;max-width:none}
+.gcards .card h3{font-size:22px;margin:14px 16px 6px}
+.gcards .card p{color:var(--dim);font-size:15px;margin:0 16px 10px}
+.gcards .card .ver{font-size:13px;color:var(--c);font-weight:700;margin:auto 16px 14px}
+.gcards .card .stato{position:absolute;top:10px;left:10px;background:var(--c);color:#0b0714;font-weight:800;font-size:13px;padding:3px 10px}
 /* domande */
 .faq{display:grid;gap:10px;max-width:860px}
 .faq details{background:var(--bg2);border:1px solid var(--line);border-radius:6px;transition:border-color .2s}
@@ -276,14 +285,14 @@ footer .logo{font-size:20px;margin-right:auto;color:var(--ink)}
 
 <header class="top" id="top"><div class="in">
   <a class="logo" href="#home"><i></i>ODISPEL</a>
-  <nav class="links" aria-label="Sezioni"><a href="#storia">Storia</a><a href="#personaggi">Personaggi</a><a href="#mondo">Mondo</a><a href="#demo">Demo</a><a href="#novita">Novità</a><a href="#domande">Domande</a></nav>
+  <nav class="links" aria-label="Sezioni"><a href="#storia">Storia</a><a href="#personaggi">Personaggi</a><a href="#mondo">Mondo</a><a href="#demo">Demo</a><a href="#novita">Novità</a><a href="#domande">Domande</a><a href="giochi/">Giochi</a></nav>
   <a class="btn p" href="#demo">Gioca la demo</a>
   <button class="burger" id="burger" aria-label="Apri il menu" aria-expanded="false"><span></span></button>
 </div></header>
 
 <div class="menu" id="menu" hidden>
   <button class="x" id="close" aria-label="Chiudi il menu">×</button>
-  <nav><a href="#storia">Storia</a><a href="#personaggi">Personaggi</a><a href="#mondo">Mondo</a><a href="#demo">Demo</a><a href="#novita">Novità</a><a href="#domande">Domande</a></nav>
+  <nav><a href="#storia">Storia</a><a href="#personaggi">Personaggi</a><a href="#mondo">Mondo</a><a href="#demo">Demo</a><a href="#novita">Novità</a><a href="#domande">Domande</a><a href="giochi/">Giochi</a></nav>
   <a class="btn p" href="#demo">Gioca la demo</a>
 </div>
 
@@ -297,7 +306,7 @@ footer .logo{font-size:20px;margin-right:auto;color:var(--ink)}
       <div class="tag">Tutti guardano. Pochi vedono.</div>
       <p>Una città di oggi, un velo che la separa dalla magia e quattro persone che non si sarebbero mai scelte.</p>
       <div class="row"><a class="btn p" href="#demo">Gioca la demo</a><a class="btn g" href="#personaggi">Conosci la squadra</a></div>
-      <div class="meta">Gratis · Android e PC · versione 0.66.3</div>
+      <div class="meta">Gratis · Android, PC e browser · versione 0.67.0</div>
     </div>
     <div class="crew" id="crew"></div>
     <div class="hint" id="hint"><span>Scorri</span><i></i></div>
@@ -335,28 +344,36 @@ footer .logo{font-size:20px;margin-right:auto;color:var(--ink)}
     <div class="tile wide" style="--c:var(--nox)"><h3>Città che cambia forma</h3><p>Caverne dentro i palazzi, ponti tra i grattacieli, gravità storta. Liberare un quartiere non lo riporta com'era: qualcosa resta sempre.</p></div>
     <div class="tile wide" style="--c:var(--neon)"><h3>Chi guida, nota</h3><p>Con Saul in testa saltano fuori soldi e nascondigli, con Nox artefatti e magia, con Rio odori e nidi, con Lance armi e tracce tattiche. Nessun radar: il personaggio commenta, tu cerchi.</p></div>
     <div class="tile" style="--c:var(--saul)"><div class="num">2</div><h3>Gioco e manga</h3><p>Un gioco a capitoli, curati uno per uno, e un manga. Stesso mondo, e nessuno dei due spiega tutto.</p></div>
-    <div class="tile" style="--c:var(--lance)"><div class="num">30′</div><h3>Di demo</h3><p>Il primo atto, gratis, dall'incontro tra Lance e Rio in poi.</p></div>
+    <div class="tile" style="--c:var(--lance)"><div class="num">30′</div><h3>Di demo</h3><p>Il primo atto, gratis, dalla notte della cupola in poi. Si gioca anche nel browser.</p></div>
   </div>
 </div></section>
 
 <section class="band demo" id="demo"><div class="in">
   <div>
     <div class="kick">Demo gratuita</div><h2>Gioca l'atto 1</h2>
-    <p style="color:var(--dim);font-size:18px">Un gioco di ruolo 3D a turni: esplori la città di notte, parli con la squadra e in battaglia decidi chi protegge chi. Si comincia con Lance, in ricognizione per conto suo.</p>
-    <ul class="feat"><li>Pensato per il telefono, gira anche su PC</li><li>Battaglie a turni con Break, reazioni e Ultimate</li><li>Chi guida la squadra nota cose diverse in giro</li><li>Circa 30–40 minuti, gratis</li><li>In italiano</li></ul>
-    <div class="dl"><a class="btn p" href="https://github.com/Gialloo/ODISPEL/raw/claude/v3-prologo/releases/OFFICIAL%20DEMO%20ODISPEL%20mobile%20v.0.66.3.apk">Android<small>APK · 57 MB</small></a><a class="btn g" href="https://github.com/Gialloo/ODISPEL/raw/claude/v3-prologo/releases/OFFICIAL%20DEMO%20ODISPEL%20pc%20v0.66.3.zip">PC Windows<small>ZIP · 68 MB</small></a></div>
-    <p class="ver">Versione 0.66.3 dell'8 novembre 2026. <a href="https://github.com/Gialloo/ODISPEL/tree/claude/v3-prologo/releases">Tutti i file e i codici di controllo</a></p>
+    <p style="color:var(--dim);font-size:18px">Un gioco di ruolo 3D a turni: esplori la città di notte, parli con la squadra e in battaglia decidi chi protegge chi. Si comincia nella piazza centrale, alle tre di notte.</p>
+    <ul class="feat"><li>Pensato per il telefono, gira anche su PC</li><li>Battaglie a turni con Break, reazioni e Ultimate</li><li>Musica del quartiere e voci nei dialoghi</li><li>Circa 30–40 minuti, gratis</li><li>In italiano</li></ul>
+    <div class="dl"><a class="btn p" href="https://github.com/Gialloo/ODISPEL/raw/claude/v3-prologo/releases/OFFICIAL%20DEMO%20ODISPEL%20mobile%20v.0.67.0.apk">Android<small>APK · 58 MB</small></a><a class="btn g" href="https://github.com/Gialloo/ODISPEL/raw/claude/v3-prologo/releases/OFFICIAL%20DEMO%20ODISPEL%20pc%20v0.67.0.zip">PC Windows<small>ZIP · 69 MB</small></a><a class="btn g" href="gioca/v3/">Gioca nel browser<small>senza installare</small></a></div>
+    <p class="ver">Versione 0.67.0 del 6 dicembre 2026. Ci sono anche <a href="giochi/">altri quattro giochi</a> da provare. <a href="https://github.com/Gialloo/ODISPEL/tree/claude/v3-prologo/releases">Tutti i file e i codici di controllo</a></p>
   </div>
   <div>
-    <div class="screen"><img id="shot" src="img/01_turno_mirino.webp" alt="" loading="lazy" decoding="async" width="1100" height="619"></div>
+    <div class="screen"><img id="shot" src="img/v3/battaglia.webp" alt="" loading="lazy" decoding="async" width="1100" height="619"></div>
     <div class="tabs" id="tabs"></div>
     <div class="cap" id="cap"></div>
   </div>
 </div></section>
 
+<section class="band" id="giochi"><div class="in">
+  <div class="kick">Giochi</div><h2>Cinque modi di entrare in ODISPEL</h2>
+  <div class="gcards"><!--GIOCHI--><a class="card" href="giochi/v3/" style="--c:#35f2e1"><img src="img/v3/battaglia.webp" alt="" loading="lazy" width="1280" height="720"><span class="stato">Demo ufficiale</span><h3>OFFICIAL DEMO</h3><p>Il gioco di ruolo 3D a turni, notte urbana e neon. È quello che va su itch.</p><span class="ver">0.67.0 · 6 dicembre 2026</span></a><a class="card" href="giochi/capitolo1/" style="--c:#ff4d5e"><img src="img/capitolo1/dialogo.webp" alt="" loading="lazy" width="1280" height="720"><span class="stato">Prova</span><h3>Capitolo 1</h3><p>La demo che segue il canone di novembre: Lance in ricognizione, l&#x27;incontro con Rio, il nido.</p><span class="ver">0.11.0 · 16 novembre 2026</span></a><a class="card" href="giochi/overload/" style="--c:#2fd27f"><img src="img/overload/ondata.webp" alt="" loading="lazy" width="1280" height="720"><span class="stato">Esperimento</span><h3>OVERLOAD</h3><p>Action roguelite in terza persona: un&#x27;arena, un&#x27;arma che cambia forma, ondate infinite.</p><span class="ver">0.19.0 · 14 novembre 2026</span></a><a class="card" href="giochi/v2/" style="--c:#a85cff"><img src="img/v2/menu.webp" alt="" loading="lazy" width="1280" height="720"><span class="stato">Archivio</span><h3>Test V2</h3><p>La versione prima della V3: battaglia a turni 2D, mappa da esplorare, storia, PvP e co-op.</p><span class="ver">0.29.1 · 18 ottobre 2026</span></a><a class="card" href="giochi/action/" style="--c:#5468ff"><img src="img/action/parcheggio.webp" alt="" loading="lazy" width="1280" height="720"><span class="stato">Prototipo</span><h3>ODISPEL Action</h3><p>Un action RPG in terza persona: per ora movimento, salto, schivata e telecamera.</p><span class="ver">fase B · 19 ottobre 2026</span></a><!--/GIOCHI--></div>
+  <p class="note"><a href="giochi/">Tutti i giochi, con download e versione da browser</a></p>
+</div></section>
+
 <section class="band" id="novita"><div class="in">
   <div class="kick">Novità</div><h2>Dal diario di lavoro</h2>
   <div class="news">
+    <article class="n" style="--c:var(--saul)"><time>6 dicembre 2026</time><h3>Tutti i giochi, anche nel browser</h3><p>La demo ufficiale, il Capitolo 1, OVERLOAD, il Test V2 e il prototipo Action: ognuno con la sua pagina.</p></article>
+    <article class="n" style="--c:var(--rio)"><time>6 dicembre 2026</time><h3>Demo 0.67: il quartiere ha un suono</h3><p>Musica lo-fi notturna in strada e nelle scene, e ognuno ha la sua voce mentre parla.</p></article>
     <article class="n" style="--c:var(--neon)"><time>11 novembre 2026</time><h3>La storia ha il suo canone</h3><p>Lance, Nox, Saul e Rio hanno archi, legami e destini fissati. Da qui partono gioco e manga.</p></article>
     <article class="n" style="--c:var(--lance)"><time>8 novembre 2026</time><h3>Demo 0.66: nuova regia in battaglia</h3><p>Ognuno ha il suo sguardo: Saul il visore notturno, Lance il monitor di sorveglianza. E i cambi di turno non scattano più.</p></article>
     <article class="n" style="--c:var(--rio)"><time>7 novembre 2026</time><h3>I modelli ufficiali dei quattro</h3><p>Ritratti disegnati e modelli 3D, ognuno con il suo colore: rosso, blu, verde, viola.</p></article>
@@ -369,7 +386,7 @@ footer .logo{font-size:20px;margin-right:auto;color:var(--ink)}
   <div class="kick">Domande</div><h2>Prima di giocare</h2>
   <div class="faq">
     <details><summary>La demo è gratis?</summary><p>Sì. È l'atto 1 completo, senza pubblicità e senza acquisti.</p></details>
-    <details><summary>Su cosa gira?</summary><p>Sui telefoni Android, con il file APK: al primo avvio il telefono chiede il permesso di installare app da fonti esterne. Su PC Windows basta estrarre lo ZIP e avviare il gioco.</p></details>
+    <details><summary>Su cosa gira?</summary><p>Sui telefoni Android, con il file APK: al primo avvio il telefono chiede il permesso di installare app da fonti esterne. Su PC Windows basta estrarre lo ZIP e avviare il gioco. Oppure si gioca qui nel browser, senza installare niente: sul telefono però l'app è più fluida.</p></details>
     <details><summary>Quanto dura?</summary><p>Circa 30–40 minuti, di più se frughi in ogni angolo del quartiere.</p></details>
     <details><summary>Devo sapere già qualcosa di ODISPEL?</summary><p>No. Si parte da zero, come Lance: il mondo, i Kairos e il velo li scopri giocando.</p></details>
     <details><summary>Ci sarà il seguito?</summary><p>Sì: il gioco esce a capitoli, ognuno curato con calma. Accanto al gioco è previsto un manga.</p></details>
@@ -381,7 +398,7 @@ footer .logo{font-size:20px;margin-right:auto;color:var(--ink)}
   <div><form id="f"><input id="mail" type="email" required placeholder="La tua email" aria-label="La tua email" autocomplete="email"><button>Avvisami</button></form><div id="ok" hidden>Fatto. Nel prototipo la mail non viene salvata.</div></div>
 </div></section>
 
-<footer><div class="in"><span class="logo"><i></i>ODISPEL</span><nav aria-label="Fondo pagina"><a href="#demo">Demo</a><a href="#domande">Domande</a><a href="https://github.com/Gialloo/ODISPEL">Codice del gioco</a><a href="#home">Torna su</a></nav><span>Un'opera di Gianluca</span><span>Gioco · Manga · Arte</span></div></footer>
+<footer><div class="in"><span class="logo"><i></i>ODISPEL</span><nav aria-label="Fondo pagina"><a href="giochi/">Giochi</a><a href="#demo">Demo</a><a href="#domande">Domande</a><a href="https://github.com/Gialloo/ODISPEL">Codice del gioco</a><a href="#home">Torna su</a></nav><span>Un'opera di Gianluca</span><span>Gioco · Manga · Arte</span></div></footer>
 
 <script>
 {
@@ -503,7 +520,7 @@ addEventListener("hashchange",route);
 show(0);if(location.hash)route();
 
 /* demo */
-const S=[["01_turno_mirino","Il turno di Rio: il mirino segna il bersaglio"],["06_break_090","Break: il vetro si rompe e il nemico va a terra"],["11_reazione_arrow","Le reazioni: schiva, copri o ferma il colpo"],["20_ingresso_boss","Un'anomalia entra in scena: l'Autovelox"],["21_colpo_finale","Il colpo finale di Lance"],["22_esplorazione","In giro per il quartiere: capitolo 1, Rosso fisso"]];
+const S=[["v3/battaglia","Il turno di Saul contro il Distributore"],["v3/tutti_addosso","Tutti addosso: fermo immagine e chat in diretta"],["v3/rosso_fisso","Capitolo 1, Rosso fisso: verso l'Incrocio Nove"],["v3/semaforo","Il Semaforo blocca la strada"],["v3/echo","Echo, la telecamera che parla"],["v3/rio","Prologo: piazza centrale, ore 3:00"]];
 const tabs=$("#tabs"),shot=$("#shot");
 tabs.innerHTML=S.map((s,k)=>`<button type="button" class="tab" aria-pressed="${k===0}" aria-label="${s[1]}"><img src="img/${s[0]}.webp" alt="" loading="lazy" decoding="async"></button>`).join("");
 const pick=k=>{shot.src=`img/${S[k][0]}.webp`;shot.alt=S[k][1];$("#cap").textContent=S[k][1];tabs.querySelectorAll(".tab").forEach((b,j)=>b.setAttribute("aria-pressed",j===k))};
@@ -518,7 +535,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")setM(false)});
 /* sezione attiva */
 const L=[...document.querySelectorAll(".links a")];
 const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)L.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+en.target.id))}),{rootMargin:"-45% 0px -50% 0px"});
-["storia","personaggi","mondo","demo","novita","domande"].forEach(id=>io.observe(document.getElementById(id)));
+["storia","personaggi","mondo","demo","giochi","novita","domande"].forEach(id=>io.observe(document.getElementById(id)));
 $("#f").addEventListener("submit",e=>{e.preventDefault();$("#ok").hidden=false});
 }
 </script>
