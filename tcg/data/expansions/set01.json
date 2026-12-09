@@ -1,0 +1,22 @@
+{
+  "_nota": "Espansione e booster. Le probabilità sono pesi relativi (non serve che sommino a 100). Le versioni speciali hanno probabilità separate dalla rarità.",
+  "id": "S01",
+  "name": "Set 01",
+  "cards_file": "res://data/cards/set01.json",
+  "pack": {
+    "name": "Booster Pack — Set 01",
+    "price": 500,
+    "slots": [
+      {"count": 3, "rates": {"C": 75, "U": 25}},
+      {"count": 2, "rates": {"R": 70, "E": 23, "L": 7}}
+    ]
+  },
+  "variant_rates": {"standard": 94, "variant": 5, "alt_art": 1},
+  "variant_labels": {
+    "standard": "Standard",
+    "variant": "Variant Foil",
+    "variant_high": "Special Variant",
+    "alt_art": "Alternative Art",
+    "alt_art_legendary": "Legendary Alternative Art"
+  }
+}

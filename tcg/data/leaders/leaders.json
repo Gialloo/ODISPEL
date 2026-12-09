@@ -1,0 +1,32 @@
+{
+  "_nota": "Leader iniziali. Statistiche, passive e tecniche sono dati: si cambiano qui senza toccare il codice.",
+  "leaders": [
+    {
+      "id": "razor", "name": "Razor", "identity": "assalto", "title": "Campione d'Assalto",
+      "atk": 6, "def": 4, "seals": 2,
+      "passive": {"trigger": "ally_kill_attacking", "ops": [{"op": "buff", "to": "own_leader", "atk": 1, "until": "turn"}]},
+      "passive_text": "La prima volta per turno che un tuo Personaggio elimina un Personaggio avversario attaccando, Razor ottiene +1 ATK fino alla fine del turno.",
+      "technique": {"name": "Ordine di Carica", "cost": 2, "timing": "main", "ops": [{"op": "next_attack", "atk": 2}]},
+      "technique_text": "Il prossimo attacco di un tuo combattente ottiene +2 ATK."
+    },
+    {
+      "id": "varen", "name": "Varen", "identity": "guardia", "title": "Campione della Guardia",
+      "atk": 6, "def": 5, "seals": 2,
+      "passive": {"trigger": "ally_intercept", "ops": [{"op": "energy", "n": 1}]},
+      "passive_text": "La prima volta per turno che un tuo Personaggio intercetta, recuperi 1 Energia (senza superare il limite).",
+      "technique": {"name": "Egida", "cost": 2, "timing": "any", "target": "ally_character", "ops": [{"op": "buff", "to": "target", "def": 2, "until": "turn"}]},
+      "technique_text": "Un tuo Personaggio ottiene +2 DEF fino alla fine del turno. Si usa nella fase principale o durante un combattimento."
+    },
+    {
+      "id": "nyx", "name": "Nyx", "identity": "inganno", "title": "Campionessa dell'Inganno",
+      "atk": 6, "def": 4, "seals": 2,
+      "passive": {"trigger": "reaction_opp_turn", "ops": [{"op": "scry", "n": 1}]},
+      "passive_text": "La prima volta per turno che giochi una Reazione durante il turno avversario, guarda la prima carta del tuo mazzo: lasciala in cima o mettila in fondo.",
+      "technique": {"name": "Riflesso", "cost": 2, "timing": "combat", "modes": [
+        {"label": "+2 ATK", "ops": [{"op": "buff", "to": "my_fighter", "atk": 2, "until": "combat"}]},
+        {"label": "+2 DEF", "ops": [{"op": "buff", "to": "my_fighter", "def": 2, "until": "combat"}]}
+      ]},
+      "technique_text": "Durante un combattimento, il tuo combattente ottiene +2 ATK oppure +2 DEF."
+    }
+  ]
+}

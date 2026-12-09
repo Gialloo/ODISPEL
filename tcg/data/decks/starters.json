@@ -1,0 +1,14 @@
+{
+  "_nota": "Mazzi iniziali da 40 carte (lista provvisoria creata per la build 1.0: nel progetto non c'erano liste di carte per questo regolamento).",
+  "decks": [
+    {"id": "starter_razor", "name": "Assalto Iniziale", "leader": "razor", "cards": {
+      "S01-001": 3, "S01-002": 3, "S01-003": 3, "S01-004": 3, "S01-005": 2, "S01-009": 3, "S01-010": 3, "S01-011": 2, "S01-013": 3, "S01-016": 2,
+      "S01-049": 3, "S01-050": 2, "S01-051": 3, "S01-053": 2, "S01-055": 3}},
+    {"id": "starter_varen", "name": "Guardia Iniziale", "leader": "varen", "cards": {
+      "S01-017": 3, "S01-018": 3, "S01-019": 3, "S01-020": 3, "S01-021": 2, "S01-025": 3, "S01-026": 2, "S01-027": 2, "S01-028": 3, "S01-029": 3,
+      "S01-049": 3, "S01-050": 3, "S01-051": 3, "S01-052": 2, "S01-056": 2}},
+    {"id": "starter_nyx", "name": "Inganno Iniziale", "leader": "nyx", "cards": {
+      "S01-033": 3, "S01-034": 3, "S01-035": 3, "S01-036": 3, "S01-037": 3, "S01-041": 3, "S01-042": 2, "S01-044": 3, "S01-045": 2, "S01-046": 3,
+      "S01-049": 3, "S01-050": 2, "S01-051": 3, "S01-055": 2, "S01-057": 2}}
+  ]
+}

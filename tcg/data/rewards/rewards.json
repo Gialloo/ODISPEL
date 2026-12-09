@@ -1,0 +1,8 @@
+{
+  "_nota": "Crediti per partita contro la CPU. Nessun acquisto con denaro reale.",
+  "starting_credits": 500,
+  "win":  {"easy": 80, "normal": 120, "hard": 160},
+  "loss": {"easy": 40, "normal": 60,  "hard": 80},
+  "draw": {"easy": 50, "normal": 80,  "hard": 100},
+  "first_win_bonus": {"easy": 100, "normal": 150, "hard": 250}
+}

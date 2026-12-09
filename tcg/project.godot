@@ -1,0 +1,36 @@
+; Digital TCG 1.0 - progetto Godot separato dalla V3 (cartella tcg/ del repository ODISPEL).
+config_version=5
+
+[application]
+
+config/name="Digital TCG"
+config/description="Digital Trading Card Game - Playable Build 1.0"
+config/version="1.0.0"
+run/main_scene="res://scenes/main_menu/main_menu.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Profile="*res://scripts/persistence/profile.gd"
+Sfx="*res://scripts/ui/sfx.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/handheld/orientation=0
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.05, 0.05, 0.09, 1)
