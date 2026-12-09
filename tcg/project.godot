@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="Digital TCG"
-config/description="Digital Trading Card Game - Playable Build 1.2"
+config/description="Digital Trading Card Game - Playable Build 1.3"
 config/version="1.0.0"
 run/main_scene="res://scenes/main_menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")

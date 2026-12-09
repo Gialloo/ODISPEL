@@ -128,7 +128,7 @@ func _layout() -> void:
 		_art.size = size - Vector2(8, 8) * k
 	else:
 		_art.position = Vector2(10, 38) * k
-		_art.size = Vector2(180, 116) * k
+		_art.size = Vector2(180, 98) * k   # illustrazione più bassa: più spazio al testo
 	if _foil != null:
 		_foil.position = Vector2(3, 3) * k
 		_foil.size = size - Vector2(6, 6) * k
@@ -137,7 +137,16 @@ func _layout() -> void:
 
 
 func _font() -> Font:
-	return get_theme_default_font()
+	return UIKit.font("text")
+
+
+func _bold() -> Font:
+	return UIKit.font("bold")
+
+
+## Corpo del testo: proporzionale alla carta ma mai sotto i 10 px, così si legge anche in mano.
+func _fs(base: float, k: float, minimum: int = 10) -> int:
+	return maxi(minimum, int(round(base * k)))
 
 
 func _draw() -> void:
@@ -171,27 +180,34 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(6, 6) * k, Vector2(188, 30) * k), name_bg)
 	# nome
 	var name_text: String = "???" if silhouette else c["name"]
-	draw_string(f, Vector2(40, 27) * k, name_text, HORIZONTAL_ALIGNMENT_LEFT, 150 * k, int(15 * k), Color.WHITE)
+	var nfs := _fs(16, k, 11)
+	while nfs > 9 and _bold().get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 150 * k:
+		nfs -= 1
+	draw_string_outline(_bold(), Vector2(40, 27) * k, name_text, HORIZONTAL_ALIGNMENT_LEFT, 150 * k, nfs, maxi(2, int(3 * k)), Color(0, 0, 0, 0.6))
+	draw_string(_bold(), Vector2(40, 27) * k, name_text, HORIZONTAL_ALIGNMENT_LEFT, 150 * k, nfs, Color.WHITE)
 	# gemma del costo
 	var gc := Vector2(20, 20) * k
 	draw_circle(gc, 17 * k, Color(0.1, 0.25, 0.55))
 	draw_arc(gc, 17 * k, 0, TAU, 32, Color(0.6, 0.85, 1.0), 2.5 * k, true)
-	draw_string(f, gc + Vector2(-17, 7) * k, str(int(c["cost"])), HORIZONTAL_ALIGNMENT_CENTER, 34 * k, int(20 * k), Color.WHITE)
+	draw_string(_bold(), gc + Vector2(-17, 7.5) * k, str(int(c["cost"])), HORIZONTAL_ALIGNMENT_CENTER, 34 * k, _fs(21, k, 13), Color.WHITE)
 	# riga del tipo
-	var ty_y := 170.0 if not alt else 160.0
+	var ty_y := 152.0 if not alt else 160.0
 	if alt:
 		draw_rect(Rect2(Vector2(6, 150) * k, Vector2(188, 124) * k), Color(0, 0, 0, 0.62))
 	var tline: String = CardDB.TYPE_NAMES[c["type"]]
 	if c["type"] == "tactic":
 		tline = "Tattica · Reazione" if c.get("speed", "") == "reaction" else "Tattica · Main"
 	tline += " · " + CardDB.IDENTITY_NAMES[c["identity"]]
-	draw_string(f, Vector2(10, ty_y) * k, tline, HORIZONTAL_ALIGNMENT_LEFT, 160 * k, int(11 * k), ic.lightened(0.4))
+	draw_string(f, Vector2(10, ty_y) * k, tline, HORIZONTAL_ALIGNMENT_LEFT, 168 * k, _fs(11.5, k, 9), ic.lightened(0.5))
 	_draw_rarity_symbol(Vector2(184, ty_y - 4) * k, 7 * k, rar, rc)
 	# testo
 	if not silhouette:
 		var txt := CardDB.describe(c)
-		var fs := int(10.5 * k) if txt.length() < 110 else int(9.5 * k)
-		draw_multiline_string(f, Vector2(10, ty_y + 15) * k, txt, HORIZONTAL_ALIGNMENT_LEFT, 180 * k, fs, 6, Color(0.9, 0.92, 1.0))
+		var fs := _fs(12.5 if txt.length() < 110 else 11.5, k, 10)
+		var room := (238.0 - ty_y - 8.0) * k
+		var lines := maxi(1, int(room / (fs * 1.18)))
+		draw_rect(Rect2(Vector2(6, ty_y + 5) * k, Vector2(188 * k, room + 4 * k)), Color(0, 0, 0, 0.25))
+		draw_multiline_string(f, Vector2(10 * k, (ty_y + 8) * k + fs), txt, HORIZONTAL_ALIGNMENT_LEFT, 180 * k, fs, lines, Color(0.96, 0.97, 1.0))
 	# statistiche
 	if c["type"] == "character":
 		_badge(Vector2(24, 258) * k, 16 * k, str(int(c["atk"])), Color(0.8, 0.2, 0.2), "ATK", k)
@@ -206,8 +222,8 @@ func _draw_leader(k: float) -> void:
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), UIKit.GOLD, int(12 * k), maxi(2, int(5 * k))), Rect2(Vector2.ZERO, size))
 	draw_rect(Rect2(Vector2(6, 196) * k, Vector2(188, 78) * k), Color(0, 0, 0, 0.6))
 	var f := _font()
-	draw_string(f, Vector2(0, 216) * k, String(l["name"]).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, size.x, int(24 * k), Color.WHITE)
-	draw_string(f, Vector2(0, 234) * k, l.get("title", ""), HORIZONTAL_ALIGNMENT_CENTER, size.x, int(12 * k), ic.lightened(0.4))
+	draw_string(UIKit.font("display"), Vector2(0, 218) * k, String(l["name"]).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(25, k, 14), Color.WHITE)
+	draw_string(f, Vector2(0, 236) * k, l.get("title", ""), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(12.5, k, 9), ic.lightened(0.5))
 	_badge(Vector2(30, 258) * k, 15 * k, str(int(l["atk"])), Color(0.8, 0.2, 0.2), "ATK", k)
 	_badge(Vector2(170, 258) * k, 15 * k, str(int(l["def"])), Color(0.2, 0.45, 0.85), "DEF", k)
 	_draw_emblem(Vector2(100, 100) * k, 46 * k, ic)
@@ -247,9 +263,10 @@ func _draw_rarity_symbol(c: Vector2, r: float, rar: String, col: Color) -> void:
 func _badge(c: Vector2, r: float, value: String, col: Color, label: String, k: float) -> void:
 	draw_circle(c, r, col.darkened(0.2))
 	draw_arc(c, r, 0, TAU, 32, col.lightened(0.4), 2.0 * k, true)
-	var f := _font()
-	draw_string(f, c + Vector2(-r, r * 0.4), value, HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(r * 1.15), Color.WHITE)
-	draw_string(f, c + Vector2(-r, -r - 2 * k), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(8 * k), col.lightened(0.5))
+	var f := _bold()
+	draw_string(f, c + Vector2(-r, r * 0.42), value, HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(r * 1.2), Color.WHITE)
+	if k >= 0.85:
+		draw_string(f, c + Vector2(-r, -r - 2 * k), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2, _fs(9, k, 8), col.lightened(0.5))
 
 
 func _shield(c: Vector2, r: float, value: String, k: float) -> void:
@@ -257,7 +274,7 @@ func _shield(c: Vector2, r: float, value: String, k: float) -> void:
 	draw_colored_polygon(pts, Color(0.55, 0.45, 0.15))
 	pts.append(pts[0])
 	draw_polyline(pts, UIKit.GOLD, 2.0 * k, true)
-	draw_string(_font(), c + Vector2(-r, r * 0.35), value, HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(r * 1.2), Color.WHITE)
+	draw_string(_bold(), c + Vector2(-r, r * 0.38), value, HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(r * 1.25), Color.WHITE)
 
 
 func _draw_overlays(k: float) -> void:
@@ -271,14 +288,14 @@ func _draw_overlays(k: float) -> void:
 		draw_style_box(UIKit.box(Color(0, 0, 0, 0), UIKit.GOLD, int(12 * k), maxi(3, int(6 * k))), r.grow(5 * k))
 	if block_mark:
 		draw_style_box(UIKit.box(Color(0.6, 0.5, 0.1, 0.35), UIKit.GOLD, int(12 * k), maxi(3, int(5 * k))), r)
-		draw_string(_font(), Vector2(0, size.y * 0.5), "BLOCK", HORIZONTAL_ALIGNMENT_CENTER, size.x, int(26 * k), UIKit.GOLD)
+		draw_string(_bold(), Vector2(0, size.y * 0.5), "BLOCK", HORIZONTAL_ALIGNMENT_CENTER, size.x, int(26 * k), UIKit.GOLD)
 	if _hover and interactive and not selected:
 		draw_style_box(UIKit.box(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.35), int(12 * k), 2), r)
 	if badge != "":
 		var bw := 30.0 + badge.length() * 9.0
 		var br := Rect2(Vector2(size.x - bw * k * 0.9 - 4 * k, -8 * k), Vector2(bw, 24) * k * 0.9)
 		draw_style_box(UIKit.box(UIKit.DANGER if badge == "NEW" else Color(0.15, 0.2, 0.4), Color.WHITE, int(8 * k), 2), br)
-		draw_string(_font(), br.position + Vector2(0, br.size.y * 0.75), badge, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, int(14 * k), Color.WHITE)
+		draw_string(_bold(), br.position + Vector2(0, br.size.y * 0.75), badge, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, int(14 * k), Color.WHITE)
 
 
 func _process(_d: float) -> void:

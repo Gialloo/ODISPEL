@@ -1,4 +1,4 @@
-# Digital TCG 1.2
+# Digital TCG 1.3
 
 Gioco di carte collezionabili digitale, originale, in stile science fantasy. Godot 4.7.2 (Standard, GDScript), renderer `gl_compatibility`, 1280×720 orizzontale, mouse e touch. Tutto offline, nessun denaro reale, nessun pay-to-win.
 
@@ -97,6 +97,15 @@ Richiesta dell'autore: il campo di battaglia deve essere più bello.
 - Fuori dal tavolo lo sfondo resta il cielo stellato, senza griglia.
 
 Test dopo le modifiche: regole 120/120, controllo script 0 errori.
+
+## Versione 1.3 (9/12/2026): testi leggibili
+
+Richiesta dell'autore: font poco chiari e scritte troppo piccole.
+
+- Font nuovo: Inter (licenza OFL, in `assets/fonts/` con la licenza). SemiBold per i testi, Bold per nomi, numeri e pulsanti, Display Black per i titoli. Si prende con `UIKit.font("text" | "bold" | "display")`.
+- Tutte le scritte dell'interfaccia un po' più grandi, con un minimo di 15 px, e un'ombra leggera sotto per staccarle dallo sfondo.
+- Carte: illustrazione più bassa per dare spazio al testo, testo a 12,5 px sulla carta intera e mai sotto i 10 px in mano, riquadro scuro dietro il testo, nomi in grassetto con contorno, costo e statistiche più grossi.
+- Arena: nomi dei combattenti a 15 px, abilità a 12 px, etichette che si adattano alla larghezza, bonus +/- con contorno, carta ingrandita più larga (214 px), cronaca e istruzioni più grandi.
 
 ## Limiti noti
 

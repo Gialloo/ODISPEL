@@ -7,7 +7,7 @@ const CPU := 1
 const UNIT_SIZE := Vector2(128, 168)
 const LEADER_SIZE := Vector2(150, 140)
 const HAND_SIZE := Vector2(140, 196)   # più grandi: il testo in mano si legge (richiesta dell'autore, 9/12/2026)
-const ZOOM_SIZE := Vector2(196, 274)
+const ZOOM_SIZE := Vector2(214, 300)
 const HAND_PEEK := 200.0               # la carta in mano si vede tutta, statistiche comprese
 
 var eng: RulesEngine
@@ -137,7 +137,7 @@ func _build_ui() -> void:
 	zoom_holder = Control.new()
 	zoom_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(zoom_holder)
-	zoom_hint = UIKit.label("", 14, UIKit.MUTED)
+	zoom_hint = UIKit.label("", 15, Color(0.82, 0.86, 0.98))
 	zoom_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	zoom_hint.custom_minimum_size = Vector2(ZOOM_SIZE.x, 0)
 	zoom_hint.size = Vector2(ZOOM_SIZE.x, 0)
@@ -148,10 +148,12 @@ func _build_ui() -> void:
 	menu.position = Vector2(12, 10)
 	ui.add_child(menu)
 	energy_opp = UIKit.label("", 20, UIKit.ACCENT)
+	energy_opp.add_theme_font_override("font", UIKit.font("bold"))
 	ui.add_child(energy_opp)
 	info_opp = UIKit.label("", 15, UIKit.MUTED)
 	ui.add_child(info_opp)
 	energy_me = UIKit.label("", 22, UIKit.ACCENT)
+	energy_me.add_theme_font_override("font", UIKit.font("bold"))
 	ui.add_child(energy_me)
 	info_me = UIKit.label("", 15, UIKit.MUTED)
 	ui.add_child(info_me)
@@ -169,6 +171,7 @@ func _build_ui() -> void:
 	pv.add_theme_constant_override("separation", 6)
 	pp.add_child(pv)
 	prompt_title = UIKit.label("", 20, UIKit.GOLD)
+	prompt_title.add_theme_font_override("font", UIKit.font("bold"))
 	pv.add_child(prompt_title)
 	prompt_label = UIKit.label("", 16, UIKit.TEXT)
 	prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1054,13 +1057,13 @@ func _uname(uid: int) -> String:
 
 
 func _log(s: String) -> void:
-	var l := UIKit.label(s, 14, UIKit.MUTED)
+	var l := UIKit.label(s, 14, Color(0.78, 0.82, 0.95))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.clip_text = true
 	l.custom_minimum_size = Vector2(256, 0)
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	log_box.add_child(l)
-	while log_box.get_child_count() > 6:
+	while log_box.get_child_count() > 5:
 		var c := log_box.get_child(0)
 		log_box.remove_child(c)
 		c.queue_free()

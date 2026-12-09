@@ -86,7 +86,7 @@ func _process(_d: float) -> void:
 func _draw() -> void:
 	if unit == null:
 		return
-	var f := get_theme_default_font()
+	var f := UIKit.font("bold")
 	var r := Rect2(Vector2.ZERO, size)
 	var ident: String
 	var base_atk := unit.base_atk
@@ -102,10 +102,10 @@ func _draw() -> void:
 		# esausto: carta scurita e fascia diagonale, si capisce a colpo d'occhio che non può agire
 		draw_rect(Rect2(Vector2(6, 6), size - Vector2(12, 12)), Color(0.02, 0.02, 0.06, 0.68))
 		draw_rect(Rect2(Vector2(6, size.y * 0.42 - 14), Vector2(size.x - 12, 26)), Color(0.12, 0.12, 0.2, 0.9))
-		draw_string(f, Vector2(0, size.y * 0.42 + 5), "ESAUSTO", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(0.7, 0.74, 0.88))
+		draw_string(f, Vector2(0, size.y * 0.42 + 5), "ESAUSTO", HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color(0.7, 0.74, 0.88))
 	# nome
 	draw_rect(Rect2(Vector2(6, 6), Vector2(size.x - 12, 26)), Color(0, 0, 0, 0.7))
-	var fs := 13 if not unit.is_leader else 18
+	var fs := 15 if not unit.is_leader else 19
 	while fs > 9 and f.get_string_size(unit.name(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 14:
 		fs -= 1
 	draw_string(f, Vector2(7, 25), unit.name(), HORIZONTAL_ALIGNMENT_CENTER, size.x - 14, fs, Color.WHITE)
@@ -114,17 +114,17 @@ func _draw() -> void:
 		var tags := _tags()
 		var x := 8.0
 		for t in tags:
-			var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 10
+			var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12
 			if x + tw > size.x - 8:
 				break
-			draw_style_box(UIKit.box(Color(col.darkened(0.55), 0.92), col.lightened(0.3), 6, 1), Rect2(Vector2(x, 36), Vector2(tw, 17)))
-			draw_string(f, Vector2(x + 5, 49), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+			draw_style_box(UIKit.box(Color(col.darkened(0.6), 0.95), col.lightened(0.3), 6, 1), Rect2(Vector2(x, 36), Vector2(tw, 20)))
+			draw_string(f, Vector2(x + 6, 51), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 			x += tw + 4
 	# equipaggiamento
 	if not unit.equip.is_empty():
 		var en: String = CardDB.card(unit.equip["id"])["name"]
 		draw_rect(Rect2(Vector2(6, size.y - 52), Vector2(size.x - 12, 18)), Color(0.35, 0.28, 0.05, 0.85))
-		draw_string(f, Vector2(8, size.y - 38), "+ " + en, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 11, UIKit.GOLD)
+		draw_string(f, Vector2(8, size.y - 38), "+ " + en, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 12, UIKit.GOLD)
 	# ATK e DEF attuali
 	var atk := unit.atk()
 	var def := unit.def()
@@ -151,7 +151,10 @@ func _draw() -> void:
 		var lc := highlight if highlight.a > 0 else UIKit.ACCENT
 		var ly := size.y * 0.58 - 13   # dentro la carta: non copre le file vicine
 		draw_style_box(UIKit.box(Color(0.04, 0.05, 0.12, 0.95), lc, 8, 2), Rect2(Vector2(4, ly), Vector2(size.x - 8, 26)))
-		draw_string(f, Vector2(4, ly + 19), label_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 14, lc.lightened(0.3))
+		var lfs := 15
+		while lfs > 10 and f.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x > size.x - 14:
+			lfs -= 1
+		draw_string(f, Vector2(4, ly + 19), label_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, lfs, lc.lightened(0.35))
 
 
 func _tags() -> PackedStringArray:
@@ -175,7 +178,8 @@ func _stat(c: Vector2, v: String, col: Color, delta: int) -> void:
 	elif delta < 0:
 		ring = Color(1.0, 0.4, 0.4)
 	draw_arc(c, 16, 0, TAU, 32, ring, 3.0, true)
-	draw_string(get_theme_default_font(), c + Vector2(-16, 7), v, HORIZONTAL_ALIGNMENT_CENTER, 32, 20, Color.WHITE)
+	draw_string(UIKit.font("bold"), c + Vector2(-16, 8), v, HORIZONTAL_ALIGNMENT_CENTER, 32, 22, Color.WHITE)
 	if delta != 0:
 		var dc := Color(0.4, 1.0, 0.5) if delta > 0 else Color(1.0, 0.45, 0.45)
-		draw_string(get_theme_default_font(), c + Vector2(-20, -20), "%+d" % delta, HORIZONTAL_ALIGNMENT_CENTER, 40, 14, dc)
+		draw_string_outline(UIKit.font("bold"), c + Vector2(-20, -20), "%+d" % delta, HORIZONTAL_ALIGNMENT_CENTER, 40, 16, 4, Color.BLACK)
+		draw_string(UIKit.font("bold"), c + Vector2(-20, -20), "%+d" % delta, HORIZONTAL_ALIGNMENT_CENTER, 40, 16, dc)

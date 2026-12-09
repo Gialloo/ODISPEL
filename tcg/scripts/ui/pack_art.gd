@@ -35,7 +35,7 @@ func _draw() -> void:
 	pts.append(pts[0])
 	draw_polyline(pts, Color(0.7, 0.95, 1.0), 4, true)
 	draw_arc(c, rr * 1.1, 0, TAU, 48, Color(1, 0.85, 0.4, 0.7), 3, true)
-	var f := get_theme_default_font()
+	var f := UIKit.font("bold")
 	draw_string(f, Vector2(0, size.y - 70), "BOOSTER PACK", HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Color.WHITE)
 	draw_string(f, Vector2(0, size.y - 42), title_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, UIKit.GOLD)
 	if glow > 0.0:

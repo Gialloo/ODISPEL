@@ -23,6 +23,19 @@ const SCENES := {
 }
 
 static var _theme: Theme
+static var _fonts := {}
+
+
+## Font del gioco (Inter, licenza OFL): "text" per i testi, "bold" per nomi e numeri, "display" per i titoli.
+static func font(kind: String = "text") -> Font:
+	if not _fonts.has(kind):
+		var path: String = {"text": "res://assets/fonts/Inter-SemiBold.otf", "bold": "res://assets/fonts/Inter-Bold.otf", "display": "res://assets/fonts/InterDisplay-Black.otf"}[kind]
+		var f: FontFile = load(path)
+		f.hinting = TextServer.HINTING_LIGHT
+		f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+		f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+		_fonts[kind] = f
+	return _fonts[kind]
 static var _shaders := {}
 
 
@@ -67,7 +80,13 @@ static func theme() -> Theme:
 	if _theme != null:
 		return _theme
 	var t := Theme.new()
-	t.default_font_size = 20
+	t.default_font = font("text")
+	t.default_font_size = 21
+	# ombra leggera sotto le scritte: si leggono anche sopra lo sfondo stellato
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.55))
+	t.set_constant("shadow_offset_x", "Label", 1)
+	t.set_constant("shadow_offset_y", "Label", 2)
+	t.set_font("font", "Button", font("bold"))
 	t.set_color("font_color", "Label", TEXT)
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
@@ -129,7 +148,8 @@ static func button(text: String, cb: Callable, min_size: Vector2 = Vector2(220, 
 static func label(text: String, size: int = 20, color: Color = TEXT, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	# corpo minimo 15 e un po' più grande ovunque: richiesta dell'autore (9/12/2026) di testi più leggibili
+	l.add_theme_font_size_override("font_size", maxi(15, int(round(size * 1.08))))
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = align
 	return l
@@ -137,6 +157,7 @@ static func label(text: String, size: int = 20, color: Color = TEXT, align: Hori
 
 static func title(text: String, size: int = 44) -> Label:
 	var l := label(text, size, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_font_override("font", font("display"))
 	l.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.2))
 	l.add_theme_constant_override("outline_size", 8)
 	return l
