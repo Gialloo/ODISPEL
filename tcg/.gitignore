@@ -1,0 +1,4 @@
+.godot/
+export/*
+!export/.gitkeep
+*.tmp

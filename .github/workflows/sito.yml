@@ -5,6 +5,7 @@
 #   gioca/overload/  OVERLOAD (OVERLOAD)
 #   gioca/v2/        Test V2 (claude/battaglia-v2)
 #   gioca/action/    ODISPEL Action (ccr-a679f7a6-usvtop, odispel_action/)
+#   gioca/carte/     Digital TCG (claude/v3-prologo, tcg/)
 # Parte da solo quando cambia sito/ o il gioco V3 sul branch principale, oppure a mano da Actions.
 # Non tocca releases/ e quindi non fa partire la pubblicazione su itch.
 name: Pubblica il sito
@@ -12,7 +13,7 @@ name: Pubblica il sito
 on:
   push:
     branches: [claude/v3-prologo]
-    paths: ['sito/**', 'scripts/**', 'scenes/**', 'data/**', 'assets/**', 'project.godot', '.github/workflows/sito.yml']
+    paths: ['sito/**', 'scripts/**', 'scenes/**', 'data/**', 'assets/**', 'project.godot', 'tcg/**', '.github/workflows/sito.yml']
   workflow_dispatch:
 
 permissions:
@@ -84,6 +85,7 @@ jobs:
           esporta overload overload
           esporta v2 v2
           esporta action/odispel_action action
+          esporta v3/tcg carte
           rm -rf _site/strumenti
 
       - uses: actions/configure-pages@v5
