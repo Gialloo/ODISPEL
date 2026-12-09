@@ -15,7 +15,7 @@ const RARITY_COLORS := {"C": Color(0.72, 0.74, 0.78), "U": Color(0.35, 0.85, 0.5
 const RARITY_SYMBOLS := {"C": "●", "U": "◆", "R": "★", "E": "✦", "L": "♛"}
 const IDENTITIES := ["assalto", "guardia", "inganno", "neutrale"]
 const IDENTITY_NAMES := {"assalto": "Assalto", "guardia": "Guardia", "inganno": "Inganno", "neutrale": "Neutrale"}
-const IDENTITY_COLORS := {"assalto": Color(0.9, 0.3, 0.25), "guardia": Color(0.25, 0.6, 0.95), "inganno": Color(0.65, 0.35, 0.9), "neutrale": Color(0.6, 0.62, 0.66)}
+const IDENTITY_COLORS := {"assalto": Color(0.9, 0.3, 0.25), "guardia": Color(0.25, 0.6, 0.95), "inganno": Color(0.65, 0.35, 0.9), "neutrale": Color(0.45, 0.7, 0.72)}
 const TYPE_NAMES := {"character": "Personaggio", "equipment": "Equipaggiamento", "tactic": "Tattica"}
 const VARIANT_TYPES := ["standard", "variant", "alt_art"]
 
@@ -72,7 +72,7 @@ static func _build_printings() -> void:
 		_add_printing(id, id, "standard", labels.get("standard", "Standard"), exp_id, r)
 		var vlabel: String = labels.get("variant_high", "Special Variant") if r in ["E", "L"] else labels.get("variant", "Variant Foil")
 		_add_printing(id + "-V", id, "variant", vlabel, exp_id, r)
-		if c.get("alt_art", false):
+		if c.get("alt_art", true):   # ogni carta del Set 01 ha anche un'Alternative Art
 			var alabel: String = labels.get("alt_art_legendary", "Legendary Alternative Art") if r == "L" else labels.get("alt_art", "Alternative Art")
 			_add_printing(id + "-A", id, "alt_art", alabel, exp_id, r)
 
