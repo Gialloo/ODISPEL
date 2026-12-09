@@ -263,7 +263,7 @@ func _shield(c: Vector2, r: float, value: String, k: float) -> void:
 func _draw_overlays(k: float) -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	if dim:
-		draw_style_box(UIKit.box(Color(0, 0, 0, 0.55), Color(0, 0, 0, 0), int(12 * k), 0), r)
+		draw_style_box(UIKit.box(Color(0.02, 0.02, 0.06, 0.4), Color(0, 0, 0, 0), int(12 * k), 0), r)
 	if highlight.a > 0:
 		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 180.0)
 		draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(highlight, highlight.a * pulse), int(12 * k), maxi(3, int(5 * k))), r.grow(3 * k))

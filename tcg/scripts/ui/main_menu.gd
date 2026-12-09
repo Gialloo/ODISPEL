@@ -15,7 +15,7 @@ func _ready() -> void:
 	t.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	t.offset_top = 40
 	add_child(t)
-	var sub := UIKit.label("Set 01 · Playable Build 1.0", 22, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	var sub := UIKit.label("Set 01 · Playable Build 1.1", 22, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	sub.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	sub.offset_top = 130
 	add_child(sub)
@@ -51,6 +51,29 @@ func _ready() -> void:
 		tip.offset_top = -50
 		add_child(tip)
 	UIKit.fade_in(grid)
+	_decor()
+
+
+## Leader in vetrina ai lati del menu: lo schermo non resta vuoto e si capisce subito che è un gioco di carte.
+func _decor() -> void:
+	var vs := get_viewport_rect().size
+	var spots := [["razor", Vector2(40, 250), -10.0], ["varen", Vector2(150, 300), 6.0], ["nyx", Vector2(vs.x - 210, 270), 8.0]]
+	for i in spots.size():
+		var sp: Array = spots[i]
+		var cv := CardView.new()
+		cv.interactive = false
+		cv.setup_leader(sp[0], Vector2(150, 210))
+		cv.position = sp[1]
+		cv.pivot_offset = Vector2(75, 105)
+		cv.rotation_degrees = sp[2]
+		cv.modulate.a = 0.0
+		add_child(cv)
+		move_child(cv, 1)
+		var tw := cv.create_tween()
+		tw.tween_property(cv, "modulate:a", 0.85, 0.5).set_delay(0.15 * i)
+		var fl := cv.create_tween().set_loops()
+		fl.tween_property(cv, "position:y", sp[1].y - 8, 1.6 + 0.3 * i).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		fl.tween_property(cv, "position:y", sp[1].y, 1.6 + 0.3 * i).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _open_play() -> void:

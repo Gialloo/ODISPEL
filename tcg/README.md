@@ -1,4 +1,4 @@
-# Digital TCG 1.0
+# Digital TCG 1.1
 
 Gioco di carte collezionabili digitale, originale, in stile science fantasy. Godot 4.7.2 (Standard, GDScript), renderer `gl_compatibility`, 1280×720 orizzontale, mouse e touch. Tutto offline, nessun denaro reale, nessun pay-to-win.
 
@@ -70,6 +70,22 @@ Esportazione: `godot --headless --export-release "Windows Desktop" export/window
 ## Bilanciamento fatto
 
 Cambiati dati, non regole: Recluta 3/1 con Scatto, Lama Cinerea 5/2, Predone 4/2 con Scatto, Squartatore 6/2, Berserker +2 in attacco, Frenesia e Carica Furiosa +3, Ruggito costo 1, Lama a Plasma costo 1, Scudiero 2/3, Custode e Paladino 3/4, Muraglia 2/6, Mistificatrice 3/3; Scudo Rifrangente e Mantello Fasico non equipaggiano più il Leader. Obiettivo: Assalto più veloce, Guardia meno impenetrabile.
+
+## Versione 1.1 (9/12/2026): arena più leggibile
+
+Richiesta dell'autore: carte, effetti e azioni disponibili si vedevano poco.
+
+- Nuova disposizione dell'arena: a sinistra la carta ingrandita (con una riga che dice cosa puoi farci adesso, o perché no), al centro le file dei combattenti e la mano, a destra cronaca, istruzioni e pulsanti. Il Leader del giocatore è in basso a sinistra.
+- Mano più grande (140×196) e intera sullo schermo; la carta sotto il cursore si alza. Le carte che non puoi giocare sono scurite, quelle giocabili hanno il bordo verde.
+- Il riquadro delle istruzioni ha un titolo (IL TUO TURNO, CHI ATTACCHI?, DIFENDITI, REAZIONI…) e conta le mosse disponibili: carte giocabili, combattenti pronti, tecnica.
+- Sui combattenti: etichetta PUÒ ATTACCARE, abilità in breve (Scatto, In attacco, Intercetta…), bonus +/- accanto ad ATK e DEF, fascia ESAUSTO ben visibile.
+- Scegliendo il bersaglio di un attacco si vede l'esito prima di confermare (es. «6 vs 4 · CADE», «-1 SIGILLO», «REGGE»), senza contare Block e Reazioni nascosti.
+- Nel Block il riquadro dice se l'attacco passa o regge con i Block scelti.
+- Scritte degli effetti più grandi e più lunghe; corretto il «?» nella cronaca quando intercetta un Personaggio che poi cade.
+- Collezione e deck builder: anteprima grande della carta passandoci sopra. Menu: i tre Leader in vetrina.
+- `tools/screens.gd` ha la modalità `main` per fotografare il proprio turno (mano, carta scelta, attacco).
+
+Test dopo le modifiche: regole 120/120, economia 37/37, controllo script 0 errori.
 
 ## Limiti noti
 

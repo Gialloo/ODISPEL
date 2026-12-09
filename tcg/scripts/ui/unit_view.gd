@@ -99,11 +99,27 @@ func _draw() -> void:
 	var border := UIKit.GOLD if unit.is_leader else col.lightened(0.2)
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), border, 12, 4), r)
 	if unit.exhausted:
-		draw_rect(Rect2(Vector2(6, 6), size - Vector2(12, 12)), Color(0.02, 0.02, 0.06, 0.55))
-		draw_string(f, Vector2(0, size.y * 0.45), "ESAUSTO", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(0.75, 0.78, 0.9, 0.9))
+		# esausto: carta scurita e fascia diagonale, si capisce a colpo d'occhio che non può agire
+		draw_rect(Rect2(Vector2(6, 6), size - Vector2(12, 12)), Color(0.02, 0.02, 0.06, 0.68))
+		draw_rect(Rect2(Vector2(6, size.y * 0.42 - 14), Vector2(size.x - 12, 26)), Color(0.12, 0.12, 0.2, 0.9))
+		draw_string(f, Vector2(0, size.y * 0.42 + 5), "ESAUSTO", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(0.7, 0.74, 0.88))
 	# nome
-	draw_rect(Rect2(Vector2(6, 6), Vector2(size.x - 12, 24)), Color(0, 0, 0, 0.6))
-	draw_string(f, Vector2(7, 23), unit.name(), HORIZONTAL_ALIGNMENT_CENTER, size.x - 14, 12 if not unit.is_leader else 18, Color.WHITE)
+	draw_rect(Rect2(Vector2(6, 6), Vector2(size.x - 12, 26)), Color(0, 0, 0, 0.7))
+	var fs := 13 if not unit.is_leader else 18
+	while fs > 9 and f.get_string_size(unit.name(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 14:
+		fs -= 1
+	draw_string(f, Vector2(7, 25), unit.name(), HORIZONTAL_ALIGNMENT_CENTER, size.x - 14, fs, Color.WHITE)
+	# abilità in breve (parole chiave e attivazioni), così si vede cosa fa senza aprire la carta
+	if not unit.is_leader:
+		var tags := _tags()
+		var x := 8.0
+		for t in tags:
+			var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 10
+			if x + tw > size.x - 8:
+				break
+			draw_style_box(UIKit.box(Color(col.darkened(0.55), 0.92), col.lightened(0.3), 6, 1), Rect2(Vector2(x, 36), Vector2(tw, 17)))
+			draw_string(f, Vector2(x + 5, 49), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+			x += tw + 4
 	# equipaggiamento
 	if not unit.equip.is_empty():
 		var en: String = CardDB.card(unit.equip["id"])["name"]
@@ -125,14 +141,30 @@ func _draw() -> void:
 				draw_line(c + Vector2(-6, -6), c + Vector2(6, 6), Color(0.6, 0.2, 0.2), 2.0)
 	if highlight.a > 0:
 		var pulse := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 160.0)
-		draw_style_box(UIKit.box(Color(highlight, 0.12 * pulse), Color(highlight, pulse), 14, 5), r.grow(4))
+		draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(highlight, 0.25 * pulse), 18, 6), r.grow(10))
+		draw_style_box(UIKit.box(Color(highlight, 0.12 * pulse), Color(highlight, 0.6 + 0.4 * pulse), 14, 5), r.grow(4))
 	if selected:
 		draw_style_box(UIKit.box(Color(0, 0, 0, 0), UIKit.GOLD, 14, 6), r.grow(6))
 	if _hover:
 		draw_style_box(UIKit.box(Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.3), 12, 2), r)
 	if label_text != "":
-		draw_style_box(UIKit.box(Color(0.1, 0.1, 0.2, 0.9), UIKit.ACCENT, 8, 2), Rect2(Vector2(10, -26), Vector2(size.x - 20, 24)))
-		draw_string(f, Vector2(10, -8), label_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 20, 14, UIKit.ACCENT)
+		var lc := highlight if highlight.a > 0 else UIKit.ACCENT
+		var ly := size.y * 0.58 - 13   # dentro la carta: non copre le file vicine
+		draw_style_box(UIKit.box(Color(0.04, 0.05, 0.12, 0.95), lc, 8, 2), Rect2(Vector2(4, ly), Vector2(size.x - 8, 26)))
+		draw_string(f, Vector2(4, ly + 19), label_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 14, lc.lightened(0.3))
+
+
+func _tags() -> PackedStringArray:
+	var out: PackedStringArray = []
+	var c := CardDB.card(unit.card_id)
+	for k in c.get("keywords", []):
+		if k == "scatto":
+			out.append("Scatto")
+	var names := {"on_attack": "In attacco", "on_intercept": "Intercetta", "on_eliminated": "Alla caduta", "on_eliminate_enemy": "Se elimina"}
+	for t in c.get("triggers", {}).keys():
+		if names.has(t):
+			out.append(names[t])
+	return out
 
 
 func _stat(c: Vector2, v: String, col: Color, delta: int) -> void:
@@ -144,3 +176,6 @@ func _stat(c: Vector2, v: String, col: Color, delta: int) -> void:
 		ring = Color(1.0, 0.4, 0.4)
 	draw_arc(c, 16, 0, TAU, 32, ring, 3.0, true)
 	draw_string(get_theme_default_font(), c + Vector2(-16, 7), v, HORIZONTAL_ALIGNMENT_CENTER, 32, 20, Color.WHITE)
+	if delta != 0:
+		var dc := Color(0.4, 1.0, 0.5) if delta > 0 else Color(1.0, 0.45, 0.45)
+		draw_string(get_theme_default_font(), c + Vector2(-20, -20), "%+d" % delta, HORIZONTAL_ALIGNMENT_CENTER, 40, 14, dc)
