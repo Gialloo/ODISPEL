@@ -1,4 +1,4 @@
-# Digital TCG 1.1
+# Digital TCG 1.2
 
 Gioco di carte collezionabili digitale, originale, in stile science fantasy. Godot 4.7.2 (Standard, GDScript), renderer `gl_compatibility`, 1280×720 orizzontale, mouse e touch. Tutto offline, nessun denaro reale, nessun pay-to-win.
 
@@ -86,6 +86,17 @@ Richiesta dell'autore: carte, effetti e azioni disponibili si vedevano poco.
 - `tools/screens.gd` ha la modalità `main` per fotografare il proprio turno (mano, carta scelta, attacco).
 
 Test dopo le modifiche: regole 120/120, economia 37/37, controllo script 0 errori.
+
+## Versione 1.2 (9/12/2026): il tavolo di gioco
+
+Richiesta dell'autore: il campo di battaglia deve essere più bello.
+
+- Tappeto da gioco disegnato (`assets/effects/arena_mat.gdshader`): due metà coi colori d'identità dei due Leader, trama esagonale incisa, cerchio al centro che ruota piano, linea d'energia con impulsi che scorrono, bordi in ombra e un riflesso che passa.
+- `scripts/ui/table_view.gd`: cornice con angoli dorati, tre slot incisi per lato (con il simbolo del set quando sono vuoti), scritte AVVERSARIO e TU, piedistallo luminoso sotto i Leader.
+- Quando scegli un Personaggio da schierare, lo slot dove entrerà pulsa con la scritta SCHIERA QUI.
+- Fuori dal tavolo lo sfondo resta il cielo stellato, senza griglia.
+
+Test dopo le modifiche: regole 120/120, controllo script 0 errori.
 
 ## Limiti noti
 

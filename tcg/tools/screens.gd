@@ -59,8 +59,13 @@ func _run() -> void:
 				# schermate della mano nel proprio turno: normale, con carta ingrandita, con attacco scelto
 				await _shot("%02d_main" % k)
 				var h: Array = b.eng.state.players[0].hand
-				b._show_zoom(h[0]["printing"])
-				b.sel_hand = h[0]["uid"]
+				var pick: Dictionary = h[0]
+				for c in h:
+					if CardDB.card(c["id"])["type"] == "character" and b.eng.can_play(0, c):
+						pick = c
+						break
+				b._show_zoom(pick["printing"])
+				b.sel_hand = pick["uid"]
 				b.refresh()
 				await _shot("%02d_main_sel" % k)
 				b.sel_hand = -1

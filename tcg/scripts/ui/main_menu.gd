@@ -15,7 +15,7 @@ func _ready() -> void:
 	t.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	t.offset_top = 40
 	add_child(t)
-	var sub := UIKit.label("Set 01 · Playable Build 1.1", 22, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	var sub := UIKit.label("Set 01 · Playable Build 1.2", 22, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	sub.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	sub.offset_top = 130
 	add_child(sub)

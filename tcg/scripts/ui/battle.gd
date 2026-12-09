@@ -17,6 +17,7 @@ var my_deck := {}
 var opp_deck := {}
 
 var board: Control
+var table: TableView
 var hand_layer: Control
 var fx: Control
 var ui: Control
@@ -60,7 +61,7 @@ var start_msec := 0
 func _ready() -> void:
 	theme = UIKit.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	UIKit.background(self, Color(0.45, 0.35, 1.0))
+	UIKit.background(self, Color(0.45, 0.35, 1.0), false)
 	var cfg: Dictionary = UIKit.profile().match_config if UIKit.profile().match_config != null else {}
 	difficulty = cfg.get("difficulty", UIKit.profile().settings().get("default_difficulty", "normal"))
 	my_deck = cfg.get("deck", DeckValidator.starter_deck("starter_razor"))
@@ -110,9 +111,13 @@ func _build_ui() -> void:
 	board.set_anchors_preset(Control.PRESET_FULL_RECT)
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(board)
-	# linea centrale dell'arena
+	# tavolo di gioco (tappeto, slot, piedistalli): sotto a tutte le carte
+	table = TableView.new()
+	board.add_child(table)
+	# linea centrale dell'arena (ora la disegna il tappeto; resta come riferimento invisibile)
 	var mid := ColorRect.new()
 	mid.name = "Mid"
+	mid.visible = false
 	mid.color = Color(0.5, 0.6, 1.0, 0.25)
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(mid)
@@ -224,6 +229,7 @@ func refresh() -> void:
 			var v := _ensure_view(u, UNIT_SIZE)
 			v.position = _slot_pos(i, j)
 			present[u.uid] = true
+	_update_table()
 	for uid in unit_views.keys():
 		if not present.has(uid):
 			unit_views[uid].queue_free()
@@ -240,6 +246,32 @@ func refresh() -> void:
 	info_opp.text = "Mano %d · Mazzo %d · Scarti %d" % [op.hand.size(), op.deck.size(), op.discard.size()]
 	_update_prompt()
 	_fit_prompt()
+
+
+func _update_table() -> void:
+	var s := eng.state
+	var x0 := 14.0 + ZOOM_SIZE.x + 16
+	var x1 := W() - 282
+	var y1 := _row_y(HUMAN) + UNIT_SIZE.y + 12
+	var rect := Rect2(x0, 4, x1 - x0, y1 - 4)
+	var mid := _row_y(CPU) + UNIT_SIZE.y + 8
+	var lt := CardDB.leader(s.players[CPU].leader_id)
+	var lb := CardDB.leader(s.players[HUMAN].leader_id)
+	table.configure(rect, mid, CardDB.IDENTITY_COLORS[lt["identity"]], CardDB.IDENTITY_COLORS[lb["identity"]])
+	table.slots_top = []
+	table.slots_bottom = []
+	for j in 3:
+		table.slots_top.append(Rect2(_slot_pos(CPU, j) - rect.position, UNIT_SIZE))
+		table.slots_bottom.append(Rect2(_slot_pos(HUMAN, j) - rect.position, UNIT_SIZE))
+	table.used_top = s.players[CPU].field.size()
+	table.used_bottom = s.players[HUMAN].field.size()
+	table.leaders = [[Rect2(_leader_pos(CPU) - rect.position, LEADER_SIZE), CardDB.IDENTITY_COLORS[lt["identity"]]], [Rect2(_leader_pos(HUMAN) - rect.position, LEADER_SIZE), CardDB.IDENTITY_COLORS[lb["identity"]]]]
+	var glow := false
+	if sel_hand >= 0 and target_mode == "" and eng.acting_player() == HUMAN and eng.decision_kind() == "main":
+		var inst := _hand_inst(sel_hand)
+		glow = not inst.is_empty() and CardDB.card(inst["id"])["type"] == "character" and eng.can_play(HUMAN, inst)
+	table.glow_bottom = glow
+	table.queue_redraw()
 
 
 func _ensure_view(u: GameState.Unit, sz: Vector2) -> UnitView:
