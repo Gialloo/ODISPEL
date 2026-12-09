@@ -57,7 +57,7 @@ Esportazione: `godot --headless --export-release "Windows Desktop" export/window
 - Simulazione normale, 600 partite: Razor 46,8%, Varen 47,5%, Nyx 55,8%; 12,8 turni medi; per partita 8,3 Block, 1,0 Reazioni, 2,3 intercettazioni; 0 mazzi esauriti, 0 pareggi.
 - Simulazione difficile, 300 partite: Razor 41,0%, Varen 63,0%, Nyx 46,0%; 24,0 turni medi; 31 partite finite per mazzo esaurito.
 
-## Scelte di regolamento prese dove l'handoff non diceva (da confermare)
+## Scelte di regolamento prese dove l'handoff non diceva (confermate dall'autore il 9/12/2026)
 
 - L'Energia si ricarica all'inizio del proprio turno e resta disponibile nel turno avversario (per Reazioni e tecniche); non si accumula.
 - Tecniche: Razor solo nella fase principale, Nyx solo durante un combattimento, Varen in entrambi; una volta per turno.
