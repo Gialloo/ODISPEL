@@ -166,7 +166,7 @@ func _intercept(eng: RulesEngine) -> int:
 		var surv := _best_survivor(eng, cands, atk)
 		if surv >= 0:
 			return surv
-		if me(eng).seals <= 1 or (difficulty == "hard" and me(eng).seals <= 2 and atk > t.def() + my_block_pot):
+		if me(eng).seals <= 1:
 			return _cheapest(eng, cands)
 		return -1
 	# attacco a un Personaggio: intercetta solo se l'intercettore sopravvive e il bersaglio vale di più

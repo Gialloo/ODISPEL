@@ -8,7 +8,7 @@ config/description="Digital Trading Card Game - Playable Build 1.0"
 config/version="1.0.0"
 run/main_scene="res://scenes/main_menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 

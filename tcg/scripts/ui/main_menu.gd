@@ -57,7 +57,7 @@ func _open_play() -> void:
 	if play_panel != null:
 		play_panel.queue_free()
 	play_panel = ColorRect.new()
-	(play_panel as ColorRect).color = Color(0.01, 0.01, 0.05, 0.9)
+	(play_panel as ColorRect).color = Color(0.02, 0.02, 0.07, 0.97)
 	play_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(play_panel)
 	if sel_leader == "":
@@ -88,9 +88,9 @@ func _build_play() -> void:
 			_build_play())
 		play_panel.add_child(cv)
 	var l := CardDB.leader(sel_leader)
-	var desc := UIKit.label("%s · %s\nPassiva: %s\nTecnica: %s" % [l["name"], l["title"], l["passive_text"], l["technique_text"]], 15, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var desc := UIKit.label("Passiva: %s\nTecnica: %s" % [l["passive_text"], l["technique_text"]], 15, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.size = Vector2(minf(w - 40, 900), 70)
+	desc.size = Vector2(minf(w - 40, 1000), 70)
 	desc.position = Vector2(w * 0.5 - desc.size.x * 0.5, 292)
 	play_panel.add_child(desc)
 	# 2. Mazzo
@@ -102,10 +102,10 @@ func _build_play() -> void:
 	if sel_deck < 0 or not (sel_deck in valid):
 		sel_deck = valid[0] if not valid.is_empty() else -1
 	var dl := UIKit.label("Mazzo:", 20, UIKit.MUTED)
-	dl.position = Vector2(w * 0.5 - 420, 384)
+	dl.position = Vector2(w * 0.5 - 420, 402)
 	play_panel.add_child(dl)
 	var dh := HBoxContainer.new()
-	dh.position = Vector2(w * 0.5 - 330, 372)
+	dh.position = Vector2(w * 0.5 - 330, 390)
 	for i in valid:
 		var di: int = i
 		var b := UIKit.button(decks[i].get("name", "Mazzo"), func():
@@ -119,10 +119,10 @@ func _build_play() -> void:
 	play_panel.add_child(dh)
 	# 3. Difficoltà
 	var fl := UIKit.label("Difficoltà:", 20, UIKit.MUTED)
-	fl.position = Vector2(w * 0.5 - 420, 458)
+	fl.position = Vector2(w * 0.5 - 440, 470)
 	play_panel.add_child(fl)
 	var fh := HBoxContainer.new()
-	fh.position = Vector2(w * 0.5 - 330, 446)
+	fh.position = Vector2(w * 0.5 - 330, 458)
 	for dkey in ["easy", "normal", "hard"]:
 		var dk: String = dkey
 		var b2 := UIKit.button({"easy": "Facile", "normal": "Normale", "hard": "Difficile"}[dk], func():
@@ -135,7 +135,7 @@ func _build_play() -> void:
 	var rw := UIKit.label("Ricompense: vittoria %d · sconfitta %d crediti%s" % [Rewards.for_result("win", sel_diff), Rewards.for_result("loss", sel_diff),
 		("" if UIKit.profile().pd.data["first_wins"].get(sel_diff, false) else " · bonus prima vittoria +%d" % Rewards.first_win_bonus(sel_diff))], 17, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	rw.size = Vector2(w, 30)
-	rw.position = Vector2(0, 512)
+	rw.position = Vector2(0, 524)
 	play_panel.add_child(rw)
 	var go := HBoxContainer.new()
 	go.position = Vector2(w * 0.5 - 250, h - 110)

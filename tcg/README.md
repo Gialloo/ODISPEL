@@ -1,0 +1,80 @@
+# Digital TCG 1.0
+
+Gioco di carte collezionabili digitale, originale, in stile science fantasy. Godot 4.7.2 (Standard, GDScript), renderer `gl_compatibility`, 1280×720 orizzontale, mouse e touch. Tutto offline, nessun denaro reale, nessun pay-to-win.
+
+Ciclo di gioco: **GIOCA → GUADAGNA crediti → APRI buste → COLLEZIONA → COSTRUISCI mazzi → GIOCA**.
+
+## Come si avvia
+
+- Editor: apri la cartella `tcg/` con Godot 4.7.2 e premi Play.
+- Windows: `DigitalTCG_Windows.zip` → estrai → `DigitalTCG.exe` (pck incorporato).
+- Android: `DigitalTCG_Android.apk` (arm64, orizzontale, firmato v2 con `digital_tcg_release.pem`, che sta solo in `/mnt/project-files/odispel/chiavi/`).
+- Web: `DigitalTCG_Web.zip` → servire la cartella con un server HTTP (build senza thread, funziona anche senza header COOP/COEP).
+
+## Struttura
+
+```
+tcg/
+  data/            tutto ciò che si bilancia senza toccare il codice
+    cards/set01.json      60 carte (Set 01) con effetti strutturati
+    leaders/leaders.json  Razor, Varen, Nyx (passive e tecniche)
+    decks/starters.json   tre mazzi iniziali da 40
+    expansions/set01.json rarità, probabilità, versioni, prezzo busta
+    rewards/rewards.json  crediti per partita e bonus prima vittoria
+  scripts/
+    core/      CardDB, GameState, EffectManager, RulesEngine, DeckValidator, GameManager
+    ai/        AIPlayer (facile, normale, difficile)
+    shop/      BoosterGenerator
+    economy/   Rewards
+    collection/ riepilogo collezione
+    persistence/ ProfileData (salvataggio locale con copia .bak) e autoload Profile
+    ui/        tutte le schermate, CardView, UnitView, suoni sintetizzati
+  scenes/      una scena per schermata
+  assets/effects/ shader (arte procedurale delle carte, foil, sfondo)
+  tests/       test automatici
+  tools/       simulazioni, log di una partita, schermate, controllo script
+```
+
+Il motore delle regole non dipende dall'interfaccia: `RulesEngine.decision_kind()` dice che decisione serve (mulligan, scry, scarto, intercettazione, Block, reazione, turno, fine) e `RulesEngine.apply(azione)` la esegue. Interfaccia, IA, test e simulazioni usano la stessa strada, quindi le regole sono le stesse che varranno per il TCG fisico. Il testo delle carte è generato dai dati (`CardDB.describe`), così testo ed effetto non possono divergere.
+
+## Comandi
+
+```
+godot --headless -s tests/test_rules.gd           # regole
+godot --headless -s tests/test_economy.gd         # economia, buste (100.000 aperture), salvataggi
+godot --headless --path . -s tools/simulate.gd -- 100 normal   # partite IA contro IA
+godot --headless --path . -s tools/log_partita.gd # una partita raccontata mossa per mossa
+godot --headless -s tools/check_scripts.gd        # compila tutti gli script
+xvfb-run -a godot --rendering-driver opengl3 -s tools/screens.gd -- /cartella battle 2 auto
+```
+
+Esportazione: `godot --headless --export-release "Windows Desktop" export/windows/DigitalTCG.exe` (idem `Android`, `Web`); l'APK grezzo si firma con `python3 ../tools/sign_apk.py raw.apk DigitalTCG_Android.apk <chiave.pem>`.
+
+## Risultati (9/12/2026, misurati, non stimati)
+
+- Test regole: **120 superati, 0 falliti**. Test economia: **37 superati, 0 falliti**. Controllo script: 0 errori.
+- 100.000 buste: slot 1-3 Common 75,07% / Uncommon 24,93% (attesi 75/25); slot 4-5 Rare 69,94% / Epic 23,00% / Legendary 7,07% (attesi 70/23/7); versioni Standard 93,96% / Variant 5,04% / Alternative Art 1,00% (attesi 94/5/1); buste senza Rare o superiore: 0.
+- Simulazione normale, 600 partite: Razor 46,8%, Varen 47,5%, Nyx 55,8%; 12,8 turni medi; per partita 8,3 Block, 1,0 Reazioni, 2,3 intercettazioni; 0 mazzi esauriti, 0 pareggi.
+- Simulazione difficile, 300 partite: Razor 41,0%, Varen 63,0%, Nyx 46,0%; 24,0 turni medi; 31 partite finite per mazzo esaurito.
+
+## Scelte di regolamento prese dove l'handoff non diceva (da confermare)
+
+- L'Energia si ricarica all'inizio del proprio turno e resta disponibile nel turno avversario (per Reazioni e tecniche); non si accumula.
+- Tecniche: Razor solo nella fase principale, Nyx solo durante un combattimento, Varen in entrambi; una volta per turno.
+- Se un giocatore non ha nessuna Reazione giocabile, la sua finestra passa da sola (ritmo).
+- Mulligan: si scelgono le carte da rimescolare e si pescano altrettante carte, una volta.
+- Ogni carta ha una versione Alternative Art, così le probabilità 94/5/1 sono esatte. Nomi delle versioni: "Variant Foil" (C/U/R) o "Special Variant" (E/L); "Alternative Art" o "Legendary Alternative Art".
+- Profilo iniziale: le carte dei tre mazzi iniziali e 500 crediti (una busta subito).
+- Una partita lasciata a metà o riavviata non dà crediti.
+
+## Bilanciamento fatto
+
+Cambiati dati, non regole: Recluta 3/1 con Scatto, Lama Cinerea 5/2, Predone 4/2 con Scatto, Squartatore 6/2, Berserker +2 in attacco, Frenesia e Carica Furiosa +3, Ruggito costo 1, Lama a Plasma costo 1, Scudiero 2/3, Custode e Paladino 3/4, Muraglia 2/6, Mistificatrice 3/3; Scudo Rifrangente e Mantello Fasico non equipaggiano più il Leader. Obiettivo: Assalto più veloce, Guardia meno impenetrabile.
+
+## Limiti noti
+
+- L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
+- IA difficile: partite lunghe (24 turni) e Varen favorito al 63%; circa una partita su dieci finisce per mazzo esaurito. Da rifinire con il prossimo giro di bilanciamento.
+- Leader e carte hanno nomi segnaposto, non ancora legati all'universo ODISPEL.
+- Web: primo caricamento di circa 40 MB (wasm); salvataggio nel browser.
+- Non provato su un telefono vero: l'APK è firmato e verificato, ma l'installazione va confermata sul dispositivo.
