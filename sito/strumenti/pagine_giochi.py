@@ -28,6 +28,16 @@ GIOCHI = [
          file=[("Android", "APK · 32 MB", "../../download/ODISPEL_Capitolo1_0.11.0.apk"),
                ("PC Windows", "ZIP · 43 MB", "../../download/ODISPEL_Capitolo1_0.11.0_PC.zip")],
          web="Nel browser: clicca per iniziare. Tieni premuto per caricare il colpo."),
+    dict(id="carte", nome="Digital TCG", sotto="Gioco di carte collezionabili", colore="#ffc23d",
+         versione="1.0", data="9 dicembre 2026", stato="Prova",
+         breve="Gioco di carte digitale a turni: tre Leader, sessanta carte, buste da aprire e mazzi da costruire.",
+         testo=["Scegli un Leader tra Razor, Varen e Nyx e sfida la CPU a tre difficoltà. Si gioca con Energia che cresce ogni turno, combattimenti secchi (l'attacco supera la difesa ed elimina), Block coperti, Reazioni e tre Sigilli da rompere per vincere.",
+                "Ogni partita dà crediti, i crediti comprano buste da cinque carte con rarità e versioni speciali, e con la collezione si costruiscono mazzi nuovi. Tutto offline, niente soldi veri. Nomi e illustrazioni sono provvisori: il legame con l'universo ODISPEL arriverà dopo."],
+         punti=["Tre Leader e tre mazzi iniziali", "Buste, collezione e deck builder", "PC, Android e browser"],
+         foto=[("battaglia", "La battaglia: Razor contro Nyx"), ("menu", "Il menu e la scelta del Leader"), ("busta", "Una busta appena aperta: tocca per girare le carte"), ("collezione", "La collezione con i filtri"), ("mazzo", "Il deck builder"), ("risultati", "Fine partita: crediti guadagnati")],
+         file=[("Android", "APK · 26 MB", "../../download/DigitalTCG_1.0_Android.apk"),
+               ("PC Windows", "ZIP · 38 MB", "../../download/DigitalTCG_1.0_PC.zip")],
+         web="Nel browser: clic o tocco per tutto. Il primo caricamento pesa circa 40 MB; i salvataggi restano nel browser."),
     dict(id="overload", nome="OVERLOAD", sotto="Laboratorio di combattimento", colore="#2fd27f",
          versione="0.19.0", data="14 novembre 2026", stato="Esperimento",
          breve="Action roguelite in terza persona: un'arena, un'arma che cambia forma, ondate infinite.",
@@ -85,9 +95,9 @@ def elenco():
     base = "../"
     corpo = (TESTA.format(titolo="Giochi · ODISPEL", desc="Tutti i giochi di ODISPEL: da scaricare o da giocare nel browser.", base=base)
              + '<main class="band"><div class="in"><div class="kick">Giochi</div><h1>Tutti i giochi di ODISPEL</h1>'
-             + '<p class="lead">Cinque giochi, cinque prove dello stesso mondo. Si scaricano per Android e PC, e si giocano anche qui nel browser.</p>'
+             + '<p class="lead">Sei giochi, sei prove dello stesso mondo. Si scaricano per Android e PC, e si giocano anche qui nel browser.</p>'
              + '<div class="grid">' + "".join(carta(g, base) for g in GIOCHI) + '</div>'
-             + '<p class="note">Il gioco di carte (VTCG) per ora è solo un\'idea: non c\'è ancora niente da giocare.</p></div></main>'
+             + '</div></main>'
              + FONDO.format(base=base))
     (SITO / "giochi" / "index.html").write_text(corpo, encoding="utf-8")
 
