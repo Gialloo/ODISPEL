@@ -191,6 +191,7 @@ func _refresh() -> void:
 		cv.dim = used >= mini(have, 3)
 		var ccid: String = cid
 		cv.clicked.connect(func(_v): _add(ccid))
+		UIKit.attach_preview(self, cv)
 		box.add_child(cv)
 		grid.add_child(box)
 	# elenco a destra

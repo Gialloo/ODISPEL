@@ -55,6 +55,23 @@ func _run() -> void:
 			await process_frame
 			if b.animating or b.eng.acting_player() != 0:
 				continue
+			if "main" in OS.get_cmdline_user_args() and b.eng.decision_kind() == "main" and b.eng.state.players[0].hand.size() > 0 and b.target_mode == "" and k < 8:
+				# schermate della mano nel proprio turno: normale, con carta ingrandita, con attacco scelto
+				await _shot("%02d_main" % k)
+				var h: Array = b.eng.state.players[0].hand
+				b._show_zoom(h[0]["printing"])
+				b.sel_hand = h[0]["uid"]
+				b.refresh()
+				await _shot("%02d_main_sel" % k)
+				b.sel_hand = -1
+				for u in b.eng.state.players[0].units():
+					if b.eng.can_attack(0, u.uid):
+						b._on_unit_clicked(b.unit_views[u.uid])
+						await _shot("%02d_main_att" % k)
+						b._cancel_selection()
+						break
+				b.refresh()
+				k += 1
 			var act := helper.decide(b.eng)
 			if not b.eng.apply(act):
 				b.eng.apply(helper.fallback(b.eng))
@@ -64,7 +81,7 @@ func _run() -> void:
 			n += 1
 			if n % 10 == 0:
 				print("passi ", n, " turno ", b.eng.state.turn)
-			if n % 12 == 0:
+			if n % 12 == 0 and not "main" in OS.get_cmdline_user_args():
 				await _shot("%02d_battle" % k)
 				k += 1
 		await create_timer(2.5).timeout

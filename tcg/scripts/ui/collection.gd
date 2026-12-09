@@ -108,7 +108,10 @@ func _fill() -> void:
 			if newly.has(p2):
 				is_new = true
 		cv.badge = "NEW" if is_new and not e[1] else ("x%d" % e[2] if e[2] > 0 else "")
-		cv.clicked.connect(func(_v): _show_detail(CardDB.card_of_printing(pid)))
+		cv.clicked.connect(func(_v):
+			UIKit.hide_preview(self)
+			_show_detail(CardDB.card_of_printing(pid)))
+		UIKit.attach_preview(self, cv)
 		grid.add_child(cv)
 
 

@@ -167,3 +167,35 @@ static func top_bar(parent: Control, title_text: String, back: Callable) -> HBox
 static func fade_in(node: CanvasItem, t: float = 0.25) -> void:
 	node.modulate.a = 0.0
 	node.create_tween().tween_property(node, "modulate:a", 1.0, t)
+
+
+## Anteprima grande di una carta quando ci passi sopra (o la tocchi): si legge tutto il testo.
+## Compare dal lato opposto rispetto alla carta, così non la copre.
+static func attach_preview(root: Control, cv: CardView) -> void:
+	cv.mouse_entered.connect(func():
+		hide_preview(root)
+		if cv.printing_id == "" or cv.silhouette:
+			return
+		var big := CardView.new()
+		big.name = "Preview"
+		big.interactive = false
+		big.setup(cv.printing_id, Vector2(240, 336))
+		big.z_index = 50
+		var rs := root.get_viewport_rect().size
+		var cx := cv.get_global_rect().get_center().x
+		var x := rs.x - 260.0 if cx < rs.x * 0.5 else 20.0
+		big.position = Vector2(x, clampf(rs.y * 0.5 - 168, 70, rs.y - 346))
+		big.modulate.a = 0.0
+		root.add_child(big)
+		big.create_tween().tween_property(big, "modulate:a", 1.0, 0.1))
+	cv.mouse_exited.connect(func(): hide_preview(root))
+	cv.tree_exiting.connect(func(): hide_preview(root))
+
+
+static func hide_preview(root: Control) -> void:
+	if not is_instance_valid(root):
+		return
+	var old := root.get_node_or_null("Preview")
+	if old != null:
+		old.name = "PreviewOld"
+		old.queue_free()

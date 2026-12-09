@@ -602,7 +602,7 @@ func _do_intercept(p: int, uid: int) -> bool:
 	state.combat["target"] = uid
 	state.combat["intercepted"] = true
 	state.players[p].stats["intercepts"] += 1
-	emit({"t": "intercept", "p": p, "uid": uid, "original": state.combat["original_target"]})
+	emit({"t": "intercept", "p": p, "uid": uid, "original": state.combat["original_target"], "name": u.name()})
 	_fire_card_trigger(u, "on_intercept")
 	_fire_passive(p, "ally_intercept")
 	_enter_block_step()
