@@ -51,10 +51,15 @@ func _run() -> void:
 		var helper := AIPlayer.new(0, "normal", 11)
 		var n := 0
 		var k := 2
+		var shot_kinds := {}
 		while not b.eng.state.is_over() and n < 400:
 			await process_frame
 			if b.animating or b.eng.acting_player() != 0:
 				continue
+			if "main" in OS.get_cmdline_user_args() and b.eng.decision_kind() in ["block", "reaction", "intercept"] and not shot_kinds.has(b.eng.decision_kind()):
+				shot_kinds[b.eng.decision_kind()] = true
+				await create_timer(0.5).timeout
+				await _shot("fase_" + b.eng.decision_kind())
 			if "main" in OS.get_cmdline_user_args() and b.eng.decision_kind() == "main" and b.eng.state.players[0].hand.size() > 0 and b.target_mode == "" and k < 8:
 				# schermate della mano nel proprio turno: normale, con carta ingrandita, con attacco scelto
 				await _shot("%02d_main" % k)

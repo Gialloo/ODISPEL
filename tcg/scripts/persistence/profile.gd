@@ -29,6 +29,7 @@ func anim_speed() -> float:
 
 func apply_settings() -> void:
 	var s := settings()
+	_apply_fps(String(s.get("fps", "auto")))
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_mute(bus, not s.get("audio", true))
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(0.0001, float(s.get("master_volume", 0.8)))))
@@ -41,3 +42,21 @@ func apply_settings() -> void:
 			var res := String(s.get("resolution", "1280x720")).split("x")
 			if res.size() == 2:
 				DisplayServer.window_set_size(Vector2i(int(res[0]), int(res[1])))
+
+
+## Limite di FPS. "auto": su PC 360 FPS senza V-Sync (richiesta dell'autore), su telefono e
+## browser la frequenza dello schermo (oltre non si può andare: la decide il sistema).
+const FPS_CHOICES := ["auto", "schermo", "60", "120", "144", "240", "360", "illimitati"]
+
+func _apply_fps(choice: String) -> void:
+	var desktop := OS.get_name() in ["Windows", "Linux", "macOS"] and DisplayServer.get_name() != "headless"
+	if choice == "auto":
+		choice = "360" if desktop else "schermo"
+	if choice == "schermo":
+		if desktop:
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+		Engine.max_fps = 0
+		return
+	if desktop:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0 if choice == "illimitati" else int(choice)

@@ -24,6 +24,24 @@ const SCENES := {
 
 static var _theme: Theme
 static var _fonts := {}
+static var _noise: NoiseTexture2D
+
+
+## Rumore condiviso da tutte le illustrazioni delle carte (generato una volta, in un thread).
+static func noise_texture() -> Texture2D:
+	if _noise == null:
+		var n := FastNoiseLite.new()
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.fractal_type = FastNoiseLite.FRACTAL_FBM
+		n.fractal_octaves = 4
+		n.frequency = 0.012
+		_noise = NoiseTexture2D.new()
+		_noise.width = 256
+		_noise.height = 256
+		_noise.seamless = true
+		_noise.normalize = true
+		_noise.noise = n
+	return _noise
 
 
 ## Font del gioco (Inter, licenza OFL): "text" per i testi, "bold" per nomi e numeri, "display" per i titoli.

@@ -6,19 +6,14 @@ uniform vec4 color_a : source_color = vec4(0.9, 0.3, 0.25, 1.0);
 uniform vec4 color_b : source_color = vec4(0.1, 0.1, 0.25, 1.0);
 uniform float style = 0.0;
 uniform float silhouette = 0.0;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + seed * 17.13) * 43758.5453); }
-float noise(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float fbm(vec2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+// Rumore precalcolato una volta sola (UIKit.noise_texture): una lettura di texture invece di
+// quattro ottave calcolate per ogni pixel di ogni carta. Stesso aspetto, molto più leggero sul telefono.
+uniform sampler2D noise_tex : repeat_enable, filter_linear;
 
 void fragment() {
 	vec2 uv = UV;
 	vec2 c = uv - vec2(0.5, 0.55);
-	float n = fbm(uv * 3.0 + vec2(seed * 0.37, seed * 0.21) + TIME * 0.02);
+	float n = texture(noise_tex, uv * 0.75 + vec2(seed * 0.137, seed * 0.071) + TIME * 0.004).r;
 	vec3 col = mix(color_b.rgb, color_a.rgb, smoothstep(0.25, 0.85, n));
 	if (style > 0.5) {
 		// Alternative Art: vortice radiale e tavolozza invertita

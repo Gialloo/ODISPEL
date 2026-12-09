@@ -5,6 +5,9 @@ extends Control
 
 signal clicked(view: UnitView)
 signal hovered(view: UnitView)
+signal pressed_at(view: UnitView, at: Vector2)   # con drag_enabled: chi la usa decide se è un tocco o un trascinamento
+
+var drag_enabled := false
 
 var uid := -1
 var unit: GameState.Unit
@@ -36,6 +39,7 @@ func setup(u: GameState.Unit, size_px: Vector2) -> UnitView:
 	_art.show_behind_parent = true
 	var m := ShaderMaterial.new()
 	m.shader = UIKit.shader("card_art")
+	m.set_shader_parameter("noise_tex", UIKit.noise_texture())
 	var ident: String = CardDB.leader(u.card_id).get("identity", "neutrale") if u.is_leader else CardDB.card(u.card_id).get("identity", "neutrale")
 	var col: Color = CardDB.IDENTITY_COLORS[ident]
 	m.set_shader_parameter("seed", float(u.card_id.hash() % 1000) / 10.0)
@@ -74,7 +78,10 @@ func _ready() -> void:
 
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-		clicked.emit(self)
+		if drag_enabled:
+			pressed_at.emit(self, get_global_mouse_position())
+		else:
+			clicked.emit(self)
 		accept_event()
 
 

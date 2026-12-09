@@ -6,6 +6,9 @@ extends Control
 
 signal clicked(view: CardView)
 signal hovered(view: CardView)
+signal pressed_at(view: CardView, at: Vector2)   # con drag_enabled: chi la usa decide se è un tocco o un trascinamento
+
+var drag_enabled := false
 
 const BASE := Vector2(200, 280)
 
@@ -60,7 +63,10 @@ func _gui_input(ev: InputEvent) -> void:
 	if not interactive:
 		return
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-		clicked.emit(self)
+		if drag_enabled:
+			pressed_at.emit(self, get_global_mouse_position())
+		else:
+			clicked.emit(self)
 		accept_event()
 
 
@@ -81,6 +87,7 @@ func _build() -> void:
 	_art.show_behind_parent = true
 	var m := ShaderMaterial.new()
 	m.shader = UIKit.shader("card_art")
+	m.set_shader_parameter("noise_tex", UIKit.noise_texture())
 	var ident := "neutrale"
 	var seed_v := 1.0
 	if leader_id != "":
