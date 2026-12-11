@@ -11,13 +11,15 @@ dell'Expansion 0 v1.0 e i 9 mazzi precostruiti. Serve a provare le regole e a bi
 
 Comandi (da `tcg/`):
 
-    python3 -m unittest discover -s multiverse/tests -t .        # 38 test di regole
+    python3 -m unittest discover -s multiverse/tests -t .        # 41 test di regole
     python3 -m multiverse.sim --games 10 --econ ALL               # 9 mazzi x 3 economie, 3.780 partite in ~4 s
     python3 -m multiverse.sim --games 10 --rule energy_carryover=False   # prova una variante
 
 I risultati vengono da un'IA a euristiche: indicano tendenze, non certificano il bilanciamento.
 
 ## Versioni
+
+- **0.4 (11/12/2026)**: tutte le contraddizioni chiuse (Warpath e Silence v1.0.2, Energy temporanea che scade, Energy senza tetto). 41 test.
 
 - **0.3 (11/12/2026)**: handoff v1.1: contrattacco del Leader solo da Ready, combattimento Character simultaneo, New Object Rule. 38 test.
 

@@ -29,7 +29,8 @@ RULES = {
     "defender_strikes_back": True,   # handoff v1.1 §5: Character vs Character checks are simultaneous
     "new_object_rule": True,         # point 11 APPROVED: a card that changes zone is a new object
     "leader_counterattack": True,  # point 07 APPROVED: ATK >= attacker DEF, no exhaust; Ready needed (counter_requires_ready)
-    "silence_blocks_triggered": False,  # Silence/Perfect Deception: 'activate' = activated abilities only
+    "silence_blocks_triggered": True,   # E0 v1.0.2 proposal A (11/12): Silence Decree / Perfect Deception stop all the Character's abilities
+    "warpath_eot": True,                # E0 v1.0.2 proposal A (11/12): Warpath Captain bonus lasts until end of turn
     "energy_carryover": True,      # point 01 APPROVED (11/12): unused Energy carries over, never reset at END
     "turn_limit": 80,              # global turns; reaching it is recorded as an anomaly, not a result
 }
@@ -106,7 +107,8 @@ class Player:
     resources: list = field(default_factory=list)  # cards moved by Resource Development
     seal_cards: list = field(default_factory=list)
     exhausted_resources: int = 0
-    temp_energy: int = 0
+    temp_energy: int = 0           # Energy from DP: carries over (point 01)
+    bonus_energy: int = 0          # "temporary Energy" from card text (E0-028): expires at END
     field: list = field(default_factory=list)
     own_turns: int = 0
     hand_revealed_turn: int = -1
@@ -121,7 +123,7 @@ class Player:
 
     @property
     def energy_available(self) -> int:
-        return self.ready_energy + self.temp_energy
+        return self.ready_energy + self.temp_energy + self.bonus_energy
 
 
 RULES_ACTIVE = dict(RULES)
@@ -292,7 +294,10 @@ class Game:
         pl = self.players[p]
         if n > pl.energy_available:
             raise IllegalAction(f"P{p} cannot pay {n} (has {pl.energy_available})")
-        t = min(pl.temp_energy, n)           # temporary Energy first: it expires anyway
+        b = min(pl.bonus_energy, n)          # temporary Energy first: it expires at END
+        pl.bonus_energy -= b
+        n -= b
+        t = min(pl.temp_energy, n)
         pl.temp_energy -= t
         pl.exhausted_resources += n - t
 
@@ -372,6 +377,7 @@ class Game:
         if self.result:
             return
         # END
+        pl.bonus_energy = 0                  # card "temporary Energy" always expires
         if not self.R["energy_carryover"]:
             pl.temp_energy = 0
         for u in self.all_units():
@@ -434,7 +440,8 @@ class Game:
                         targets[targets.index(t)] = new
         # MIRROR WRAITH: the first time each turn it becomes the target of an opposing effect, negate it
         for t in targets:
-            if t.controller == opp and t.card.id == "E0-072" and self.wraith_hit.get(t.inst.iid) != self.turn:
+            if (t.controller == opp and t.card.id == "E0-072" and self.wraith_hit.get(t.inst.iid) != self.turn
+                    and (not self.R["silence_blocks_triggered"] or t.no_ability_until < self.turn)):
                 self.wraith_hit[t.inst.iid] = self.turn
                 self.log(f"MIRROR WRAITH negates {effect_name}")
                 return None

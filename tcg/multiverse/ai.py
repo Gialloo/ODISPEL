@@ -179,7 +179,7 @@ class GreedyAgent:
 
     # -------------------------------------------------------------- choices asked by the engine
     def choose_targets(self, g: Game, p: int, key: str, options: list, n: int) -> list:
-        if key == "buff_atk":
+        if key in ("buff_atk", "warpath"):
             return sorted(options, key=lambda u: (not u.ready, -g.atk(u)))[:n]
         if key in ("exhaust",):
             return sorted(options, key=lambda u: (not u.ready, -g.atk(u)))[:n]

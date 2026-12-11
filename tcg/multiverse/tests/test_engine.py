@@ -363,6 +363,35 @@ class Reconciliation(unittest.TestCase):
         self.assertEqual(g.attack_targets(0, u), [])
 
 
+class OpenPointsFixed(unittest.TestCase):
+    """«Aggiusta le contraddizioni» (11/12/2026): recommendations applied."""
+
+    def test_warpath_gives_eot_bonus_to_another(self):
+        g = new_game()
+        cap = put(g, 0, "E0-010")
+        mate = put(g, 0, "E0-001")
+        t = put(g, 1, "E0-061", ready=False)
+        before = g.atk(mate)
+        g.declare_attack(0, cap, t)
+        self.assertEqual(g.atk(mate), before + 1)
+
+    def test_ember_energy_expires_dp_energy_stays(self):
+        g = new_game()
+        pl = g.players[0]
+        pl.bonus_energy = 1
+        g.agents[0] = Fixed("2E")
+        g.turn += 1
+        g.take_turn(0)
+        self.assertEqual((pl.bonus_energy, pl.temp_energy), (0, 2))
+
+    def test_silence_stops_triggered_abilities(self):
+        g = new_game("A1", "X1")
+        m = put(g, 1, "E0-067", ready=False)             # Misdirector
+        m.no_ability_until = g.turn
+        from multiverse.effects import _abilities_on
+        self.assertFalse(_abilities_on(g, m))
+
+
 class WholeGames(unittest.TestCase):
     def test_all_nine_decks_are_legal(self):
         for did, (_, ids) in load_decks().items():
