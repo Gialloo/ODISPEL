@@ -323,5 +323,12 @@
  "different game version": "versione del gioco diversa",
  "deck not valid": "mazzo non valido",
  "Start refused: the deck does not match.": "Avvio rifiutato: il mazzo non corrisponde.",
- "Search name or text": "Cerca nome o testo"
+ "Search name or text": "Cerca nome o testo",
+ "The opponent did not come back in time: you win by forfeit.": "L'avversario non è rientrato in tempo: vinci a tavolino.",
+ "The opponent lost the connection: waiting up to %d seconds.": "L'avversario ha perso la connessione: lo aspetto fino a %d secondi.",
+ "The opponent is back.": "L'avversario è rientrato.",
+ "Reconnected.": "Connessione ripresa.",
+ "Connection lost: reconnecting (%d s left).": "Connessione persa: riprovo (restano %d s).",
+ "You did not reconnect in time: the match is lost.": "Non sei rientrato in tempo: la partita è persa.",
+ "VICTORY BY FORFEIT": "VITTORIA A TAVOLINO"
 }

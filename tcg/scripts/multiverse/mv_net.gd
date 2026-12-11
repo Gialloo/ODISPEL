@@ -16,6 +16,10 @@ signal rooms(list: Array)
 signal chat(from_name: String, text: String, mine: bool)
 signal relay(payload: Dictionary)
 signal error(code: String)
+signal peer_away(peer_id: String, grace_ms: int)
+signal peer_back(peer_id: String)
+signal resumed
+signal reconnecting(seconds_left: int)
 
 const GAME := "mvtcg"
 const PROTOCOL := "mvtcg-1"            # protocollo dei messaggi di gioco (relay)
@@ -33,6 +37,12 @@ var display_name := "Guest"
 var guest_token := ""
 var server_protocol := ""
 var _was_open := false
+var resume_token := ""        # dal server: serve a riprendere il posto se la connessione cade
+var in_match := false          # in partita la caduta non chiude: si riprova per RESUME_SECONDS
+const RESUME_SECONDS := 120    # Q5 approvata: 2 minuti per rientrare, poi la partita è persa
+var _resuming := false
+var _resume_until := 0
+var _retry_at := 0
 var backlog: Array = []        # messaggi di gioco arrivati mentre nessuno ascoltava (cambio di scena)
 
 
@@ -80,9 +90,17 @@ func is_open() -> bool:
 
 
 func close() -> void:
+	if role != "" and is_open():
+		send({"type": "leave"})   # uscita voluta: l'avversario lo sa subito
+	in_match = false
+	_resuming = false
 	ws.close()
 	role = ""
 	code = ""
+
+
+func is_resuming() -> bool:
+	return _resuming
 
 
 func send(msg: Dictionary) -> void:
@@ -122,10 +140,31 @@ func _process(_delta: float) -> void:
 	if st == WebSocketPeer.STATE_OPEN and not _was_open:
 		_was_open = true
 		send({"type": "hello", "display_name": display_name, "guest_token": guest_token})
+		if _resuming:
+			send({"type": "resume", "room_id": code, "resume_token": resume_token})
 	if st == WebSocketPeer.STATE_CLOSED and _was_open:
 		_was_open = false
-		role = ""
-		disconnected.emit(ws.get_close_reason())
+		if in_match and resume_token != "" and code != "":
+			# caduta in partita: si riprova finché c'è tempo, il posto resta nostro
+			if not _resuming:
+				_resuming = true
+				_resume_until = Time.get_ticks_msec() + RESUME_SECONDS * 1000
+			_retry_at = Time.get_ticks_msec() + 2000
+		else:
+			role = ""
+			disconnected.emit(ws.get_close_reason())
+	if _resuming and st == WebSocketPeer.STATE_CLOSED and Time.get_ticks_msec() >= _retry_at:
+		var left := (_resume_until - Time.get_ticks_msec()) / 1000
+		if left <= 0:
+			_resuming = false
+			in_match = false
+			role = ""
+			disconnected.emit("resume_timeout")
+			return
+		reconnecting.emit(left)
+		_retry_at = Time.get_ticks_msec() + 3000
+		ws = WebSocketPeer.new()
+		ws.connect_to_url(url)
 	while ws.get_available_packet_count() > 0:
 		var txt := ws.get_packet().get_string_from_utf8()
 		var m = JSON.parse_string(txt)
@@ -143,6 +182,7 @@ func _handle(m: Dictionary) -> void:
 		"joined":
 			code = String(m["room_id"])
 			role = String(m["role"])
+			resume_token = String(m.get("resume_token", ""))
 			joined.emit(code, role, m)
 		"peer_joined":
 			peer_joined.emit(String(m.get("peer_id", "")), String(m.get("display_name", "")))
@@ -164,5 +204,19 @@ func _handle(m: Dictionary) -> void:
 					relay.emit(p)
 			elif p is Dictionary:
 				error.emit("protocol_mismatch")
+		"resumed":
+			_resuming = false
+			role = String(m.get("role", role))
+			resumed.emit()
+		"peer_away":
+			peer_away.emit(String(m.get("peer_id", "")), int(m.get("grace_ms", 0)))
+		"peer_back":
+			peer_back.emit(String(m.get("peer_id", "")))
 		"error":
+			if String(m.get("code", "")) == "resume_failed" and _resuming:
+				_resuming = false
+				in_match = false
+				role = ""
+				disconnected.emit("resume_failed")
+				return
 			error.emit(String(m.get("code", "")))

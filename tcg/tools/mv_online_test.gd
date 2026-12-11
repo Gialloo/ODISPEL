@@ -58,8 +58,17 @@ func _run(a: Array) -> void:
 		return
 	var driver := MVAI.new("ADAPTIVE")
 	var me: int = b.HUMAN
+	var drop := a.size() > 4 and String(a[4]) == "drop"
+	var dropped := false
+	var resumed := [false]
+	MVNet.session.resumed.connect(func(): resumed[0] = true)
 	while b.g.result.is_empty() and not b._net_dead and Time.get_ticks_msec() - t0 < 400000:
 		await process_frame
+		if drop and not dropped and b.g.turn >= 4:
+			# caduta simulata: la connessione si chiude senza "leave" (come un telefono che perde la rete)
+			dropped = true
+			print("MVONLINE drop at turn ", b.g.turn)
+			MVNet.session.ws.close()
 		var r: Dictionary = b.req
 		if r.is_empty():
 			continue
@@ -79,6 +88,8 @@ func _run(a: Array) -> void:
 	var fp := "turn=%d result=%s seals=%d/%d hand=%d/%d field=%d/%d deck=%d/%d" % [g2.turn, str(g2.result), g2.players[0].leader.seals, g2.players[1].leader.seals,
 		g2.players[0].hand.size(), g2.players[1].hand.size(), g2.players[0].field.size(), g2.players[1].field.size(), g2.players[0].deck.size(), g2.players[1].deck.size()]
 	print("MVONLINE ", role, " seat=", me, " dead=", b._net_dead, " ", fp)
+	if drop:
+		print("MVONLINE resumed=", resumed[0])
 	quit(0 if not g2.result.is_empty() else 1)
 
 func _main_choice(driver, g, p: int) -> Dictionary:
