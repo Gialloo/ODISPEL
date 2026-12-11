@@ -6,6 +6,7 @@ extends Control
 
 signal clicked(view)
 signal long_pressed(view)
+signal pressed_at(view, pos)   # inizio di un possibile trascinamento (la battaglia decide con la soglia)
 
 const BASE := Vector2(200, 280)
 const ARCH_COLORS := {"AS": Color(0.95, 0.32, 0.22), "DO": Color(1.0, 0.78, 0.25), "DE": Color(0.62, 0.42, 1.0)}
@@ -24,6 +25,8 @@ var interactive := true
 var _art: ColorRect
 var _hover := false
 var _press_ms := 0
+var cancel_click := false       # messo dalla battaglia quando il tocco è diventato un trascinamento
+var cost_blocked := false       # costo più alto dell'Energia: il rombo del costo si spegne
 
 
 func setup_card(c: Dictionary, size_px: Vector2 = BASE) -> MVCardView:
@@ -56,6 +59,10 @@ func _gui_input(e: InputEvent) -> void:
 	if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch:
 		if e.pressed:
 			_press_ms = Time.get_ticks_msec()
+			cancel_click = false
+			pressed_at.emit(self, get_global_transform() * e.position)
+		elif cancel_click:
+			cancel_click = false
 		else:
 			if Time.get_ticks_msec() - _press_ms > 450:
 				long_pressed.emit(self)
@@ -160,9 +167,14 @@ func _draw() -> void:
 	# cost gem
 	var gc := Vector2(20, 20) * k
 	var cost_txt := str(int(card.get("cost", 0)))
-	draw_circle(gc, 17 * k, Color(0.1, 0.25, 0.55))
-	draw_arc(gc, 17 * k, 0, TAU, 32, Color(0.6, 0.85, 1.0), 2.5 * k, true)
-	draw_string(bold, gc + Vector2(-17, 7.5) * k, cost_txt, HORIZONTAL_ALIGNMENT_CENTER, 34 * k, _fs(21, k, 12), Color.WHITE)
+	# rombo del costo nel colore dell'Energia (ciano): stesso segno delle gemme; spento se non puoi pagarlo
+	var dr := 19.0 * k
+	var dia := PackedVector2Array([gc + Vector2(0, -dr), gc + Vector2(dr, 0), gc + Vector2(0, dr), gc + Vector2(-dr, 0)])
+	var dia_out := PackedVector2Array([gc + Vector2(0, -dr - 3 * k), gc + Vector2(dr + 3 * k, 0), gc + Vector2(0, dr + 3 * k), gc + Vector2(-dr - 3 * k, 0)])
+	draw_colored_polygon(dia_out, Color(0, 0, 0, 0.85))
+	draw_colored_polygon(dia, Color(0.08, 0.32, 0.6) if not cost_blocked else Color(0.18, 0.18, 0.24))
+	draw_polyline(dia + PackedVector2Array([dia[0]]), Color(0.6, 0.92, 1.0) if not cost_blocked else Color(0.5, 0.5, 0.6), 2.0 * k, true)
+	draw_string(bold, gc + Vector2(-17, 7.5) * k, cost_txt, HORIZONTAL_ALIGNMENT_CENTER, 34 * k, _fs(21, k, 12), Color.WHITE if not cost_blocked else Color(1, 0.6, 0.55))
 	if _compact():
 		_draw_compact_body(k, ac)
 		_draw_stats(k)
@@ -314,10 +326,27 @@ func _draw_leader(k: float) -> void:
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), UIKit.GOLD, int(14 * k), maxi(3, int(5 * k))), Rect2(Vector2.ZERO, size))
 	draw_rect(Rect2(Vector2(6, 186) * k, Vector2(188, 88) * k), Color(0, 0, 0, 0.62))
 	var nm := MVCards.name(l)
+	var disp := UIKit.font("display")
 	var nfs := _fs(18, k, 10)
-	while nfs > 8 and bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 184 * k:
+	var minfs := maxi(10, int(13 * k))
+	while nfs > minfs and disp.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 184 * k:
 		nfs -= 1
-	draw_string(UIKit.font("display"), Vector2(0, 210) * k, nm, HORIZONTAL_ALIGNMENT_CENTER, size.x, nfs, Color.WHITE)
+	if disp.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x <= 184 * k:
+		draw_string(disp, Vector2(0, 210) * k, nm, HORIZONTAL_ALIGNMENT_CENTER, size.x, nfs, Color.WHITE)
+	else:
+		# nome intero, mai troncato: due righe divise allo spazio più vicino al centro
+		var words := nm.split(" ")
+		var best := 1
+		for i in range(1, words.size()):
+			if absi(" ".join(words.slice(0, i)).length() - nm.length() / 2) < absi(" ".join(words.slice(0, best)).length() - nm.length() / 2):
+				best = i
+		var l1 := " ".join(words.slice(0, best))
+		var l2 := " ".join(words.slice(best))
+		var fs2 := _fs(15, k, 9)
+		while fs2 > 8 and disp.get_string_size(l1 if l1.length() > l2.length() else l2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x > 186 * k:
+			fs2 -= 1
+		draw_string(disp, Vector2(0, 194) * k, l1, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs2, Color.WHITE)
+		draw_string(disp, Vector2(0, 194) * k + Vector2(0, fs2 + 1), l2, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs2, Color.WHITE)
 	draw_string(UIKit.font("text"), Vector2(0, 228) * k, tr("LEADER · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(l["arch"]), ""))), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(11, k, 8), ac.lightened(0.4))
 	_badge(Vector2(32, 254) * k, 18 * k, str(int(l["atk"])), Color(0.85, 0.22, 0.2), Color.WHITE)
 	# seals
@@ -342,9 +371,14 @@ func _draw_back(k: float) -> void:
 
 
 func _badge(c: Vector2, r: float, value: String, col: Color, txt_col: Color) -> void:
-	draw_circle(c, r, col.darkened(0.25))
-	draw_arc(c, r, 0, TAU, 32, col.lightened(0.4), maxf(1.5, r * 0.12), true)
-	draw_string(UIKit.font("bold"), c + Vector2(-r, r * 0.42), value, HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(r * 1.25), txt_col)
+	draw_circle(c, r + maxf(2.0, r * 0.16), Color(0, 0, 0, 0.9))      # anello scuro: si stacca da qualsiasi fondo
+	draw_circle(c, r, col.darkened(0.35))
+	draw_circle(c + Vector2(0, -r * 0.18), r * 0.78, col.darkened(0.05))   # rilievo
+	draw_arc(c, r, 0, TAU, 32, col.lightened(0.45), maxf(1.5, r * 0.14), true)
+	var f := UIKit.font("bold")
+	var fs := int(r * 1.3)
+	draw_string_outline(f, c + Vector2(-r, r * 0.45), value, HORIZONTAL_ALIGNMENT_CENTER, r * 2, fs, maxi(2, int(r * 0.22)), Color(0, 0, 0, 0.85))
+	draw_string(f, c + Vector2(-r, r * 0.45), value, HORIZONTAL_ALIGNMENT_CENTER, r * 2, fs, txt_col)
 
 
 func _shield(c: Vector2, r: float, value: String, k: float) -> void:
@@ -362,13 +396,22 @@ func _overlays(k: float) -> void:
 		draw_style_box(UIKit.box(Color(0.02, 0.02, 0.06, 0.5), Color(0, 0, 0, 0), int(12 * k), 0), r)
 	if highlight.a > 0:
 		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 180.0)
+		_halo(r, highlight, highlight.a * pulse, k)   # alone morbido: la luce "esce" dalla carta, si vede da lontano
 		draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(highlight, highlight.a * pulse), int(12 * k), maxi(3, int(5 * k))), r.grow(3 * k))
 	if selected:
+		_halo(r, UIKit.GOLD, 0.9, k)
 		draw_style_box(UIKit.box(Color(0, 0, 0, 0), UIKit.GOLD, int(12 * k), maxi(3, int(6 * k))), r.grow(5 * k))
 	if _hover and interactive and not selected:
 		draw_style_box(UIKit.box(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.35), int(12 * k), 2), r)
 
 
+## Alone a strati sottili fuori dal bordo (4 cornici sempre più larghe e trasparenti): costa poco anche sul telefono.
+func _halo(r: Rect2, col: Color, a: float, k: float) -> void:
+	for i in 4:
+		var gr := (6.0 + i * 5.0) * k
+		draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(col, a * (0.22 - i * 0.05)), int((12 + i * 5) * k), maxi(2, int(5 * k))), r.grow(gr))
+
+
 func _process(_d: float) -> void:
-	if highlight.a > 0:
+	if highlight.a > 0 or selected:
 		queue_redraw()

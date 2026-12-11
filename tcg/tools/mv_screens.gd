@@ -51,6 +51,11 @@ func _run(a: Array) -> void:
 							b.sel_attacker = u
 							b._dirty = true
 							await create_timer(0.3).timeout
+							var tg = g.attack_targets(0, u)[0]
+							if b._views.has(tg):
+								b.arrow.snap = b._views[tg].get_global_rect().get_center()
+								b.arrow.col = b._views[tg].highlight
+							await create_timer(0.1).timeout
 							shots["select"] = true
 							await _shot("%02d_attack_select_t%d" % [shots.size(), g.turn])
 							b._clear_sel()
@@ -67,6 +72,39 @@ func _run(a: Array) -> void:
 							await _shot("%02d_card_select_t%d" % [shots.size(), g.turn])
 							b._clear_sel()
 							b._hide_big()
+							break
+				if b.g.turn >= 3 and not shots.has("drag_play"):
+					# prova del trascinamento: un Personaggio giocabile dalla mano al tavolo, con eventi veri del mouse
+					for cv in b.hand_box.get_children():
+						if cv.inst != null and String(cv.inst.card["type"]) == "CH" and g.can_play(0, cv.inst) and g.players[0].field.size() < 5:
+							var n0: int = g.players[0].hand.size()
+							var p0: Vector2 = cv.get_global_transform() * Vector2(22, cv.size.y * 0.4)
+							var ev := InputEventMouseButton.new()
+							ev.button_index = MOUSE_BUTTON_LEFT
+							ev.pressed = true
+							ev.position = p0
+							ev.global_position = p0
+							root.push_input(ev)
+							await process_frame
+							var tgt: Vector2 = b._board_rect.get_center() + Vector2(0, b._board_rect.size.y * 0.25)
+							for i in 8:
+								var mv := InputEventMouseMotion.new()
+								mv.position = p0.lerp(tgt, (i + 1) / 8.0)
+								mv.global_position = mv.position
+								mv.button_mask = MOUSE_BUTTON_MASK_LEFT
+								root.push_input(mv)
+								await process_frame
+							await create_timer(0.2).timeout
+							shots["drag_play"] = true
+							await _shot("%02d_drag_t%d" % [shots.size(), g.turn])
+							var up := InputEventMouseButton.new()
+							up.button_index = MOUSE_BUTTON_LEFT
+							up.pressed = false
+							up.position = tgt
+							up.global_position = tgt
+							root.push_input(up)
+							await create_timer(0.5).timeout
+							print("MVDRAG hand ", n0, " -> ", g.players[0].hand.size(), " field ", g.players[0].field.size())
 							break
 				if b.g.turn >= 7 and not shots.has("zoom_unit") and not g.players[1].field.is_empty():
 					b._set_detail(g.players[1].field[0], null)
