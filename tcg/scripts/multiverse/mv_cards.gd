@@ -7,6 +7,7 @@ static var cards: Dictionary = {}     # id -> Dictionary
 static var leaders: Dictionary = {}   # id -> Dictionary
 static var decks: Array = []          # [{id, name, leader, cards}]
 static var _loaded := false
+static var version := ""             # versione del database carte (es. "E0 v1.0 (+ v1.0.2 ...)")
 
 const ARCH_NAME := {"AS": "ASSAULT", "DO": "DOMINION", "DE": "DECEPTION"}
 const TYPE_NAME := {"CH": "Character", "TC": "Technique", "EQ": "Equipment"}
@@ -28,6 +29,17 @@ static func italian() -> bool:
 
 
 ## Nome della carta nella lingua scelta.
+## Ricerca per nome o testo (italiano e inglese, maiuscole indifferenti). Vuota = tutto.
+static func matches(c: Dictionary, q: String) -> bool:
+	q = q.strip_edges().to_lower()
+	if q == "":
+		return true
+	for f in [String(c.get("name", "")), String(c.get("name_it", "")), String(c.get("text", "")), String(c.get("text_it", "")), String(c.get("id", "")), " ".join(c.get("keywords", []))]:
+		if f.to_lower().contains(q):
+			return true
+	return false
+
+
 static func name(c: Dictionary) -> String:
 	if italian() and String(c.get("name_it", "")) != "":
 		return String(c["name_it"])
@@ -59,6 +71,7 @@ static func load_all() -> void:
 	if _loaded:
 		return
 	var c := _read("res://data/multiverse/e0_cards.json")
+	version = String(c.get("version", ""))
 	for x in c.get("cards", []):
 		x["cost"] = int(x["cost"])
 		for k in ["atk", "def", "block"]:

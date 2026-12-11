@@ -12,6 +12,7 @@ var slots_bottom: Array = []
 var used_top := 0
 var used_bottom := 0
 var leaders: Array = []        # [Rect2, Color]
+var quiet_slots := false      # Multiverse: slot vuoti appena accennati, compaiono solo quando servono
 var glow_bottom := false       # slot liberi accesi (stai per schierare un Personaggio)
 var mid_y := 0.0
 var side_names := true      # scritte AVVERSARIO / TU (la battaglia Multiverse non le usa: disposizione alla Shadowverse)
@@ -80,6 +81,10 @@ func _draw() -> void:
 			var free := i >= used
 			var lit := side == 1 and glow_bottom and i == used   # il Personaggio entra nel primo slot libero
 			var a := 0.55 + 0.45 * sin(t * 4.0 + i) if lit else 1.0
+			if quiet_slots and not lit:
+				if free:
+					draw_style_box(UIKit.box(Color(col.darkened(0.7), 0.16), Color(col, 0.12), 12, 1), sr)
+				continue
 			draw_style_box(UIKit.box(Color(col.darkened(0.7), 0.35 if not lit else 0.25 + 0.2 * a), Color(col, 0.28 if not lit else 0.9 * a), 12, 2 if not lit else 3), sr)
 			_corners(sr.grow(4), Color(col.lightened(0.3), 0.7 if not lit else a), 14.0)
 			if free:

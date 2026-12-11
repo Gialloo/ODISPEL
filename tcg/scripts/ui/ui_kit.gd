@@ -13,7 +13,8 @@ const DANGER := Color(1.0, 0.35, 0.35)
 const SCENES := {
 	"menu": "res://scenes/main_menu/main_menu.tscn",
 	"battle": "res://scenes/battle/battle.tscn",
-	"mv_battle": "res://scenes/mv_battle/mv_battle.tscn",   # Multiverse TCG (11/12/2026): replaces the old battle
+	"mv_battle": "res://scenes/mv_battle/mv_battle.tscn",
+	"mv_online": "res://scenes/mv_online/mv_online.tscn",   # Closed Alpha: lobby online (server ODISPEL V2)   # Multiverse TCG (11/12/2026): replaces the old battle
 	"collection": "res://scenes/collection/collection.tscn",
 	"deck_builder": "res://scenes/deck_builder/deck_builder.tscn",
 	"shop": "res://scenes/shop/shop.tscn",
@@ -21,6 +22,13 @@ const SCENES := {
 	"profile": "res://scenes/profile/profile.tscn",
 	"tutorial": "res://scenes/tutorial/tutorial.tscn",
 	"settings": "res://scenes/main_menu/settings.tscn",
+	# Multiverse (11/12/2026): economia dell'Art Bible §10. Le schermate del Digital TCG 1.x restano qui sopra.
+	"mv_shop": "res://scenes/mv_shop/mv_shop.tscn",
+	"mv_collection": "res://scenes/mv_collection/mv_collection.tscn",
+	"mv_deck_builder": "res://scenes/mv_deck_builder/mv_deck_builder.tscn",
+	"mv_season": "res://scenes/mv_season/mv_season.tscn",
+	"mv_leaders": "res://scenes/mv_leaders/mv_leaders.tscn",
+	"mv_story": "res://scenes/mv_story/mv_story.tscn",
 }
 
 static var _theme: Theme
@@ -164,11 +172,17 @@ static func button(text: String, cb: Callable, min_size: Vector2 = Vector2(220, 
 	return b
 
 
+## Testo regolabile (Impostazioni, accessibilità §4): 1.0 normale, 1.15 grande, 1.3 molto grande.
+static func text_scale() -> float:
+	var p = profile()
+	return float(p.pd.data["settings"].get("text_scale", 1.0)) if p != null else 1.0
+
+
 static func label(text: String, size: int = 20, color: Color = TEXT, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.text = text
 	# corpo minimo 15 e un po' più grande ovunque: richiesta dell'autore (9/12/2026) di testi più leggibili
-	l.add_theme_font_size_override("font_size", maxi(15, int(round(size * 1.08))))
+	l.add_theme_font_size_override("font_size", maxi(15, int(round(size * 1.08 * text_scale()))))
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = align
 	return l
@@ -239,3 +253,17 @@ static func hide_preview(root: Control) -> void:
 	if old != null:
 		old.name = "PreviewOld"
 		old.queue_free()
+
+
+## Musica e voci segnaposto (autoload "Music"): come sfx(), passa dal nodo così funziona anche negli strumenti.
+static func music(fn: String, a = null, b = null) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var n = tree.root.get_node_or_null("Music") if tree != null else null
+	if n == null:
+		return
+	if b != null:
+		n.call(fn, a, b)
+	elif a != null:
+		n.call(fn, a)
+	else:
+		n.call(fn)

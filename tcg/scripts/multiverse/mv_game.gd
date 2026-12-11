@@ -16,6 +16,8 @@ const DECK_MIN := 40
 const DECK_MAX := 60
 const MAX_COPIES := 3
 const TURN_LIMIT := 80
+## Versione delle regole implementate (tcg/docs/CONTRADDIZIONI.md): i dispositivi in rete devono avere la stessa.
+const RULES_VERSION := "0.4"
 
 static var _iid := 0
 

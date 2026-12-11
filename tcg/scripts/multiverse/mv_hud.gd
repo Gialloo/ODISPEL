@@ -5,9 +5,9 @@ extends Control
 ## in oro pulsante quelle che costa la carta scelta, in rosso quelle che mancano.
 ## Sotto: mano, mazzo, scarti e Sigilli. Due forme: verticale (tu, in basso a sinistra) e in riga (CPU, in alto).
 
-const GEM_ON := Color(0.35, 0.8, 1.0)
+const GEM_ON := Color(0.3, 0.72, 1.0)   # Azure: Energy
 const GEM_BONUS := Color(1.0, 0.6, 0.25)
-const GEM_OFF := Color(0.16, 0.2, 0.3)
+const GEM_OFF := Color("172638")   # Midnight: cella vuota
 const MAX_GEMS := 10
 
 var player: MVGame.Player = null
@@ -42,7 +42,7 @@ func _draw() -> void:
 		return
 	var r := Rect2(Vector2.ZERO, size)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
-	draw_style_box(UIKit.box(Color(0.03, 0.03, 0.08, 0.86), Color(arch, 0.55 + (0.4 * pulse if active else 0.0)), 14, 3 if active else 2), r)
+	draw_style_box(UIKit.box(Color(Color("11151B"), 0.9), Color(arch, 0.55 + (0.4 * pulse if active else 0.0)), 14, 3 if active else 2), r)
 	if mode == "energy":
 		_draw_energy(pulse)
 	elif mode == "counters":
@@ -109,7 +109,7 @@ func _seals(pos: Vector2, s: float, step: float) -> void:
 	for i in tot:
 		var c := pos + Vector2(i * step, 0)
 		var on := i < player.leader.seals
-		draw_circle(c, s, UIKit.GOLD if on else Color(0.2, 0.2, 0.25))
+		draw_circle(c, s, Color("C6A15B") if on else Color(0.2, 0.2, 0.25))
 		draw_arc(c, s, 0, TAU, 20, Color(1, 1, 1, 0.6 if on else 0.2), 1.5, true)
 
 
@@ -170,8 +170,11 @@ func _draw_energy(pulse: float) -> void:
 	if preview_cost > 0:
 		cost_s = "  -%d" % preview_cost
 	draw_string(b, Vector2(12 + b.get_string_size(tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 8, 24), cost_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD if preview_cost <= e else UIKit.DANGER)
-	_big_number(Vector2(40, size.y * 0.5 + 12), 28, e)
-	_gem_row(Vector2(88, size.y * 0.5 - 2), 9.5, 19.0, 5, pulse)
+	if title != "":
+		draw_string(f, Vector2(0, size.y - 8), title, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, Color(arch.lightened(0.4), 0.9))
+	var small := size.y < 85   # quella della CPU è più piccola: in primo piano c'è la tua
+	_big_number(Vector2(34 if small else 40, size.y * 0.5 + (10 if small else 12)), 22 if small else 28, e)
+	_gem_row(Vector2(74 if small else 88, size.y * 0.5 + (4 if small else -2)), 8.0 if small else 9.5, 16.0 if small else 19.0, 5, pulse)
 	if player.bonus_energy > 0:
 		draw_string(f, Vector2(80, size.y - 8), tr("+%d temporary") % player.bonus_energy, HORIZONTAL_ALIGNMENT_LEFT, size.x - 84, 13, GEM_BONUS)
 
