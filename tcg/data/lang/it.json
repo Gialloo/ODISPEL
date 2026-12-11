@@ -52,7 +52,7 @@
  "Seal broken! You have %d left": "Sigillo spezzato! Te ne restano %d",
  "Skip": "Salta",
  "Tap a green card to play it, a gold-outlined unit to attack.": "Tocca una carta verde per giocarla, un'unità bordata d'oro per attaccare.",
- "Tap a green card to play it. No attacks in the first two turns.": "Tocca una carta verde per giocarla. Niente attacchi nei primi due turni.",
+ "Tap a green card to play it. No attacks in the first two turns.": "Tocca una carta verde per vederla, di nuovo per giocarla. Niente attacchi nei primi due turni.",
  "Tap a target to attack with %s. Red: it hits. Orange: too strong.": "Tocca un bersaglio da attaccare con %s. Rosso: lo colpisci. Arancione: troppo forte.",
  "Tap one of your Characters to equip %s.": "Tocca uno dei tuoi Personaggi per equipaggiare %s.",
  "Time %d:%02d · Turns %d\nSeals broken %d · Characters destroyed %d · Blocks %d · Redirects %d": "Tempo %d:%02d · Turni %d\nSigilli spezzati %d · Personaggi distrutti %d · Blocchi %d · Reindirizzamenti %d",
@@ -118,5 +118,15 @@
  "PROFILE": "PROFILO",
  "SHOP": "NEGOZIO",
  "Credits": "Crediti",
- "Hint": "Suggerimento"
+ "Hint": "Suggerimento",
+ "ENERGY": "ENERGIA",
+ "+%d temporary": "+%d temporanea",
+ "Hand": "Mano",
+ "Deck": "Mazzo",
+ "Discard": "Scarti",
+ "Seals %d/%d": "Sigilli %d/%d",
+ "Seals": "Sigilli",
+ "TURN %d": "TURNO %d",
+ "%s costs %d Energy. Tap it again or press Play.": "%s costa %d Energia. Toccala di nuovo o premi Gioca.",
+ "Tap a green card to look at it, tap again to play it. Gold outline: it can attack.": "Tocca una carta verde per vederla, toccala di nuovo per giocarla. Bordo d'oro: può attaccare."
 }

@@ -1,0 +1,155 @@
+class_name MVHud
+extends Control
+## Pannello di un giocatore (richiesta dell'autore, 11/12/2026: «manca l'energia spendibile ogni turno,
+## serve un indicatore tipo il mana»). L'Energia è una fila di gemme: accese quelle che puoi spendere,
+## in oro pulsante quelle che costa la carta scelta, in rosso quelle che mancano.
+## Sotto: mano, mazzo, scarti e Sigilli. Due forme: verticale (tu, in basso a sinistra) e in riga (CPU, in alto).
+
+const GEM_ON := Color(0.35, 0.8, 1.0)
+const GEM_BONUS := Color(1.0, 0.6, 0.25)
+const GEM_OFF := Color(0.16, 0.2, 0.3)
+const MAX_GEMS := 10
+
+var player: MVGame.Player = null
+var title := ""
+var arch := Color(0.6, 0.6, 0.8)
+var compact := false        # in riga (CPU)
+var active := false         # è il suo turno: bordo acceso
+var preview_cost := -1      # costo della carta scelta in mano (-1: nessuna)
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func set_state(p: MVGame.Player, t: String, a: Color, is_active: bool, cost: int) -> void:
+	player = p
+	title = t
+	arch = a
+	active = is_active
+	preview_cost = cost
+	queue_redraw()
+
+
+func _process(_d: float) -> void:
+	if preview_cost > 0 or active:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if player == null:
+		return
+	var r := Rect2(Vector2.ZERO, size)
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
+	draw_style_box(UIKit.box(Color(0.03, 0.03, 0.08, 0.86), Color(arch, 0.55 + (0.4 * pulse if active else 0.0)), 14, 3 if active else 2), r)
+	if compact:
+		_draw_row(pulse)
+	else:
+		_draw_column(pulse)
+
+
+## Gemma a rombo; filled = accesa.
+func _gem(c: Vector2, s: float, col: Color, filled: bool) -> void:
+	var pts := PackedVector2Array([c + Vector2(0, -s), c + Vector2(s * 0.72, 0), c + Vector2(0, s), c + Vector2(-s * 0.72, 0)])
+	if filled:
+		draw_colored_polygon(pts, col)
+		draw_colored_polygon(PackedVector2Array([pts[0], pts[1], c, pts[3]]), Color(1, 1, 1, 0.28))
+	else:
+		draw_colored_polygon(pts, Color(col, 0.25))
+	pts.append(pts[0])
+	draw_polyline(pts, col.lightened(0.35) if filled else Color(col, 0.9), maxf(1.5, s * 0.16), true)
+
+
+## La fila di gemme: e = Energia totale, bonus = di cui temporanea, cost = anteprima.
+func _gem_row(origin: Vector2, s: float, step: float, per_row: int, pulse: float) -> Vector2:
+	var e := player.energy()
+	var bonus := player.bonus_energy
+	var cost := preview_cost
+	var shown := clampi(maxi(e, cost), 0, MAX_GEMS)
+	var slots := maxi(shown, mini(MAX_GEMS, maxi(5, shown)))
+	var last := origin
+	for i in slots:
+		var c := origin + Vector2((i % per_row) * step, (i / per_row) * step * 1.25)
+		last = c
+		var lit := i < e
+		var col := GEM_OFF
+		if lit:
+			col = GEM_BONUS if i < bonus else GEM_ON
+		if cost > 0:
+			if cost <= e and i >= e - cost and i < e:
+				col = UIKit.GOLD.lerp(Color.WHITE, 0.35 * pulse)   # queste si spendono
+			elif cost > e and i >= e and i < cost:
+				_gem(c, s, Color(1.0, 0.3, 0.3, 0.6 + 0.4 * pulse), false)   # queste mancano
+				continue
+		_gem(c, s, col, lit)
+	if e > MAX_GEMS:
+		draw_string(UIKit.font("bold"), last + Vector2(s + 4, s * 0.45), "+%d" % (e - MAX_GEMS), HORIZONTAL_ALIGNMENT_LEFT, -1, int(s * 1.3), GEM_ON)
+	return last
+
+
+func _big_number(c: Vector2, s: float, value: int) -> void:
+	_gem(c, s, GEM_ON if value > 0 else GEM_OFF, true)
+	draw_string(UIKit.font("display"), c + Vector2(-s, s * 0.38), str(value), HORIZONTAL_ALIGNMENT_CENTER, s * 2, int(s * 0.95), Color.WHITE)
+
+
+func _stat(pos: Vector2, label: String, value: String, w: float, fs: int) -> void:
+	var f := UIKit.font("text")
+	var b := UIKit.font("bold")
+	draw_string(f, pos, label, HORIZONTAL_ALIGNMENT_LEFT, w, fs, UIKit.MUTED)
+	draw_string(b, pos + Vector2(0, fs + 4), value, HORIZONTAL_ALIGNMENT_LEFT, w, fs + 4, Color.WHITE)
+
+
+func _seals(pos: Vector2, s: float, step: float) -> void:
+	var tot := int(player.leader.card().get("seals", 5))
+	for i in tot:
+		var c := pos + Vector2(i * step, 0)
+		var on := i < player.leader.seals
+		draw_circle(c, s, UIKit.GOLD if on else Color(0.2, 0.2, 0.25))
+		draw_arc(c, s, 0, TAU, 20, Color(1, 1, 1, 0.6 if on else 0.2), 1.5, true)
+
+
+func _draw_column(pulse: float) -> void:
+	var w := size.x
+	var b := UIKit.font("bold")
+	var f := UIKit.font("text")
+	var nm := title
+	var nfs := 15
+	while nfs > 10 and b.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > w - 20:
+		nfs -= 1
+	draw_string(b, Vector2(10, 22), nm, HORIZONTAL_ALIGNMENT_LEFT, w - 20, nfs, arch.lightened(0.35))
+	# Energia: numero grande + gemme
+	draw_string(f, Vector2(10, 44), tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, GEM_ON)
+	_big_number(Vector2(30, 74), 22, player.energy())
+	_gem_row(Vector2(66, 62), 8.5, 17.0, 5, pulse)
+	if player.bonus_energy > 0:
+		draw_string(f, Vector2(62, 102), tr("+%d temporary") % player.bonus_energy, HORIZONTAL_ALIGNMENT_LEFT, w - 66, 12, GEM_BONUS)
+	# mano / mazzo / scarti
+	var cw := (w - 20) / 3.0
+	_stat(Vector2(10, 124), tr("Hand"), str(player.hand.size()), cw, 13)
+	_stat(Vector2(10 + cw, 124), tr("Deck"), str(player.deck.size()), cw, 13)
+	_stat(Vector2(10 + cw * 2, 124), tr("Discard"), str(player.discard.size()), cw, 13)
+	# Sigilli
+	if size.y > 170:
+		draw_string(f, Vector2(10, 176), tr("Seals %d/%d") % [player.leader.seals, int(player.leader.card().get("seals", 5))], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIKit.GOLD)
+		_seals(Vector2(18, 192), 7, 19)
+
+
+func _draw_row(pulse: float) -> void:
+	var h := size.y
+	var b := UIKit.font("bold")
+	var f := UIKit.font("text")
+	var x := 12.0
+	var nm := title
+	draw_string(b, Vector2(x, h * 0.5 + 6), nm, HORIZONTAL_ALIGNMENT_LEFT, 230, 16, arch.lightened(0.35))
+	x += minf(230, b.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 18
+	_big_number(Vector2(x + 14, h * 0.5), 16, player.energy())
+	x += 36
+	var last := _gem_row(Vector2(x + 6, h * 0.5), 7.5, 15.0, MAX_GEMS, pulse)
+	x = last.x + 26
+	for it in [[tr("Hand"), player.hand.size()], [tr("Deck"), player.deck.size()], [tr("Discard"), player.discard.size()]]:
+		var s := "%s %d" % [it[0], it[1]]
+		draw_string(f, Vector2(x, h * 0.5 + 6), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+		x += f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 18
+	draw_string(f, Vector2(x, h * 0.5 + 6), tr("Seals"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD)
+	x += f.get_string_size(tr("Seals"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14
+	_seals(Vector2(x, h * 0.5), 6.5, 17)

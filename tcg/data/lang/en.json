@@ -66,5 +66,8 @@
  "Percentuale vittorie": "Win rate",
  "Sconfitte": "Losses",
  "Statistiche per Leader": "Stats by Leader",
- "Vittorie": "Wins"
+ "Vittorie": "Wins",
+ "AVVERSARIO": "OPPONENT",
+ "TU": "YOU",
+ "SCHIERA QUI": "DEPLOY HERE"
 }

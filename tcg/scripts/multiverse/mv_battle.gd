@@ -28,8 +28,18 @@ var info: Label
 var banner: Label
 var log_box: Label
 var zoom: Control
-var top_bar: Label
-var my_bar: Label
+var table: TableView
+var hud_me: MVHud
+var hud_op: MVHud
+var turn_lbl: Label
+var fx: Control                 # effetti sopra il tavolo (scintille, carte che si spezzano): sopravvivono al refresh
+var preview: Control            # carta ingrandita al passaggio del mouse
+var _views := {}                # unità/Leader -> vista corrente
+var _view_pos := {}             # unità/Leader o "h<iid>" -> posizione dell'ultimo refresh (per le animazioni)
+var _hover_inst = null          # carta in mano sotto il mouse: anteprima del costo sulle gemme
+var _hover_view: MVCardView = null
+var _anim_delay := 0.0
+var _prev_pos := {}             # posizioni del refresh precedente: servono per le carte appena distrutte
 
 
 func _ready() -> void:
@@ -47,7 +57,7 @@ func _ready() -> void:
 	human = MVHuman.new()
 	ai = MVAI.new({"easy": "BALANCED", "normal": "ADAPTIVE", "hard": "ADAPTIVE"}.get(difficulty, "ADAPTIVE"))
 	ai.reserve_block = difficulty != "easy"
-	ai.think_delay = 0.55 / maxf(0.25, UIKit.profile().anim_speed())
+	ai.think_delay = 0.9 / maxf(0.25, UIKit.profile().anim_speed())
 	g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, ai])
 	human.request.connect(_on_request)
 	g.changed.connect(func(): _dirty = true)
@@ -74,21 +84,27 @@ func _build_ui() -> void:
 	board.set_anchors_preset(Control.PRESET_FULL_RECT)
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(board)
+	table = TableView.new()
+	board.add_child(table)
 	hand_box = Control.new()
 	hand_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hand_box)
-	top_bar = UIKit.label("", 17, UIKit.TEXT)
-	add_child(top_bar)
-	my_bar = UIKit.label("", 17, UIKit.TEXT)
-	add_child(my_bar)
+	hud_op = MVHud.new()
+	hud_op.compact = true
+	add_child(hud_op)
+	hud_me = MVHud.new()
+	add_child(hud_me)
+	turn_lbl = UIKit.label("", 20, UIKit.GOLD)
+	turn_lbl.add_theme_font_override("font", UIKit.font("display"))
+	add_child(turn_lbl)
 	banner = UIKit.label("", 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	banner.add_theme_font_override("font", UIKit.font("bold"))
 	add_child(banner)
-	info = UIKit.label("", 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	info = UIKit.label("", 17, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(info)
-	log_box = UIKit.label("", 13, UIKit.MUTED)
+	log_box = UIKit.label("", 15, UIKit.MUTED)
 	log_box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	log_box.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	add_child(log_box)
@@ -98,6 +114,14 @@ func _build_ui() -> void:
 	var menu_b := UIKit.button("Menu", func(): _confirm_quit(), Vector2(80, 40), 16)
 	menu_b.position = Vector2(8, 8)
 	add_child(menu_b)
+	fx = Control.new()
+	fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fx)
+	preview = Control.new()
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview.visible = false
+	add_child(preview)
 	zoom = Control.new()
 	zoom.set_anchors_preset(Control.PRESET_FULL_RECT)
 	zoom.visible = false
@@ -114,8 +138,13 @@ func _process(_d: float) -> void:
 func refresh() -> void:
 	if g == null or g.players.is_empty():
 		return
+	var old_pos := _view_pos.duplicate()
+	_prev_pos = old_pos
+	_view_pos.clear()
+	_views.clear()
 	for ch in board.get_children():
-		ch.queue_free()
+		if ch != table:
+			ch.queue_free()
 	for ch in hand_box.get_children():
 		ch.queue_free()
 	var w := W()
@@ -124,71 +153,118 @@ func refresh() -> void:
 	var play_w := w - side_w - 24
 	var cw := clampf(play_w / 5.8, 90, 128)
 	var ch_ := cw * 1.4
-	var y_op := 50.0
-	var band := 92.0
+	var y_op := 56.0
+	var band := 84.0
 	var y_me := y_op + ch_ + band
 	_band_y = y_op + ch_
 	var me: MVGame.Player = g.players[HUMAN]
 	var op: MVGame.Player = g.players[CPU]
-	# bars
-	top_bar.text = tr("CPU · %s   Energy %d   Hand %d   Deck %d   Seals %d") % [cpu_deck["name"], op.energy(), op.hand.size(), op.deck.size(), op.leader.seals]
-	top_bar.position = Vector2(100, 14)
-	my_bar.text = tr("YOU · %s   Energy %d%s   Deck %d   Seals %d   Turn %d") % [my_deck["name"], me.energy(),
-		(tr(" (+%d temp)") % me.bonus_energy) if me.bonus_energy > 0 else "", me.deck.size(), me.leader.seals, g.turn]
-	my_bar.position = Vector2(34 + cw, y_me - 26)
-	# leaders
+	var my_col: Color = MVCardView.ARCH_COLORS.get(String(me.leader.card()["arch"]), UIKit.ACCENT)
+	var op_col: Color = MVCardView.ARCH_COLORS.get(String(op.leader.card()["arch"]), UIKit.ACCENT)
+	# HUD: CPU in alto (in riga), tu in basso a sinistra (colonna con le gemme di Energia)
+	hud_op.position = Vector2(96, 6)
+	hud_op.size = Vector2(play_w - 90, 42)
+	hud_op.set_state(op, "CPU · " + String(cpu_deck["name"]), op_col, g.active == CPU and g.result.is_empty(), -1)
 	var lw := cw
+	var hud_y := y_me + ch_ + 10
+	hud_me.position = Vector2(8, hud_y)
+	hud_me.size = Vector2(lw + 32, h - hud_y - 8)
+	var cost := -1
+	if sel_card != null:
+		cost = int(sel_card.card["cost"])
+	elif _hover_inst != null and req.get("kind") == "main":
+		cost = int(_hover_inst.card["cost"])
+	hud_me.set_state(me, tr("You") + " · " + String(my_deck["name"]), my_col, g.active == HUMAN and g.result.is_empty(), cost)
+	turn_lbl.text = tr("TURN %d") % g.turn if g.turn > 0 else ""
+	turn_lbl.position = Vector2(w - side_w - 8, 12)
+	turn_lbl.size = Vector2(side_w, 30)
+	# tavolo: tappeto con i colori dei due Leader, slot incisi, piedistalli
+	var trect := Rect2(6, y_op - 8, play_w + 2, y_me + ch_ + 8 - (y_op - 8))
+	table.configure(trect, _band_y + band * 0.5, op_col, my_col)
+	table.slots_top = []
+	table.slots_bottom = []
+	table.used_top = op.field.size()
+	table.used_bottom = me.field.size()
+	table.glow_bottom = sel_card != null and String(sel_card.card["type"]) == "CH" and me.field.size() < MVGame.FIELD_SLOTS
+	# leaders
 	var lead_op := _unit_view(op.leader, Vector2(lw, lw * 1.4))
-	lead_op.position = Vector2(12, y_op)
-	board.add_child(lead_op)
+	_place(lead_op, op.leader, Vector2(14, y_op), old_pos, -1)
 	var lead_me := _unit_view(me.leader, Vector2(lw, lw * 1.4))
-	lead_me.position = Vector2(12, y_me)
-	board.add_child(lead_me)
+	_place(lead_me, me.leader, Vector2(14, y_me), old_pos, 1)
+	table.leaders = [[Rect2(Vector2(14, y_op) - trect.position, Vector2(lw, lw * 1.4)), op_col], [Rect2(Vector2(14, y_me) - trect.position, Vector2(lw, lw * 1.4)), my_col]]
 	# fields
-	var fx := 24 + lw + 10
+	var fx := 24 + lw + 14
 	var fw := play_w - fx
 	var gap := (fw - 5 * cw) / 6.0
 	for i in MVGame.FIELD_SLOTS:
 		var x := fx + gap + i * (cw + gap)
-		_slot(Rect2(x, y_op, cw, ch_))
-		_slot(Rect2(x, y_me, cw, ch_))
+		table.slots_top.append(Rect2(Vector2(x, y_op) - trect.position, Vector2(cw, ch_)))
+		table.slots_bottom.append(Rect2(Vector2(x, y_me) - trect.position, Vector2(cw, ch_)))
 		if i < op.field.size():
-			var v := _unit_view(op.field[i], Vector2(cw, ch_))
-			v.position = Vector2(x, y_op)
-			board.add_child(v)
+			_place(_unit_view(op.field[i], Vector2(cw, ch_)), op.field[i], Vector2(x, y_op), old_pos, -1)
 		if i < me.field.size():
-			var v2 := _unit_view(me.field[i], Vector2(cw, ch_))
-			v2.position = Vector2(x, y_me)
-			board.add_child(v2)
-	# hand (bottom, overlapping the lower edge so the field stays readable)
-	var hand_top := y_me + ch_ + 8
-	var hh := clampf((h - 30 - hand_top) / 0.8, 120, 200)
+			_place(_unit_view(me.field[i], Vector2(cw, ch_)), me.field[i], Vector2(x, y_me), old_pos, 1)
+	table.queue_redraw()
+	# hand: a ventaglio in basso; la carta scelta sale e si ingrandisce, così il testo si legge
+	var hand_top := y_me + ch_ + 12
+	var hh := clampf((h - 24 - hand_top) / 0.8, 120, 200)
 	var hw := hh / 1.4
 	var n := me.hand.size()
-	var step := minf(hw + 6, (play_w - 120) / maxf(1, n))
-	var hx := fx + (fw - (step * (n - 1) + hw)) * 0.5
+	var hx0 := hud_me.position.x + hud_me.size.x + 10
+	var hspan := play_w - hx0
+	var step := minf(hw + 8, (hspan - hw) / maxf(1, n - 1)) if n > 1 else 0.0
+	var hx := hx0 + (hspan - (step * (n - 1) + hw)) * 0.5
+	var sel_view: MVCardView = null
 	for i in n:
 		var inst = me.hand[i]
-		var cv := MVCardView.new().setup_card(inst.card, Vector2(hw, hh))
+		var is_sel: bool = inst == sel_card
+		var sz := Vector2(hw, hh) * (1.45 if is_sel else 1.0)
+		var cv := MVCardView.new().setup_card(inst.card, sz)
 		cv.inst = inst
-		cv.position = Vector2(hx + i * step, hand_top + (-hh * 0.45 if inst == sel_card else 0.0))
-		cv.selected = inst == sel_card
+		var target := Vector2(hx + i * step, hand_top)
+		if is_sel:
+			target = Vector2(clampf(target.x - (sz.x - hw) * 0.5, hx0, w - side_w - 16 - sz.x), h - sz.y - 6)
+			sel_view = cv
+		cv.selected = is_sel
+		var mid := (n - 1) * 0.5
+		cv.pivot_offset = sz * 0.5
+		if not is_sel:
+			cv.rotation = deg_to_rad((i - mid) * 2.2)
+			target.y += absf(i - mid) * absf(i - mid) * 2.0
 		if req.get("kind") == "main" and g.can_play(HUMAN, inst):
 			cv.highlight = Color(0.4, 1.0, 0.6, 0.9)
 		elif req.get("kind") == "main":
 			cv.dim = true
 		cv.clicked.connect(_on_hand_click)
 		cv.long_pressed.connect(_show_zoom)
+		cv.mouse_entered.connect(_on_hover.bind(cv, true))
+		cv.mouse_exited.connect(_on_hover.bind(cv, false))
 		hand_box.add_child(cv)
-	# texts
+		var key := "h%d" % inst.iid
+		_view_pos[key] = target
+		if old_pos.has(key) and not is_sel and old_pos[key] != target:
+			cv.position = old_pos[key]
+			cv.create_tween().tween_property(cv, "position", target, _t(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		elif not old_pos.has(key) and _seen_events > 0:
+			# carta appena pescata: arriva da destra (dal mazzo)
+			cv.position = Vector2(w - side_w, target.y)
+			cv.modulate.a = 0.0
+			var tw := cv.create_tween()
+			tw.tween_property(cv, "position", target, _t(0.3)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(cv, "modulate:a", 1.0, _t(0.2))
+		else:
+			cv.position = target
+	if sel_view != null:
+		hand_box.move_child(sel_view, -1)
+	# testi della colonna destra
 	banner.position = Vector2(w - side_w - 8, h * 0.5 - 120)
 	banner.size = Vector2(side_w, 30)
 	info.position = Vector2(w - side_w - 8, h * 0.5 - 88)
 	info.size = Vector2(side_w, 114)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	log_box.position = Vector2(w - side_w - 8, 56)
-	log_box.size = Vector2(side_w, h * 0.5 - 186)
+	log_box.position = Vector2(w - side_w - 8, 46)
+	log_box.size = Vector2(side_w, h * 0.5 - 172)
 	log_box.clip_text = true
 	var lines: Array = g.log_lines.slice(maxi(0, g.log_lines.size() - 6))
 	log_box.text = "\n".join(lines).replace("P0 ", tr("You: ")).replace("P1 ", tr("CPU: ")).replace("P0:", tr("You:")).replace("P1:", tr("CPU:")).replace("P0", tr("You")).replace("P1", "CPU")
@@ -198,13 +274,34 @@ func refresh() -> void:
 	_show_events()
 
 
-func _slot(r: Rect2) -> void:
-	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.12), 12, 2))
-	p.position = r.position
-	p.size = r.size
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board.add_child(p)
+## Durata di un'animazione secondo la velocità scelta nelle Impostazioni.
+func _t(secs: float) -> float:
+	return secs / maxf(0.25, UIKit.profile().anim_speed())
+
+
+## Mette una carta sul tavolo: se c'era già scivola dalla posizione di prima, se è nuova entra con un piccolo salto.
+func _place(v: MVCardView, u, pos: Vector2, old_pos: Dictionary, side_dir: int) -> void:
+	board.add_child(v)
+	_views[u] = v
+	_view_pos[u] = pos
+	v.pivot_offset = v.size * 0.5
+	v.mouse_entered.connect(_on_hover.bind(v, true))
+	v.mouse_exited.connect(_on_hover.bind(v, false))
+	if old_pos.has(u):
+		v.position = old_pos[u]
+		if old_pos[u] != pos:
+			v.create_tween().tween_property(v, "position", pos, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	else:
+		v.position = pos
+		if _seen_events > 0 and not u.is_leader:
+			v.scale = Vector2(1.35, 1.35)
+			v.modulate.a = 0.0
+			v.position = pos + Vector2(0, 40 * side_dir)
+			var tw := v.create_tween()
+			tw.tween_property(v, "position", pos, _t(0.28)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(v, "scale", Vector2.ONE, _t(0.28)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(v, "modulate:a", 1.0, _t(0.15))
+			_burst(pos + v.size * 0.5, MVCardView.ARCH_COLORS.get(String(u.card()["arch"]), UIKit.ACCENT), 18, 0.12)
 
 
 func _unit_view(u, sz: Vector2) -> MVCardView:
@@ -278,8 +375,13 @@ func _build_side() -> void:
 			banner.text = tr("YOUR MAIN PHASE")
 			if sel_card != null:
 				var t := String(sel_card.card["type"])
-				info.text = (tr("Tap one of your Characters to equip %s.") if t == "EQ" else tr("Choose the targets for %s.")) % sel_card.card["name"]
-				if t == "TC":
+				var direct := t == "CH" or (t == "TC" and g.technique_max_targets(sel_card.card) == 0)
+				if direct:
+					info.text = tr("%s costs %d Energy. Tap it again or press Play.") % [sel_card.card["name"], int(sel_card.card["cost"])]
+					_btn(tr("Play"), _play_selected, true)
+				else:
+					info.text = (tr("Tap one of your Characters to equip %s.") if t == "EQ" else tr("Choose the targets for %s.")) % sel_card.card["name"]
+				if t == "TC" and not direct:
 					var nmax := g.technique_max_targets(sel_card.card)
 					_btn(tr("Use (%d/%d)") % [picked.size(), nmax], _confirm_technique, true).disabled = picked.is_empty()
 				_btn(tr("Cancel"), _clear_sel)
@@ -287,7 +389,7 @@ func _build_side() -> void:
 				info.text = tr("Tap a target to attack with %s. Red: it hits. Orange: too strong.") % sel_attacker.name()
 				_btn(tr("Cancel"), _clear_sel)
 			else:
-				info.text = tr("Tap a green card to play it, a gold-outlined unit to attack.") if g.turn > MVGame.NO_ATTACK_GLOBAL_TURNS else tr("Tap a green card to play it. No attacks in the first two turns.")
+				info.text = tr("Tap a green card to look at it, tap again to play it. Gold outline: it can attack.") if g.turn > MVGame.NO_ATTACK_GLOBAL_TURNS else tr("Tap a green card to play it. No attacks in the first two turns.")
 				_btn(tr("End turn"), func(): _answer({"type": "end"}), true)
 		"targets":
 			banner.text = _key_title(String(req.get("key", "")))
@@ -383,21 +485,29 @@ func _on_hand_click(v: MVCardView) -> void:
 	if not g.can_play(HUMAN, inst):
 		_show_zoom(v)
 		return
+	# primo tocco: la carta sale e si ingrandisce (testo leggibile, costo acceso sulle gemme);
+	# secondo tocco o «Gioca»: la carta si gioca. Equipaggiamenti e Tecniche con bersagli: si sceglie il bersaglio.
+	if inst == sel_card:
+		_play_selected()
+		return
+	sel_card = inst
+	sel_attacker = null
+	picked = []
+	_hide_preview()
+	UIKit.sfx("click")
+	_dirty = true
+
+
+func _play_selected() -> void:
+	if sel_card == null:
+		return
+	var inst = sel_card
 	match String(inst.card["type"]):
 		"CH":
 			_answer({"type": "play", "card": inst})
-		"EQ":
-			sel_card = inst
-			sel_attacker = null
-			_dirty = true
 		"TC":
 			if g.technique_max_targets(inst.card) == 0:
 				_answer({"type": "technique", "card": inst, "targets": []})
-			else:
-				sel_card = inst
-				sel_attacker = null
-				picked = []
-				_dirty = true
 
 
 func _confirm_technique() -> void:
@@ -482,22 +592,35 @@ func _show_zoom(v: MVCardView) -> void:
 # ------------------------------------------------------------------ feedback
 
 func _show_events() -> void:
+	_anim_delay = 0.0
 	while _seen_events < g.events.size():
 		var e: Dictionary = g.events[_seen_events]
 		_seen_events += 1
 		match String(e["t"]):
+			"attack":
+				_anim_attack(e["attacker"], e["target"])
+			"technique", "equip":
+				if e["p"] == CPU:
+					_show_played(e["card"].card)
+			"exhaust", "bounce", "mod":
+				_pulse(e["unit"], Color(0.6, 0.85, 1.0))
 			"seal":
+				_anim_seal(e["p"])
 				_toast((tr("Seal broken! CPU has %d left") if e["p"] == CPU else tr("Seal broken! You have %d left")) % e["left"], UIKit.GOLD)
 				UIKit.sfx("hit")
 			"destroy":
+				_anim_destroy(e["unit"])
 				_toast(tr("%s destroyed") % e["unit"].name(), UIKit.DANGER)
 			"counter":
+				_anim_attack(g.players[e["p"]].leader, e["unit"])
 				_toast(tr("Leader counterattack!"), UIKit.DANGER)
 			"strike_back":
 				_toast(tr("%s strikes back") % e["unit"].name(), Color(1, 0.6, 0.4))
 			"redirect":
 				_toast(tr("%s: attack redirected") % e["source"], UIKit.ACCENT)
 			"reaction":
+				if e["p"] == CPU:
+					_show_played(e["card"].card)
 				_toast("%s: %s" % ["CPU" if e["p"] == CPU else tr("You"), e["card"].card["name"]], UIKit.ACCENT)
 			"negate":
 				_toast(tr("MIRROR WRAITH negates the effect"), UIKit.ACCENT)
@@ -515,19 +638,232 @@ var _band_y := 260.0
 
 
 func _toast(text: String, col: Color) -> void:
-	var l := UIKit.label(text, 20, col, HORIZONTAL_ALIGNMENT_CENTER)
+	# messaggio su una pastiglia scura al centro della fascia tra i due campi: si legge anche sopra le carte
+	var l := UIKit.label(text, 21, col, HORIZONTAL_ALIGNMENT_CENTER)
 	l.add_theme_font_override("font", UIKit.font("bold"))
-	l.add_theme_constant_override("outline_size", 6)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	l.size = Vector2(W() - 270, 30)
-	l.position = Vector2(0, _band_y + 4 + _toast_y)
-	_toast_y = fmod(_toast_y + 28, 84)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(l)
-	var tw := l.create_tween()
-	tw.tween_property(l, "position:y", l.position.y - 40, 1.6 / maxf(0.25, UIKit.profile().anim_speed()))
-	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6 / maxf(0.25, UIKit.profile().anim_speed()))
-	tw.tween_callback(l.queue_free)
+	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", UIKit.box(Color(0.02, 0.02, 0.06, 0.88), Color(col, 0.8), 16, 2))
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(l)
+	fx.add_child(pill)
+	var tw_ := l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 36
+	pill.size = Vector2(tw_, 34)
+	pill.position = Vector2((W() - 274) * 0.5 - tw_ * 0.5 + 10, _band_y + 6 + _toast_y)
+	_toast_y = fmod(_toast_y + 36, 72)
+	pill.modulate.a = 0.0
+	var tw := pill.create_tween()
+	tw.tween_interval(_anim_delay)
+	tw.tween_property(pill, "modulate:a", 1.0, _t(0.12))
+	tw.tween_interval(_t(1.3))
+	tw.tween_property(pill, "position:y", pill.position.y - 16, _t(0.35))
+	tw.parallel().tween_property(pill, "modulate:a", 0.0, _t(0.35))
+	tw.tween_callback(pill.queue_free)
+
+
+# ------------------------------------------------------------------ animazioni
+
+func _pos_of(u):
+	return _view_pos.get(u, _prev_pos.get(u))
+
+
+## L'attaccante scatta verso il bersaglio e torna; il bersaglio lampeggia e trema.
+func _anim_attack(a, t) -> void:
+	var va: MVCardView = _views.get(a)
+	var pa = _pos_of(a)
+	var pt = _pos_of(t)
+	if pa == null or pt == null:
+		return
+	var d := _anim_delay
+	_anim_delay += _t(0.32)
+	var sz: Vector2 = va.size if va != null else Vector2(100, 140)
+	var vt: MVCardView = _views.get(t)
+	var tsz: Vector2 = vt.size if vt != null else sz
+	if va != null and is_instance_valid(va):
+		var hit: Vector2 = (pa as Vector2).lerp(pt as Vector2 + (tsz - sz) * 0.5, 0.72)
+		va.z_index = 5
+		var tw := va.create_tween()
+		tw.tween_interval(d)
+		tw.tween_property(va, "position", (pa as Vector2) + ((pa as Vector2) - hit).normalized() * 10.0, _t(0.08))
+		tw.tween_property(va, "position", hit, _t(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func(): UIKit.sfx("hit"))
+		tw.tween_property(va, "position", pa, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(func(): if is_instance_valid(va): va.z_index = 0)
+	var impact: Vector2 = (pt as Vector2) + tsz * 0.5
+	get_tree().create_timer(d + _t(0.2)).timeout.connect(func():
+		_flash(Rect2(pt, tsz), Color(1, 1, 1, 0.75))
+		_burst(impact, Color(1.0, 0.75, 0.4), 22, 0.0)
+		if vt != null and is_instance_valid(vt):
+			var sh := vt.create_tween()
+			for i in 4:
+				sh.tween_property(vt, "position", (pt as Vector2) + Vector2(6 if i % 2 == 0 else -6, 0), 0.03)
+			sh.tween_property(vt, "position", pt, 0.03))
+
+
+## La carta distrutta si spezza: un fantasma nella vecchia posizione diventa rosso, si gira e svanisce.
+func _anim_destroy(u) -> void:
+	var p = _pos_of(u)
+	if p == null:
+		return
+	var sz := Vector2(clampf((W() - 274) / 5.8, 90, 128), 0)
+	sz.y = sz.x * 1.4
+	var ghost := MVCardView.new().setup_card(u.card(), sz)
+	ghost.interactive = false
+	ghost.position = p
+	ghost.pivot_offset = sz * 0.5
+	fx.add_child(ghost)
+	var d := _anim_delay + _t(0.18)
+	var col: Color = MVCardView.ARCH_COLORS.get(String(u.card()["arch"]), UIKit.DANGER)
+	var tw := ghost.create_tween()
+	tw.tween_interval(d)
+	tw.tween_property(ghost, "modulate", Color(1.0, 0.35, 0.3, 1.0), _t(0.1))
+	tw.tween_callback(func(): _burst((p as Vector2) + sz * 0.5, col, 40, 0.0))
+	tw.tween_property(ghost, "scale", Vector2(1.12, 1.12), _t(0.08))
+	tw.tween_property(ghost, "scale", Vector2(0.2, 0.2), _t(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(ghost, "rotation", deg_to_rad(randf_range(-40, 40)), _t(0.3))
+	tw.parallel().tween_property(ghost, "modulate:a", 0.0, _t(0.3))
+	tw.tween_callback(ghost.queue_free)
+
+
+## Sigillo spezzato: lampo dorato e scintille sul Leader.
+func _anim_seal(p: int) -> void:
+	var l = g.players[p].leader
+	var pos = _pos_of(l)
+	var v: MVCardView = _views.get(l)
+	if pos == null or v == null:
+		return
+	var d := _anim_delay + _t(0.2)
+	var sz := v.size   # la vista può sparire al prossimo refresh: si tiene solo la misura
+	get_tree().create_timer(d).timeout.connect(func():
+		_flash(Rect2(pos, sz), Color(1.0, 0.85, 0.3, 0.8))
+		_burst((pos as Vector2) + sz * 0.5, UIKit.GOLD, 46, 0.0))
+
+
+## Breve alone su una carta (effetto applicato, Esausto, rimbalzo).
+func _pulse(u, col: Color) -> void:
+	var pos = _pos_of(u)
+	var v: MVCardView = _views.get(u)
+	if pos == null or v == null:
+		return
+	var sz := v.size
+	get_tree().create_timer(_anim_delay + 0.05).timeout.connect(func(): _flash(Rect2(pos, sz), Color(col, 0.45)))
+
+
+func _flash(r: Rect2, col: Color) -> void:
+	var f := Panel.new()
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	f.add_theme_stylebox_override("panel", UIKit.box(col, Color(col, 1.0), 12, 3))
+	f.position = r.position
+	f.size = r.size
+	fx.add_child(f)
+	var tw := f.create_tween()
+	tw.tween_property(f, "modulate:a", 0.0, _t(0.35))
+	tw.tween_callback(f.queue_free)
+
+
+## Scintille (CPUParticles2D: funzionano anche con il renderer di compatibilità del telefono).
+func _burst(at: Vector2, col: Color, amount: int, delay: float) -> void:
+	var p := CPUParticles2D.new()
+	p.position = at
+	p.amount = amount
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.lifetime = 0.55
+	p.direction = Vector2(0, -1)
+	p.spread = 180.0
+	p.initial_velocity_min = 90.0
+	p.initial_velocity_max = 260.0
+	p.gravity = Vector2(0, 260)
+	p.scale_amount_min = 2.5
+	p.scale_amount_max = 5.0
+	p.color = col.lightened(0.25)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	p.color_ramp = grad
+	p.emitting = false
+	fx.add_child(p)
+	get_tree().create_timer(delay + 0.01).timeout.connect(func(): if is_instance_valid(p): p.emitting = true)
+	get_tree().create_timer(delay + 1.2).timeout.connect(func(): if is_instance_valid(p): p.queue_free())
+
+
+## Carta giocata dalla CPU (Tecnica, Equipaggiamento, REACTION): appare grande al centro per un attimo,
+## così si capisce cosa è successo senza leggere il registro.
+func _show_played(c: Dictionary) -> void:
+	var hz := minf(H() * 0.5, 330.0)
+	var big := MVCardView.new().setup_card(c, Vector2(hz / 1.4, hz))
+	big.interactive = false
+	big.pivot_offset = big.size * 0.5
+	big.position = Vector2((W() - 274) * 0.5 - hz / 2.8, H() * 0.5 - hz * 0.5 - 30)
+	big.scale = Vector2(0.6, 0.6)
+	big.modulate.a = 0.0
+	fx.add_child(big)
+	var tw := big.create_tween()
+	tw.tween_interval(_anim_delay)
+	tw.tween_property(big, "scale", Vector2.ONE, _t(0.2)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(big, "modulate:a", 1.0, _t(0.15))
+	tw.tween_interval(_t(1.1))
+	tw.tween_property(big, "modulate:a", 0.0, _t(0.25))
+	tw.tween_callback(big.queue_free)
+	_anim_delay += _t(0.4)
+
+
+# ------------------------------------------------------------------ anteprima al passaggio del mouse
+
+func _on_hover(v: MVCardView, entered: bool) -> void:
+	if entered:
+		_hover_view = v
+		if v.inst != null:
+			_hover_inst = v.inst
+			hud_me.preview_cost = int(v.inst.card["cost"]) if sel_card == null and req.get("kind") == "main" else hud_me.preview_cost
+			hud_me.queue_redraw()
+		if DisplayServer.is_touchscreen_available():
+			return   # sul telefono c'è la pressione lunga
+		get_tree().create_timer(0.3).timeout.connect(func(): if _hover_view == v and is_instance_valid(v): _show_preview(v))
+	elif _hover_view == v:
+		_hover_view = null
+		if _hover_inst == v.inst:
+			_hover_inst = null
+			if sel_card == null:
+				hud_me.preview_cost = -1
+		_hide_preview()
+
+
+func _show_preview(v: MVCardView) -> void:
+	if v.inst != null and v.inst == sel_card:
+		return   # è già grande
+	for ch in preview.get_children():
+		ch.queue_free()
+	var hz := minf(H() * 0.62, 400.0)
+	var big: MVCardView
+	if v.unit != null:
+		big = MVCardView.new().setup_unit(g, v.unit, Vector2(hz / 1.4, hz))
+	else:
+		big = MVCardView.new().setup_card(v.card, Vector2(hz / 1.4, hz))
+	big.interactive = false
+	preview.add_child(big)
+	var r := v.get_global_rect()
+	var x := r.end.x + 12
+	if x + hz / 1.4 > W() - 262:
+		x = r.position.x - hz / 1.4 - 12
+	var y := clampf(r.get_center().y - hz * 0.5, 8, H() - hz - 8)
+	preview.position = Vector2(maxf(4, x), y)
+	preview.visible = true
+	preview.modulate.a = 0.0
+	preview.create_tween().tween_property(preview, "modulate:a", 1.0, 0.12)
+	if v.unit != null and v.unit.is_leader:
+		var t := UIKit.label(MVCards.text(v.unit.card()), 17, UIKit.TEXT)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.add_theme_constant_override("outline_size", 5)
+		t.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		t.position = Vector2(0, hz + 6)
+		t.size = Vector2(hz / 1.4, 120)
+		preview.add_child(t)
+
+
+func _hide_preview() -> void:
+	preview.visible = false
 
 
 # ------------------------------------------------------------------ end
@@ -564,8 +900,7 @@ func _on_over(result: Dictionary) -> void:
 	vb.add_child(tl)
 	vb.add_child(UIKit.label(tr("Credits: +%d%s") % [rew["credits"], (tr("   First win bonus: +%d") % rew["bonus"]) if rew["bonus"] > 0 else ""], 26, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	var secs := (Time.get_ticks_msec() - start_msec) / 1000
-	var st := tr("Time %d:%02d · Turns %d
-Seals broken %d · Characters destroyed %d · Blocks %d · Redirects %d") % [secs / 60, secs % 60, g.turn,
+	var st := tr("Time %d:%02d · Turns %d\nSeals broken %d · Characters destroyed %d · Blocks %d · Redirects %d") % [secs / 60, secs % 60, g.turn,
 		g.stats["seals_broken"], g.stats["destroyed"], g.stats["blocks"], g.stats["redirects"]]
 	vb.add_child(UIKit.label(st, 17, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	var hb := HBoxContainer.new()

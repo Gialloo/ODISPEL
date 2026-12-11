@@ -57,8 +57,8 @@ func _draw() -> void:
 	_corners(r.grow(-6), UIKit.GOLD, 26.0)
 	# nomi delle metà, incisi
 	var f := UIKit.font("bold")
-	draw_string(f, Vector2(18, mid_y - 10), "AVVERSARIO", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(col_top, 0.45))
-	draw_string(f, Vector2(18, mid_y + 22), "TU", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(col_bottom, 0.55))
+	draw_string(f, Vector2(18, mid_y - 10), tr("AVVERSARIO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(col_top, 0.45))
+	draw_string(f, Vector2(18, mid_y + 22), tr("TU"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(col_bottom, 0.55))
 	# piedistalli dei Leader
 	for l in leaders:
 		var lr: Rect2 = l[0]
@@ -87,7 +87,7 @@ func _draw() -> void:
 				var pts := PackedVector2Array([c2 + Vector2(0, -k), c2 + Vector2(k * 0.62, 0), c2 + Vector2(0, k), c2 + Vector2(-k * 0.62, 0), c2 + Vector2(0, -k)])
 				draw_polyline(pts, Color(col, 0.3 if not lit else 0.9 * a), 2.0, true)
 				if lit:
-					draw_string(f, Vector2(sr.position.x, sr.end.y - 16), "SCHIERA QUI", HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, 14, Color(1, 1, 1, a))
+					draw_string(f, Vector2(sr.position.x, sr.end.y - 16), tr("SCHIERA QUI"), HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, 14, Color(1, 1, 1, a))
 
 
 func _corners(r: Rect2, col: Color, len: float) -> void:
