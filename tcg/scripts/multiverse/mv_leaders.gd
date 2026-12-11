@@ -36,19 +36,23 @@ func _ready() -> void:
 		v.add_theme_constant_override("separation", 6)
 		p.add_child(v)
 		var holder := CenterContainer.new()
-		holder.custom_minimum_size = Vector2(colw - 20, 250)
+		holder.custom_minimum_size = Vector2(colw - 20, 204)
 		v.add_child(holder)
 		var u := MVGame.Leader.new()
 		u.card_data = ld
 		u.seals = int(ld["seals"])
 		var cv := MVCardView.new()
 		cv.interactive = false
-		cv.setup_unit(null, u, Vector2(168, 236))
+		cv.setup_unit(null, u, Vector2(140, 196))
 		holder.add_child(cv)
 		MVFx.attach_aura(cv, lid).boost = 0.4
 		v.add_child(_wrap(UIKit.label(MVCards.name(ld), 20, sig), colw))
 		v.add_child(UIKit.label("%s · ATK %d · %d %s" % [MVCards.term(String(MVCards.ARCH_NAME.get(String(ld["arch"]), ""))), int(ld["atk"]), int(ld["seals"]), tr("Seals")], 16, UIKit.TEXT))
 		v.add_child(_wrap(UIKit.label(MVCards.text(ld), 15, Color("AEB9C6")), colw))
+		var info := MVStory.leader(lid)
+		if not info.is_empty():   # bozza demo: personalità e battuta di presentazione
+			v.add_child(_wrap(UIKit.label(MVStory.loc(info.get("personality", "")), 14, UIKit.TEXT), colw))
+			v.add_child(_wrap(UIKit.label("« %s »" % MVStory.line(lid, "intro"), 15, sig), colw))
 		var decks: Array = []
 		for d in MVCards.decks:
 			if d["leader"] == lid:

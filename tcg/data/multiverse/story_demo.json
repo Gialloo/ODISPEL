@@ -1,0 +1,56 @@
+{
+ "_nota": "BOZZA DEMO scritta da Claude su richiesta dell'autore (11/12/2026): serve solo a provare il sistema. Sarà sostituita dai testi e dalle sceneggiature di Gianluca. Non è canone.",
+ "title": {"it": "Convergenza", "en": "Convergence"},
+ "chapters": [
+  {"id": "c1", "title": {"it": "Il segnale", "en": "The Signal"},
+   "text": {"it": "Una notte, in tutte le città dei mondi conosciuti, gli schermi si spengono insieme. Quando si riaccendono mostrano una sola immagine: un portale, un cristallo, una stella. Sotto, una data e un luogo che nessuno ha mai visto.\n\nÈ l'invito al Multiverse Championship. Chi vince non riceve un trofeo: riceve il diritto di decidere quale mondo resterà acceso quando le dimensioni smetteranno di convergere.",
+            "en": "One night, in every city of every known world, the screens go dark at once. When they come back they show a single image: a portal, a crystal, a star. Below it, a date and a place nobody has ever seen.\n\nIt is the invitation to the Multiverse Championship. The winner gets no trophy: they get the right to decide which world stays lit when the dimensions stop converging."}},
+  {"id": "c2", "title": {"it": "Tre risposte", "en": "Three Answers"},
+   "text": {"it": "Rispondono in tre.\n\nDalla Linea Rossa, un quartiere industriale che non dorme mai, arriva il Condottiero: ha costruito la sua squadra con chi era stato scartato da tutti gli altri, e non ha intenzione di aspettare il proprio turno.\n\nDalla città sospesa dell'Oro arriva l'Arbitro: per lui il torneo è una partita a scacchi tra mondi, e ogni partita ha regole che qualcuno deve far rispettare.\n\nNessuno sa da dove arrivi il Reggente Velato. Ha accettato l'invito prima ancora che venisse spedito.",
+            "en": "Three answer.\n\nFrom the Redline, an industrial district that never sleeps, comes the Warlord: he built his crew from people everyone else had thrown away, and he has no intention of waiting his turn.\n\nFrom the floating city of Gold comes the Arbiter: to her the tournament is a chess match between worlds, and every match has rules someone must enforce.\n\nNobody knows where the Veiled Regent comes from. They accepted the invitation before it was even sent."}},
+  {"id": "c3", "title": {"it": "L'arena", "en": "The Arena"},
+   "text": {"it": "Il Grand Arena è costruito sul punto in cui i mondi si toccano. Il pubblico arriva da dimensioni diverse e vede la stessa partita in modi diversi: per qualcuno è uno sport, per altri una guerra, per altri ancora una preghiera.\n\nI Sigilli di ogni Leader sono pezzi del suo mondo. Ogni Sigillo spezzato è una strada di casa che si spegne.",
+            "en": "The Grand Arena is built where the worlds touch. The crowd comes from different dimensions and sees the same match in different ways: to some it is a sport, to others a war, to others a prayer.\n\nEach Leader's Seals are pieces of their world. Every broken Seal is a street back home going dark."}},
+  {"id": "c4", "title": {"it": "Prima partita", "en": "First Match"},
+   "text": {"it": "Il Condottiero entra per primo, e il pubblico della Linea Rossa fa più rumore di tutti gli altri messi insieme. L'Arbitro aspetta che il rumore finisca prima di salire. Il Reggente Velato è già seduto al suo posto: nessuno l'ha visto entrare.\n\nLa Convergenza è cominciata. Adesso tocca a te scegliere da che parte stare.",
+            "en": "The Warlord walks in first, and the Redline crowd is louder than all the others put together. The Arbiter waits for the noise to die down before stepping up. The Veiled Regent is already in their seat: nobody saw them come in.\n\nThe Convergence has begun. Now it is your turn to choose a side."}}
+ ],
+ "leaders": {
+  "E0-L01": {
+   "personality": {"it": "Impaziente, leale fino all'ostinazione, rumoroso. Ride quando perde un Sigillo e si arrabbia solo quando colpiscono la sua squadra. Porta al polso un braccialetto fatto con i bulloni della prima officina dove ha lavorato.", "en": "Impatient, loyal to the point of stubbornness, loud. He laughs when he loses a Seal and only gets angry when someone hits his crew. He wears a bracelet made from the bolts of the first workshop he worked in."},
+   "posture": {"it": "In avanti, pugni chiusi, sempre in movimento.", "en": "Leaning forward, fists closed, always moving."},
+   "lines": {
+    "intro": {"it": "Nessuno ci ha invitati alla festa. Siamo venuti lo stesso.", "en": "Nobody invited us to the party. We came anyway."},
+    "seal_lost": {"it": "Ah! Questo l'ho sentito. Di nuovo!", "en": "Ha! I felt that one. Again!"},
+    "win": {"it": "La Linea Rossa non si spegne.", "en": "The Redline doesn't go dark."},
+    "lose": {"it": "Va bene. La prossima volta corro più forte.", "en": "Fine. Next time I run faster."},
+    "vs_E0-L02": {"it": "Le tue regole le hai scritte tu, Arbitro. Io no.", "en": "You wrote your rules yourself, Arbiter. I didn't."},
+    "vs_E0-L03": {"it": "Togliti quel velo e combatti.", "en": "Take off that veil and fight."}
+   }
+  },
+  "E0-L02": {
+   "personality": {"it": "Calma, precisa, impossibile da affrettare. Tratta l'avversario con rispetto anche quando lo sta smontando pezzo per pezzo. Tiene in tasca un vecchio fischietto da arbitro che non usa mai.", "en": "Calm, precise, impossible to rush. She treats her opponent with respect even while taking them apart piece by piece. She keeps an old referee's whistle in her pocket that she never uses."},
+   "posture": {"it": "Dritta, mani dietro la schiena, sguardo che misura.", "en": "Upright, hands behind her back, a measuring gaze."},
+   "lines": {
+    "intro": {"it": "Le regole sono uguali per tutti. Cominciamo.", "en": "The rules are the same for everyone. Let us begin."},
+    "seal_lost": {"it": "Annotato.", "en": "Noted."},
+    "win": {"it": "Partita regolare. Risultato definitivo.", "en": "A fair match. The result stands."},
+    "lose": {"it": "Hai giocato meglio. Lo riconosco.", "en": "You played better. I acknowledge it."},
+    "vs_E0-L01": {"it": "Il rumore non è una strategia, Condottiero.", "en": "Noise is not a strategy, Warlord."},
+    "vs_E0-L03": {"it": "Chi si nasconde ha sempre qualcosa da nascondere.", "en": "Those who hide always have something to hide."}
+   }
+  },
+  "E0-L03": {
+   "personality": {"it": "Gentile in modo inquietante, parla a bassa voce e sembra sapere sempre una mossa in più. Non mente mai: sceglie solo quali verità dire. Al posto del volto, uno specchio scuro che riflette chi lo guarda.", "en": "Unsettlingly kind, speaks softly and always seems to know one move more. Never lies: only chooses which truths to tell. Where the face should be, a dark mirror that reflects whoever looks at it."},
+   "posture": {"it": "Immobile, seduto, una mano aperta come chi offre qualcosa.", "en": "Still, seated, one hand open as if offering something."},
+   "lines": {
+    "intro": {"it": "Ti stavo aspettando. Da prima che tu decidessi di venire.", "en": "I was waiting for you. Since before you decided to come."},
+    "seal_lost": {"it": "Interessante. Non era quello che ti aspettavi, vero?", "en": "Interesting. Not what you expected, was it?"},
+    "win": {"it": "Hai visto quello che volevo che vedessi.", "en": "You saw what I wanted you to see."},
+    "lose": {"it": "Anche questo era previsto. Quasi.", "en": "This was foreseen too. Almost."},
+    "vs_E0-L01": {"it": "Corri sempre verso la porta che lascio aperta.", "en": "You always run toward the door I leave open."},
+    "vs_E0-L02": {"it": "Le tue regole mi piacciono, Arbitro. Le uso tutte.", "en": "I like your rules, Arbiter. I use every one of them."}
+   }
+  }
+ }
+}

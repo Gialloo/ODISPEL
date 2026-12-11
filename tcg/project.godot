@@ -14,6 +14,7 @@ config/icon="res://icon.png"
 
 Profile="*res://scripts/persistence/profile.gd"
 Sfx="*res://scripts/ui/sfx.gd"
+Music="*res://scripts/ui/music.gd"
 
 [display]
 

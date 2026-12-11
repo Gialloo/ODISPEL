@@ -100,7 +100,48 @@ func _ready() -> void:
 	start_msec = Time.get_ticks_msec()
 	_build_ui()
 	resized.connect(func(): _dirty = true)
+	UIKit.music("play", arena.bottom_faction if arena.bottom_faction != "" else "menu")   # tema della tua Fazione
+	_intro_lines()
 	g.play()
+
+
+# ------------------------------------------------------------------ voci dei Leader (bozza demo, §7-§8)
+
+var _said := {}
+
+
+## Presentazione: prima il Leader avversario (battuta di rivalità se c'è), poi il tuo. Rare e disattivabili.
+func _intro_lines() -> void:
+	var me := String(my_deck["leader"])
+	var op := String(cpu_deck["leader"])
+	var k := "vs_" + me if MVStory.line(op, "vs_" + me) != "" else "intro"
+	get_tree().create_timer(0.8).timeout.connect(func(): _leader_line(CPU, op, k))
+	get_tree().create_timer(3.6).timeout.connect(func(): _leader_line(HUMAN, me, "intro"))
+
+
+func _leader_line(p: int, lid: String, key: String) -> void:
+	var text := MVStory.line(lid, key)
+	if text == "" or not is_inside_tree() or not bool(UIKit.profile().settings().get("voices", true)):
+		return
+	UIKit.music("speak", lid, MVStory.line_en(lid, key))
+	var l := UIKit.label("%s: %s" % [MVCards.name(MVCards.leader(lid)), text], 16, MVFx.LEADER_SIGNATURE.get(lid, {"col": UIKit.TEXT})["col"].lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.9), Color(MVFx.LEADER_SIGNATURE.get(lid, {"col": UIKit.GOLD})["col"], 0.8), 14, 2))
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.custom_minimum_size = Vector2(minf(560, W() - LEFT_W - RIGHT_W - 40), 0)
+	pill.add_child(l)
+	fx.add_child(pill)
+	pill.position = Vector2(LEFT_W + 20, 150 if p == CPU else H() - 260)
+	pill.modulate.a = 0.0
+	var tw := pill.create_tween()
+	tw.tween_property(pill, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(2.6)
+	tw.tween_property(pill, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(pill.queue_free)
+	_boost_leader(p)
 
 
 func W() -> float:
@@ -1060,6 +1101,11 @@ func _show_events() -> void:
 				_pulse(e["unit"], Color(0.6, 0.85, 1.0))
 			"seal":
 				_anim_seal(e["p"])
+				if not _said.has("seal%d" % e["p"]):
+					_said["seal%d" % e["p"]] = true
+					var sp: int = e["p"]
+					get_tree().create_timer(_anim_delay + 0.9).timeout.connect(func(): _leader_line(sp, String(g.players[sp].leader.card()["id"]), "seal_lost"))
+				UIKit.music("intensity", int(e["left"]) <= 2)
 				var lp = _pos_of(g.players[e["p"]].leader)
 				if lp != null:
 					_float(tr("-1 Seal"), (lp as Vector2) + Vector2(50, 40), UIKit.GOLD, 24, _anim_delay + _t(0.2))
@@ -1169,6 +1215,8 @@ func _anim_attack(a, t) -> void:
 		_anim_delay += _t(0.4)
 	var d := _anim_delay
 	_anim_delay += _t(0.32)
+	if not a.is_leader:   # manifestazione 3D segnaposto dell'attaccante (§6), solo nei livelli Completa/Bilanciata
+		MVFx.manifest(fx, Rect2(pa, sz), MVCardView.ARCH_COLORS.get(String(a.card().get("arch", "")), UIKit.GOLD), int(a.card().get("cost", 3)), d)
 	if va != null and is_instance_valid(va):
 		var hit: Vector2 = (pa as Vector2).lerp(pt as Vector2 + (tsz - sz) * 0.5, 0.72)
 		va.z_index = 5
@@ -1532,6 +1580,8 @@ func _on_over(result: Dictionary) -> void:
 		res = "win" if int(result["win"]) == HUMAN else "loss"
 	var rew = UIKit.profile().pd.finish_match(res, difficulty, String(my_deck["leader"]))
 	var mv_rew := MVEconomy.reward(res)
+	if res != "draw":
+		_leader_line(HUMAN, String(my_deck["leader"]), "win" if res == "win" else "lose")
 	mv_rew["xp"] = MVSeasonData.on_match(res, {"seals": g.stats["seals_broken"], "destroyed": g.stats["destroyed"]})
 	UIKit.sfx("win" if res == "win" else "lose")
 	var ov := ColorRect.new()

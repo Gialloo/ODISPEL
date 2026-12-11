@@ -123,6 +123,11 @@ static func summon(parent: Control, v: Control, pos: Vector2, col: Color, side_d
 	tw.parallel().tween_property(v, "scale", Vector2.ONE, dur(0.22)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	# 6 integrazione: onda a terra del colore della Fazione
 	ring(parent, c, v.size.x * 0.3, v.size.x * 0.95, col, 4.0, 0.45, delay + dur(0.5 * L))
+	# manifestazione 3D (segnaposto) sopra la carta
+	var cost := 3
+	if "card" in v and v.card is Dictionary:
+		cost = int(v.card.get("cost", 3))
+	manifest(parent, Rect2(pos, v.size), col, cost, delay + dur(0.35 * L))
 
 
 # ------------------------------------------------------------------ impatti
@@ -343,3 +348,38 @@ static func attach_aura(v: Control, leader_id: String) -> LeaderAura:
 	au.size = v.size
 	v.add_child(au)
 	return au
+
+
+# ------------------------------------------------------------------ manifestazione 3D (segnaposto)
+
+## Manifestazione 3D SEGNAPOSTO (§6): un ologramma in wireframe 3D proiettato (cristallo che ruota) sopra la
+## carta, scala in base al costo (scala dinamica) e larghezza limitata alla carta: non copre mai gli altri
+## Character e non è un secondo oggetto di gioco. Sarà sostituita dai modelli 3D dei personaggi.
+static func manifest(parent: Control, card_rect: Rect2, col: Color, cost: int, delay: float) -> void:
+	if level() < 0.5:
+		return
+	var h := card_rect.size.x * (0.55 + 0.08 * clampi(cost, 1, 7))
+	var c := card_rect.get_center() - Vector2(0, card_rect.size.y * 0.15)
+	_shape(parent, c, maxf(h, card_rect.size.x) * 0.7, func(s: Control, k: float):
+		var a := sin(k * PI)                     # sale, resta, si dissolve
+		var cc := s.size * 0.5 - Vector2(0, h * 0.25 * ease(k, 0.4))
+		var r := card_rect.size.x * 0.32
+		var ang := k * TAU * 0.8
+		var verts := [Vector3(0, -h * 0.5, 0), Vector3(0, h * 0.3, 0)]
+		for i in 6:
+			var t := TAU * i / 6.0 + ang
+			verts.append(Vector3(cos(t) * r, -h * 0.05, sin(t) * r))
+		var proj := func(v: Vector3) -> Vector2:
+			var z := 1.0 / (1.0 + v.z / (r * 6.0))
+			return cc + Vector2(v.x * z, v.y * z)
+		var cl := Color(col.lightened(0.4), 0.8 * a)
+		for i in 6:
+			var p0: Vector2 = proj.call(verts[2 + i])
+			var p1: Vector2 = proj.call(verts[2 + (i + 1) % 6])
+			s.draw_line(p0, p1, cl, 1.5, true)
+			s.draw_line(p0, proj.call(verts[0]), Color(cl, cl.a * 0.8), 1.2, true)
+			s.draw_line(p0, proj.call(verts[1]), Color(cl, cl.a * 0.6), 1.2, true)
+		s.draw_circle(proj.call(verts[0]), 3.0, Color(1, 1, 1, a))
+		# scanline dell'ologramma
+		var sy := cc.y - h * 0.5 + fmod(k * 3.0, 1.0) * h * 0.8
+		s.draw_line(Vector2(cc.x - r, sy), Vector2(cc.x + r, sy), Color(col.lightened(0.6), 0.35 * a), 1.0), 1.1, delay)

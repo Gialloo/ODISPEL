@@ -27,6 +27,7 @@ const SCENES := {
 	"mv_deck_builder": "res://scenes/mv_deck_builder/mv_deck_builder.tscn",
 	"mv_season": "res://scenes/mv_season/mv_season.tscn",
 	"mv_leaders": "res://scenes/mv_leaders/mv_leaders.tscn",
+	"mv_story": "res://scenes/mv_story/mv_story.tscn",
 }
 
 static var _theme: Theme
@@ -251,3 +252,17 @@ static func hide_preview(root: Control) -> void:
 	if old != null:
 		old.name = "PreviewOld"
 		old.queue_free()
+
+
+## Musica e voci segnaposto (autoload "Music"): come sfx(), passa dal nodo così funziona anche negli strumenti.
+static func music(fn: String, a = null, b = null) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var n = tree.root.get_node_or_null("Music") if tree != null else null
+	if n == null:
+		return
+	if b != null:
+		n.call(fn, a, b)
+	elif a != null:
+		n.call(fn, a)
+	else:
+		n.call(fn)

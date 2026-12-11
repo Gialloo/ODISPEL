@@ -34,6 +34,7 @@ func _ready() -> void:
 	cr.position = Vector2(vs.x - 470, 14)
 	add_child(cr)
 	_showcase(vs)
+	UIKit.music("play", "menu")
 	var duel := UIKit.button(tr("DUEL"), _open_play, Vector2(320, 78), 34)
 	duel.add_theme_font_override("font", UIKit.font("display"))
 	duel.add_theme_stylebox_override("normal", UIKit.box(Color(0.35, 0.24, 0.07), Color("C6A15B"), 16, 3))
@@ -46,15 +47,15 @@ func _ready() -> void:
 	pulse.tween_property(duel, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 10)
-	left.position = Vector2(36, 230)
+	left.position = Vector2(36, 214)
 	for it in [["Collection", "mv_collection"], ["Deck Builder", "mv_deck_builder"], ["Shop", "mv_shop"], ["Season", "mv_season"]]:
 		var key: String = it[1]
 		left.add_child(UIKit.button(it[0], func(): UIKit.go(get_tree(), key), Vector2(250, 58), 22))
 	add_child(left)
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 10)
-	right.position = Vector2(vs.x - 286, 230)
-	for it in [["Leaders", "mv_leaders"], ["Profile", "profile"], ["Tutorial", "tutorial"], ["Settings", "settings"]]:
+	right.position = Vector2(vs.x - 286, 214)
+	for it in [["Story", "mv_story"], ["Leaders", "mv_leaders"], ["Profile", "profile"], ["Tutorial", "tutorial"], ["Settings", "settings"]]:
 		var key2: String = it[1]
 		right.add_child(UIKit.button(it[0], func(): UIKit.go(get_tree(), key2), Vector2(250, 58), 22))
 	right.add_child(UIKit.button("Exit", func(): get_tree().quit(), Vector2(250, 50), 18))

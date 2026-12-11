@@ -258,5 +258,8 @@
  "Play 15 matches": "Gioca 15 partite",
  "Break 30 Seals": "Spezza 30 Sigilli",
  "Structure Decks: %s": "Structure Deck: %s",
- "Your matches: %d · wins %d": "Le tue partite: %d · vittorie %d"
+ "Your matches: %d · wins %d": "Le tue partite: %d · vittorie %d",
+ "Story": "Storia",
+ "STORY": "STORIA",
+ "Demo draft": "Bozza demo"
 }

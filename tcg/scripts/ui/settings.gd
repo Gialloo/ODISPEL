@@ -145,6 +145,12 @@ func _mv_column(P, s: Dictionary) -> void:
 	cbb.add_theme_font_size_override("font_size", 20)
 	cbb.toggled.connect(func(v): P.set_setting("colorblind", v))
 	col.add_child(cbb)
+	var vo := CheckButton.new()
+	vo.text = "Voci dei Leader"
+	vo.button_pressed = s.get("voices", true)
+	vo.add_theme_font_size_override("font_size", 20)
+	vo.toggled.connect(func(v): P.set_setting("voices", v))
+	col.add_child(vo)
 	var note := UIKit.label("Gli effetti non cambiano mai regole, tempi o risultati.", 14, UIKit.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(260, 0)
