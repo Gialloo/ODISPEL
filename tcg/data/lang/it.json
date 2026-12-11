@@ -340,5 +340,6 @@
  "Rules checked by the server.": "Regole controllate dal server.",
  "Move refused by the server: %s": "Mossa rifiutata dal server: %s",
  "max %d/%d": "max %d/%d",
- "Base Energy this turn: %d. Spend 2 Development Points: extra Energy lasts only this turn.": "Energia base di questo turno: %d. Usa i 2 Punti Sviluppo: l'Energia extra vale solo per questo turno."
+ "Base Energy this turn: %d. Spend 2 Development Points: extra Energy lasts only this turn.": "Energia base di questo turno: %d. Usa i 2 Punti Sviluppo: l'Energia extra vale solo per questo turno.",
+ "Your game is a different version from the server's (rules %s). Download the latest build from the site.": "Il tuo gioco è di una versione diversa da quella del server (regole %s). Scarica l'ultima build dal sito."
 }

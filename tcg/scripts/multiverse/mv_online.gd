@@ -448,7 +448,12 @@ func _on_relay(m: Dictionary) -> void:
 			host_info = {"name": String(m.get("name", "?")).left(24), "leader": String(m.get("leader", ""))}
 			_show_opp()
 		"reject":
-			_set_status(tr("The host refused: %s") % (tr("different game version") if m.get("reason") == "version" else tr("deck not valid")))
+			# l'arbitro del server scrive «why», la stanza diretta «reason»: una build vecchia deve dire di aggiornare
+			var why := String(m.get("reason", m.get("why", "")))
+			if why == "version":
+				_set_status(tr("Your game is a different version from the server's (rules %s). Download the latest build from the site.") % MVGame.RULES_VERSION)
+			else:
+				_set_status(tr("The host refused: %s") % (why if why.begins_with("deck") or why == "full" else tr("deck not valid")))
 		"start":
 			if net.role != "client":
 				return
