@@ -14,6 +14,7 @@ var used_bottom := 0
 var leaders: Array = []        # [Rect2, Color]
 var glow_bottom := false       # slot liberi accesi (stai per schierare un Personaggio)
 var mid_y := 0.0
+var side_names := true      # scritte AVVERSARIO / TU (la battaglia Multiverse non le usa: disposizione alla Shadowverse)
 
 
 func _ready() -> void:
@@ -57,8 +58,9 @@ func _draw() -> void:
 	_corners(r.grow(-6), UIKit.GOLD, 26.0)
 	# nomi delle metà, incisi
 	var f := UIKit.font("bold")
-	draw_string(f, Vector2(18, mid_y - 10), tr("AVVERSARIO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(col_top, 0.45))
-	draw_string(f, Vector2(18, mid_y + 22), tr("TU"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(col_bottom, 0.55))
+	if side_names:
+		draw_string(f, Vector2(18, mid_y - 10), tr("AVVERSARIO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(col_top, 0.45))
+		draw_string(f, Vector2(18, mid_y + 22), tr("TU"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(col_bottom, 0.55))
 	# piedistalli dei Leader
 	for l in leaders:
 		var lr: Rect2 = l[0]

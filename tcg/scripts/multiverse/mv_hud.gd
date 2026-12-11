@@ -14,6 +14,7 @@ var player: MVGame.Player = null
 var title := ""
 var arch := Color(0.6, 0.6, 0.8)
 var compact := false        # in riga (CPU)
+var mode := ""              # "energy": indicatore di Energia nell'angolo (come i PP di Shadowverse); "counters": mano/mazzo/scarti
 var active := false         # è il suo turno: bordo acceso
 var preview_cost := -1      # costo della carta scelta in mano (-1: nessuna)
 
@@ -42,7 +43,11 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
 	draw_style_box(UIKit.box(Color(0.03, 0.03, 0.08, 0.86), Color(arch, 0.55 + (0.4 * pulse if active else 0.0)), 14, 3 if active else 2), r)
-	if compact:
+	if mode == "energy":
+		_draw_energy(pulse)
+	elif mode == "counters":
+		_draw_counters()
+	elif compact:
 		_draw_row(pulse)
 	else:
 		_draw_column(pulse)
@@ -153,3 +158,33 @@ func _draw_row(pulse: float) -> void:
 	draw_string(f, Vector2(x, h * 0.5 + 6), tr("Seals"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD)
 	x += f.get_string_size(tr("Seals"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14
 	_seals(Vector2(x, h * 0.5), 6.5, 17)
+
+
+## Angolo destro (in basso il tuo, in alto quello della CPU): «ENERGIA 3», numero grande e gemme.
+func _draw_energy(pulse: float) -> void:
+	var f := UIKit.font("text")
+	var b := UIKit.font("bold")
+	var e := player.energy()
+	draw_string(b, Vector2(12, 24), tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GEM_ON)
+	var cost_s := ""
+	if preview_cost > 0:
+		cost_s = "  -%d" % preview_cost
+	draw_string(b, Vector2(12 + b.get_string_size(tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 8, 24), cost_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD if preview_cost <= e else UIKit.DANGER)
+	_big_number(Vector2(40, size.y * 0.5 + 12), 28, e)
+	_gem_row(Vector2(88, size.y * 0.5 - 2), 9.5, 19.0, 5, pulse)
+	if player.bonus_energy > 0:
+		draw_string(f, Vector2(80, size.y - 8), tr("+%d temporary") % player.bonus_energy, HORIZONTAL_ALIGNMENT_LEFT, size.x - 84, 13, GEM_BONUS)
+
+
+## Contatori accanto al Leader: mano, mazzo, scarti, con una piccola carta disegnata.
+func _draw_counters() -> void:
+	var f := UIKit.font("text")
+	var b := UIKit.font("bold")
+	var items := [[tr("Hand"), player.hand.size()], [tr("Deck"), player.deck.size()], [tr("Discard"), player.discard.size()]]
+	var cw := size.x / 3.0
+	for i in 3:
+		var x := i * cw + 8
+		var cr := Rect2(Vector2(x, size.y * 0.5 - 15), Vector2(21, 30))
+		draw_style_box(UIKit.box(Color(0.12, 0.1, 0.25), Color(arch, 0.9), 4, 2), cr)
+		draw_string(b, Vector2(x + 28, size.y * 0.5 - 2), str(items[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
+		draw_string(f, Vector2(x + 28, size.y * 0.5 + 16), items[i][0], HORIZONTAL_ALIGNMENT_LEFT, cw - 34, 13, UIKit.MUTED)

@@ -152,11 +152,11 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(6, 6) * k, Vector2(188, 30) * k), ac.darkened(0.5))
 	draw_rect(Rect2(Vector2(6, 6) * k, Vector2(188, 13) * k), Color(ac.lightened(0.2), 0.22))
 	draw_line(Vector2(6, 36) * k, Vector2(194, 36) * k, Color(ac.lightened(0.4), 0.8), maxf(1.0, 1.5 * k))
-	var nm := String(card.get("name", "?"))
+	var nm := MVCards.name(card)
 	var nfs := _fs(15, k, 11)
-	while nfs > 9 and bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 148 * k:
+	while nfs > 8 and bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 154 * k:
 		nfs -= 1
-	draw_string(bold, Vector2(40, 27) * k, nm, HORIZONTAL_ALIGNMENT_LEFT, 150 * k, nfs, Color.WHITE)
+	draw_string(bold, Vector2(38, 27) * k, nm, HORIZONTAL_ALIGNMENT_LEFT, 156 * k, nfs, Color.WHITE)
 	# cost gem
 	var gc := Vector2(20, 20) * k
 	var cost_txt := str(int(card.get("cost", 0)))
@@ -172,22 +172,22 @@ func _draw() -> void:
 	var ty := 146.0
 	var tline := tr(String(MVCards.TYPE_NAME.get(String(card.get("type", "")), "")))
 	if card.get("type") == "TC":
-		tline += " · " + String(card.get("timing", "MAIN"))
-	tline += " · " + String(MVCards.ARCH_NAME.get(String(card.get("arch", "")), ""))
+		tline += " · " + MVCards.term(String(card.get("timing", "MAIN")))
+	tline += " · " + MVCards.term(String(MVCards.ARCH_NAME.get(String(card.get("arch", "")), "")))
 	draw_string(f, Vector2(10, ty) * k, tline, HORIZONTAL_ALIGNMENT_LEFT, 150 * k, _fs(11, k, 8), ac.lightened(0.45))
 	draw_string(bold, Vector2(150, ty) * k, String(card.get("rarity", "")), HORIZONTAL_ALIGNMENT_RIGHT, 42 * k, _fs(11, k, 8), rc)
 	# keywords + text
 	var kws: Array = card.get("keywords", [])
 	var txt := MVCards.text(card)
 	if not kws.is_empty():
-		txt = " ".join(kws) + ("\n" + txt if txt != "" else "")
+		txt = " ".join(kws.map(func(x): return MVCards.term(String(x)))) + ("\n" + txt if txt != "" else "")
 	var fs := _fs(12.5 if txt.length() < 110 else 11.0, k, 9)
 	var room := (240.0 - ty - 6.0) * k
 	draw_rect(Rect2(Vector2(6, ty + 5) * k, Vector2(188 * k, room)), Color(0, 0, 0, 0.3))
 	if size.x >= 120:
 		draw_multiline_string(f, Vector2(10 * k, (ty + 8) * k + fs), txt, HORIZONTAL_ALIGNMENT_LEFT, 180 * k, fs, maxi(1, int(room / (fs * 1.15))), Color(0.96, 0.97, 1.0))
 	elif not kws.is_empty():
-		draw_string(bold, Vector2(8, ty + 24) * k, " ".join(kws), HORIZONTAL_ALIGNMENT_LEFT, 184 * k, _fs(14, k, 9), Color(1, 0.9, 0.6))
+		draw_string(bold, Vector2(8, ty + 24) * k, " ".join(kws.map(func(x): return MVCards.term(String(x)))), HORIZONTAL_ALIGNMENT_LEFT, 184 * k, _fs(14, k, 9), Color(1, 0.9, 0.6))
 	_draw_stats(k)
 	_overlays(k)
 
@@ -263,7 +263,8 @@ func _draw_compact_body(k: float, ac: Color) -> void:
 	var y := 172.0 * k
 	var x := 8.0 * k
 	var fs := _fs(14, k, 11)
-	for kw in kws:
+	for kw0 in kws:
+		var kw := MVCards.term(String(kw0))
 		var tw := bold.get_string_size(String(kw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10
 		if x + tw > size.x - 6 * k:
 			x = 8.0 * k
@@ -298,11 +299,11 @@ func _draw_stats(k: float) -> void:
 		_badge(Vector2(26, 256) * k, 18 * k * big, str(a), Color(0.85, 0.22, 0.2), ac2)
 		_badge(Vector2(174, 256) * k, 18 * k * big, str(d), Color(0.2, 0.45, 0.9), dc2)
 	if int(card.get("block", -1)) > 0:
-		_shield(Vector2(100, 260) * k, 16 * k, "BLOCK " + str(int(card["block"])), k)
+		_shield(Vector2(100, 260) * k, 16 * k, MVCards.term("BLOCK") + " " + str(int(card["block"])), k)
 	if unit != null and not unit.is_leader and unit.equip != null:
 		var er := Rect2(Vector2(46, 244) * k, Vector2(108, 26) * k)
 		draw_style_box(UIKit.box(Color(0.12, 0.1, 0.05, 0.95), UIKit.GOLD, int(6 * k), 2), er)
-		draw_string(bold, er.position + Vector2(0, 18 * k), String(unit.equip.card["name"]), HORIZONTAL_ALIGNMENT_CENTER, er.size.x, _fs(10, k, 9), UIKit.GOLD)
+		draw_string(bold, er.position + Vector2(0, 18 * k), MVCards.name(unit.equip.card), HORIZONTAL_ALIGNMENT_CENTER, er.size.x, _fs(10, k, 9), UIKit.GOLD)
 
 
 func _draw_leader(k: float) -> void:
@@ -312,12 +313,12 @@ func _draw_leader(k: float) -> void:
 	_draw_emblem(Rect2(Vector2(4, 30) * k, Vector2(192, 156) * k), true)
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), UIKit.GOLD, int(14 * k), maxi(3, int(5 * k))), Rect2(Vector2.ZERO, size))
 	draw_rect(Rect2(Vector2(6, 186) * k, Vector2(188, 88) * k), Color(0, 0, 0, 0.62))
-	var nm := String(l["name"])
+	var nm := MVCards.name(l)
 	var nfs := _fs(18, k, 10)
 	while nfs > 8 and bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 184 * k:
 		nfs -= 1
 	draw_string(UIKit.font("display"), Vector2(0, 210) * k, nm, HORIZONTAL_ALIGNMENT_CENTER, size.x, nfs, Color.WHITE)
-	draw_string(UIKit.font("text"), Vector2(0, 228) * k, tr("LEADER · ") + String(MVCards.ARCH_NAME.get(String(l["arch"]), "")), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(11, k, 8), ac.lightened(0.4))
+	draw_string(UIKit.font("text"), Vector2(0, 228) * k, tr("LEADER · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(l["arch"]), ""))), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(11, k, 8), ac.lightened(0.4))
 	_badge(Vector2(32, 254) * k, 18 * k, str(int(l["atk"])), Color(0.85, 0.22, 0.2), Color.WHITE)
 	# seals
 	var n := int(unit.seals)

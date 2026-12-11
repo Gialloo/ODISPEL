@@ -31,6 +31,13 @@ var zoom: Control
 var table: TableView
 var hud_me: MVHud
 var hud_op: MVHud
+var cnt_me: MVHud
+var cnt_op: MVHud
+var name_me: Label
+var name_op: Label
+var detail: Control             # colonna sinistra: carta in grande
+var _detail_unit = null
+var _detail_card = null
 var turn_lbl: Label
 var fx: Control                 # effetti sopra il tavolo (scintille, carte che si spezzano): sopravvivono al refresh
 var preview: Control            # carta ingrandita al passaggio del mouse
@@ -85,20 +92,37 @@ func _build_ui() -> void:
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(board)
 	table = TableView.new()
+	table.side_names = false
 	board.add_child(table)
 	hand_box = Control.new()
 	hand_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hand_box)
 	hud_op = MVHud.new()
-	hud_op.compact = true
+	hud_op.mode = "energy"
 	add_child(hud_op)
 	hud_me = MVHud.new()
+	hud_me.mode = "energy"
 	add_child(hud_me)
+	cnt_op = MVHud.new()
+	cnt_op.mode = "counters"
+	add_child(cnt_op)
+	cnt_me = MVHud.new()
+	cnt_me.mode = "counters"
+	add_child(cnt_me)
+	name_op = UIKit.label("", 15, UIKit.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	name_op.add_theme_font_override("font", UIKit.font("bold"))
+	add_child(name_op)
+	name_me = UIKit.label("", 15, UIKit.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	name_me.add_theme_font_override("font", UIKit.font("bold"))
+	add_child(name_me)
+	detail = Control.new()
+	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(detail)
 	turn_lbl = UIKit.label("", 20, UIKit.GOLD)
 	turn_lbl.add_theme_font_override("font", UIKit.font("display"))
 	add_child(turn_lbl)
-	banner = UIKit.label("", 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	banner = UIKit.label("", 19, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	banner.add_theme_font_override("font", UIKit.font("bold"))
 	add_child(banner)
 	info = UIKit.label("", 17, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
@@ -147,57 +171,78 @@ func refresh() -> void:
 			ch.queue_free()
 	for ch in hand_box.get_children():
 		ch.queue_free()
+	# Disposizione alla Shadowverse (richiesta dell'autore, 11/12/2026): Leader al centro, in alto la CPU e in basso tu;
+	# a sinistra il dettaglio della carta e il registro; a destra turno, istruzioni, pulsanti (Fine turno a metà lato)
+	# e l'Energia negli angoli; la tua mano in basso a destra del Leader, quella della CPU (dorsi) in alto.
 	var w := W()
 	var h := H()
-	var side_w := 250.0
-	var play_w := w - side_w - 24
-	var cw := clampf(play_w / 5.8, 90, 128)
-	var ch_ := cw * 1.4
-	var y_op := 56.0
-	var band := 84.0
+	var left_w := 214.0
+	var right_w := 206.0
+	var fx0 := left_w + 8
+	var fx1 := w - right_w - 8
+	var fw := fx1 - fx0
+	var lw := 92.0
+	var lh := lw * 1.4
+	var y_op_l := 4.0
+	var top := y_op_l + lh + 6
+	var bottom := h - lh - 10
+	var band := 34.0
+	var ch_ := clampf((bottom - top - band - 8) / 2.0, 120, 186)
+	var cw := minf(ch_ / 1.4, (fw - 6 * 10) / 5.0)
+	ch_ = cw * 1.4
+	var y_op := top
 	var y_me := y_op + ch_ + band
 	_band_y = y_op + ch_
+	var y_me_l := y_me + ch_ + 8
+	var cx := fx0 + fw * 0.5
 	var me: MVGame.Player = g.players[HUMAN]
 	var op: MVGame.Player = g.players[CPU]
 	var my_col: Color = MVCardView.ARCH_COLORS.get(String(me.leader.card()["arch"]), UIKit.ACCENT)
 	var op_col: Color = MVCardView.ARCH_COLORS.get(String(op.leader.card()["arch"]), UIKit.ACCENT)
-	# HUD: CPU in alto (in riga), tu in basso a sinistra (colonna con le gemme di Energia)
-	hud_op.position = Vector2(96, 6)
-	hud_op.size = Vector2(play_w - 90, 42)
-	hud_op.set_state(op, "CPU · " + String(cpu_deck["name"]), op_col, g.active == CPU and g.result.is_empty(), -1)
-	var lw := cw
-	var hud_y := y_me + ch_ + 10
-	hud_me.position = Vector2(8, hud_y)
-	hud_me.size = Vector2(lw + 32, h - hud_y - 8)
+	# Energia negli angoli destri
 	var cost := -1
 	if sel_card != null:
 		cost = int(sel_card.card["cost"])
 	elif _hover_inst != null and req.get("kind") == "main":
 		cost = int(_hover_inst.card["cost"])
-	hud_me.set_state(me, tr("You") + " · " + String(my_deck["name"]), my_col, g.active == HUMAN and g.result.is_empty(), cost)
+	hud_op.position = Vector2(w - right_w, 6)
+	hud_op.size = Vector2(right_w - 8, 92)
+	hud_op.set_state(op, "CPU", op_col, g.active == CPU and g.result.is_empty(), -1)
+	hud_me.position = Vector2(w - right_w, h - 108)
+	hud_me.size = Vector2(right_w - 8, 100)
+	hud_me.set_state(me, tr("You"), my_col, g.active == HUMAN and g.result.is_empty(), cost)
+	# contatori accanto ai Leader (a sinistra del ritratto)
+	cnt_op.position = Vector2(cx - lw * 0.5 - 276, y_op_l + lh * 0.5 - 26)
+	cnt_op.size = Vector2(262, 52)
+	cnt_op.set_state(op, "", op_col, false, -1)
+	cnt_me.position = Vector2(cx - lw * 0.5 - 276, y_me_l + lh * 0.5 - 26)
+	cnt_me.size = Vector2(262, 52)
+	cnt_me.set_state(me, "", my_col, false, -1)
+	name_op.text = "CPU · " + MVCards.localize(String(cpu_deck["name"]))
+	name_op.position = Vector2(cx - lw * 0.5 - 330, y_op_l + 4)
+	name_op.size = Vector2(316, 22)
+	name_me.text = tr("You") + " · " + MVCards.localize(String(my_deck["name"]))
+	name_me.position = Vector2(cx - lw * 0.5 - 330, y_me_l + lh - 26)
+	name_me.size = Vector2(316, 22)
 	turn_lbl.text = tr("TURN %d") % g.turn if g.turn > 0 else ""
-	turn_lbl.position = Vector2(w - side_w - 8, 12)
-	turn_lbl.size = Vector2(side_w, 30)
-	# tavolo: tappeto con i colori dei due Leader, slot incisi, piedistalli
-	var trect := Rect2(6, y_op - 8, play_w + 2, y_me + ch_ + 8 - (y_op - 8))
+	turn_lbl.position = Vector2(w - right_w, 104)
+	turn_lbl.size = Vector2(right_w - 8, 28)
+	# tavolo
+	var trect := Rect2(fx0 - 6, y_op - 8, fw + 12, y_me + ch_ + 8 - (y_op - 8))
 	table.configure(trect, _band_y + band * 0.5, op_col, my_col)
 	table.slots_top = []
 	table.slots_bottom = []
 	table.used_top = op.field.size()
 	table.used_bottom = me.field.size()
 	table.glow_bottom = sel_card != null and String(sel_card.card["type"]) == "CH" and me.field.size() < MVGame.FIELD_SLOTS
-	# leaders
-	var lead_op := _unit_view(op.leader, Vector2(lw, lw * 1.4))
-	_place(lead_op, op.leader, Vector2(14, y_op), old_pos, -1)
-	var lead_me := _unit_view(me.leader, Vector2(lw, lw * 1.4))
-	_place(lead_me, me.leader, Vector2(14, y_me), old_pos, 1)
-	table.leaders = [[Rect2(Vector2(14, y_op) - trect.position, Vector2(lw, lw * 1.4)), op_col], [Rect2(Vector2(14, y_me) - trect.position, Vector2(lw, lw * 1.4)), my_col]]
-	# fields
-	var fx := 24 + lw + 14
-	var fw := play_w - fx
+	table.leaders = []
+	# Leader al centro, fuori dal tappeto (sopra e sotto)
+	_place(_unit_view(op.leader, Vector2(lw, lh)), op.leader, Vector2(cx - lw * 0.5, y_op_l), old_pos, -1)
+	_place(_unit_view(me.leader, Vector2(lw, lh)), me.leader, Vector2(cx - lw * 0.5, y_me_l), old_pos, 1)
+	# campi: 5 slot per lato
 	var gap := (fw - 5 * cw) / 6.0
 	for i in MVGame.FIELD_SLOTS:
-		var x := fx + gap + i * (cw + gap)
+		var x := fx0 + gap + i * (cw + gap)
 		table.slots_top.append(Rect2(Vector2(x, y_op) - trect.position, Vector2(cw, ch_)))
 		table.slots_bottom.append(Rect2(Vector2(x, y_me) - trect.position, Vector2(cw, ch_)))
 		if i < op.field.size():
@@ -205,32 +250,44 @@ func refresh() -> void:
 		if i < me.field.size():
 			_place(_unit_view(me.field[i], Vector2(cw, ch_)), me.field[i], Vector2(x, y_me), old_pos, 1)
 	table.queue_redraw()
-	# hand: a ventaglio in basso; la carta scelta sale e si ingrandisce, così il testo si legge
-	var hand_top := y_me + ch_ + 12
-	var hh := clampf((h - 24 - hand_top) / 0.8, 120, 200)
+	# mano della CPU: dorsi a ventaglio in alto a destra del suo Leader
+	var bw := 46.0
+	var nb := op.hand.size()
+	for i in nb:
+		var back := MVCardView.new().setup_card({"id": "back", "arch": op.leader.card()["arch"]}, Vector2(bw, bw * 1.4))
+		back.face_up = false
+		back.interactive = false
+		back.position = Vector2(cx + lw * 0.5 + 20 + i * 24, y_op_l + 18 + absf(i - (nb - 1) * 0.5) * 2)
+		back.pivot_offset = back.size * 0.5
+		back.rotation = deg_to_rad((i - (nb - 1) * 0.5) * 5.0)
+		board.add_child(back)
+	# la tua mano: in basso a destra del Leader, a ventaglio; la carta scelta sale e si ingrandisce
+	var hand_top := y_me_l + 4
+	var hh := clampf((h - hand_top) / 0.82, 120, 190)
 	var hw := hh / 1.4
 	var n := me.hand.size()
-	var hx0 := hud_me.position.x + hud_me.size.x + 10
-	var hspan := play_w - hx0
-	var step := minf(hw + 8, (hspan - hw) / maxf(1, n - 1)) if n > 1 else 0.0
-	var hx := hx0 + (hspan - (step * (n - 1) + hw)) * 0.5
+	var hx0 := cx + lw * 0.5 + 14
+	var hspan := (w - right_w - 4) - hx0
+	var step := minf(hw + 6, (hspan - hw) / maxf(1, n - 1)) if n > 1 else 0.0
+	var hx := hx0 + maxf(0.0, (hspan - (step * (n - 1) + hw)) * 0.5)
 	var sel_view: MVCardView = null
 	for i in n:
 		var inst = me.hand[i]
 		var is_sel: bool = inst == sel_card
-		var sz := Vector2(hw, hh) * (1.45 if is_sel else 1.0)
+		var sz := Vector2(hw, hh) * (1.5 if is_sel else 1.0)
 		var cv := MVCardView.new().setup_card(inst.card, sz)
 		cv.inst = inst
 		var target := Vector2(hx + i * step, hand_top)
-		if is_sel:
-			target = Vector2(clampf(target.x - (sz.x - hw) * 0.5, hx0, w - side_w - 16 - sz.x), h - sz.y - 6)
-			sel_view = cv
-		cv.selected = is_sel
 		var mid := (n - 1) * 0.5
+		if is_sel:
+			target = Vector2(clampf(target.x - (sz.x - hw) * 0.5, fx0, w - right_w - 8 - sz.x), h - sz.y - 6)
+			sel_view = cv
+		else:
+			target.y += absf(i - mid) * absf(i - mid) * 2.0
+		cv.selected = is_sel
 		cv.pivot_offset = sz * 0.5
 		if not is_sel:
-			cv.rotation = deg_to_rad((i - mid) * 2.2)
-			target.y += absf(i - mid) * absf(i - mid) * 2.0
+			cv.rotation = deg_to_rad((i - mid) * 2.5)
 		if req.get("kind") == "main" and g.can_play(HUMAN, inst):
 			cv.highlight = Color(0.4, 1.0, 0.6, 0.9)
 		elif req.get("kind") == "main":
@@ -246,8 +303,7 @@ func refresh() -> void:
 			cv.position = old_pos[key]
 			cv.create_tween().tween_property(cv, "position", target, _t(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		elif not old_pos.has(key) and _seen_events > 0:
-			# carta appena pescata: arriva da destra (dal mazzo)
-			cv.position = Vector2(w - side_w, target.y)
+			cv.position = Vector2(w - right_w, h)   # carta pescata: sale dall'angolo del mazzo
 			cv.modulate.a = 0.0
 			var tw := cv.create_tween()
 			tw.tween_property(cv, "position", target, _t(0.3)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -256,22 +312,60 @@ func refresh() -> void:
 			cv.position = target
 	if sel_view != null:
 		hand_box.move_child(sel_view, -1)
-	# testi della colonna destra
-	banner.position = Vector2(w - side_w - 8, h * 0.5 - 120)
-	banner.size = Vector2(side_w, 30)
-	info.position = Vector2(w - side_w - 8, h * 0.5 - 88)
-	info.size = Vector2(side_w, 114)
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	log_box.position = Vector2(w - side_w - 8, 46)
-	log_box.size = Vector2(side_w, h * 0.5 - 172)
+	# colonna sinistra: dettaglio della carta (scelta, sotto il mouse o toccata) e registro
+	_layout_detail(left_w, h)
+	log_box.position = Vector2(8, h * 0.56)
+	log_box.size = Vector2(left_w - 12, h * 0.44 - 8)
 	log_box.clip_text = true
-	var lines: Array = g.log_lines.slice(maxi(0, g.log_lines.size() - 6))
-	log_box.text = "\n".join(lines).replace("P0 ", tr("You: ")).replace("P1 ", tr("CPU: ")).replace("P0:", tr("You:")).replace("P1:", tr("CPU:")).replace("P0", tr("You")).replace("P1", "CPU")
-	side.position = Vector2(w - side_w - 8, h * 0.5 + 34)  # spazio per 4 righe di istruzioni (in italiano sono più lunghe)
-	side.size = Vector2(side_w, h * 0.5 - 46)
+	var lines: Array = g.log_lines.slice(maxi(0, g.log_lines.size() - 7))
+	log_box.text = MVCards.localize("\n".join(lines)).replace("P0 ", tr("You: ")).replace("P1 ", tr("CPU: ")).replace("P0:", tr("You:")).replace("P1:", tr("CPU:")).replace("P0", tr("You")).replace("P1", "CPU")
+	# colonna destra: istruzioni e pulsanti, con Fine turno a metà del lato
+	banner.position = Vector2(w - right_w, 136)
+	banner.size = Vector2(right_w - 8, 28)
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	info.position = Vector2(w - right_w, 166)
+	info.size = Vector2(right_w - 8, 150)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	side.position = Vector2(w - right_w, maxf(320.0, h * 0.5 - 30))
+	side.size = Vector2(right_w - 8, h - 120 - maxf(320.0, h * 0.5 - 30))
 	_build_side()
+	banner.text = MVCards.localize(banner.text)
+	info.text = MVCards.localize(info.text)
 	_show_events()
+
+
+## Dettaglio a sinistra: la carta scelta in mano, altrimenti quella sotto il mouse, altrimenti l'ultima toccata.
+func _layout_detail(left_w: float, h: float) -> void:
+	for ch in detail.get_children():
+		ch.queue_free()
+	var c = null
+	var u = null
+	if sel_card != null:
+		c = sel_card.card
+	elif _detail_unit != null and (_views.has(_detail_unit)):
+		u = _detail_unit
+	elif _detail_card != null:
+		c = _detail_card
+	var dw := left_w - 16
+	var dh := minf(dw * 1.4, h * 0.56 - 60)
+	dw = dh / 1.4
+	detail.position = Vector2(8 + (left_w - 16 - dw) * 0.5, 54)
+	if c == null and u == null:
+		var hint := UIKit.label(tr("Tap or point at a card to read it here."), 15, UIKit.MUTED)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.size = Vector2(left_w - 16, 80)
+		hint.position = Vector2(-(left_w - 16 - dw) * 0.5, 20)
+		detail.add_child(hint)
+		return
+	var big: MVCardView = MVCardView.new().setup_unit(g, u, Vector2(dw, dh)) if u != null else MVCardView.new().setup_card(c, Vector2(dw, dh))
+	big.interactive = false
+	detail.add_child(big)
+	if u != null and u.is_leader:
+		var t := UIKit.label(MVCards.text(u.card()), 14, UIKit.TEXT)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.position = Vector2(-(left_w - 16 - dw) * 0.5, dh + 4)
+		t.size = Vector2(left_w - 16, 90)
+		detail.add_child(t)
 
 
 ## Durata di un'animazione secondo la velocità scelta nelle Impostazioni.
@@ -337,9 +431,10 @@ func _card_targets(inst) -> Array:
 # ------------------------------------------------------------------ side panel (buttons for the current decision)
 
 func _btn(text: String, cb: Callable, gold := false) -> Button:
-	var b := UIKit.button(text, cb, Vector2(240, 50), 15 if text.length() > 22 else 18)
+	text = MVCards.localize(text)
+	var b := UIKit.button(text, cb, Vector2(196, 50), 14 if text.length() > 20 else 17)
 	b.clip_text = true
-	b.custom_minimum_size = Vector2(240, 50)
+	b.custom_minimum_size = Vector2(196, 58 if gold else 48)
 	if gold:
 		b.add_theme_stylebox_override("normal", UIKit.box(Color(0.35, 0.22, 0.05), UIKit.GOLD, 12, 3))
 	side.add_child(b)
@@ -397,7 +492,7 @@ func _build_side() -> void:
 			_btn(tr("Confirm (%d)") % picked.size(), func(): _answer(picked.duplicate()), true)
 			_btn(tr("Skip"), func(): _answer([]))
 		"redirect":
-			banner.text = String(req.get("source", "REDIRECT"))
+			banner.text = MVCards.term(String(req.get("source", "REDIRECT")))
 			info.text = tr("Redirect the attack on %s? Tap a new target.") % req["target"].name() if g.combat != null else tr("Change the target from %s? Tap a new target.") % req["target"].name()
 			if not req.get("forced", false):
 				_btn(tr("Don't change"), func(): _answer(null))
@@ -479,11 +574,11 @@ func _clear_sel() -> void:
 
 func _on_hand_click(v: MVCardView) -> void:
 	if req.get("kind") != "main":
-		_show_zoom(v)
+		_set_detail(null, v.card)
 		return
 	var inst = v.inst
 	if not g.can_play(HUMAN, inst):
-		_show_zoom(v)
+		_set_detail(null, v.card)
 		return
 	# primo tocco: la carta sale e si ingrandisce (testo leggibile, costo acceso sulle gemme);
 	# secondo tocco o «Gioca»: la carta si gioca. Equipaggiamenti e Tecniche con bersagli: si sceglie il bersaglio.
@@ -529,7 +624,7 @@ func _on_unit_click(v: MVCardView) -> void:
 		_answer(u)
 		return
 	if k != "main":
-		_show_zoom(v)
+		_set_detail(v.unit, null)
 		return
 	if sel_card != null:
 		if sel_card.card["type"] == "EQ" and u in g.players[HUMAN].field:
@@ -555,7 +650,7 @@ func _on_unit_click(v: MVCardView) -> void:
 		sel_attacker = u
 		_dirty = true
 		return
-	_show_zoom(v)
+	_set_detail(v.unit, null)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -634,10 +729,12 @@ func _show_events() -> void:
 
 
 var _toast_y := 0.0
+var _toasts: Array = []
 var _band_y := 260.0
 
 
 func _toast(text: String, col: Color) -> void:
+	text = MVCards.localize(text)
 	# messaggio su una pastiglia scura al centro della fascia tra i due campi: si legge anche sopra le carte
 	var l := UIKit.label(text, 21, col, HORIZONTAL_ALIGNMENT_CENTER)
 	l.add_theme_font_override("font", UIKit.font("bold"))
@@ -647,18 +744,20 @@ func _toast(text: String, col: Color) -> void:
 	pill.add_theme_stylebox_override("panel", UIKit.box(Color(0.02, 0.02, 0.06, 0.88), Color(col, 0.8), 16, 2))
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(l)
+	# i messaggi ancora visibili salgono di una riga: non si sovrappongono mai
+	_toasts = _toasts.filter(func(t): return is_instance_valid(t))
+	for old in _toasts:
+		old.create_tween().tween_property(old, "position:y", old.position.y - 38, _t(0.15))
 	fx.add_child(pill)
+	_toasts.append(pill)
 	var tw_ := l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 36
 	pill.size = Vector2(tw_, 34)
-	pill.position = Vector2((W() - 274) * 0.5 - tw_ * 0.5 + 10, _band_y + 6 + _toast_y)
-	_toast_y = fmod(_toast_y + 36, 72)
+	pill.position = Vector2(214 + (W() - 214 - 206) * 0.5 - tw_ * 0.5, _band_y)
 	pill.modulate.a = 0.0
 	var tw := pill.create_tween()
-	tw.tween_interval(_anim_delay)
 	tw.tween_property(pill, "modulate:a", 1.0, _t(0.12))
-	tw.tween_interval(_t(1.3))
-	tw.tween_property(pill, "position:y", pill.position.y - 16, _t(0.35))
-	tw.parallel().tween_property(pill, "modulate:a", 0.0, _t(0.35))
+	tw.tween_interval(_t(1.6))
+	tw.tween_property(pill, "modulate:a", 0.0, _t(0.35))
 	tw.tween_callback(pill.queue_free)
 
 
@@ -811,6 +910,12 @@ func _show_played(c: Dictionary) -> void:
 
 # ------------------------------------------------------------------ anteprima al passaggio del mouse
 
+func _set_detail(u, c) -> void:
+	_detail_unit = u
+	_detail_card = c
+	_layout_detail(214.0, H())
+
+
 func _on_hover(v: MVCardView, entered: bool) -> void:
 	if entered:
 		_hover_view = v
@@ -820,7 +925,7 @@ func _on_hover(v: MVCardView, entered: bool) -> void:
 			hud_me.queue_redraw()
 		if DisplayServer.is_touchscreen_available():
 			return   # sul telefono c'è la pressione lunga
-		get_tree().create_timer(0.3).timeout.connect(func(): if _hover_view == v and is_instance_valid(v): _show_preview(v))
+		_set_detail(v.unit, v.card if v.unit == null else null)   # col mouse: dettaglio a sinistra, come in Shadowverse
 	elif _hover_view == v:
 		_hover_view = null
 		if _hover_inst == v.inst:

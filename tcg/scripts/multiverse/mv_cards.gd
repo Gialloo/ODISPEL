@@ -19,6 +19,42 @@ static func text(c: Dictionary) -> String:
 	return String(c.get("text", ""))
 
 
+static var _it_names := {}
+static var _name_keys: Array = []
+
+
+static func italian() -> bool:
+	return TranslationServer.get_locale().begins_with("it")
+
+
+## Nome della carta nella lingua scelta.
+static func name(c: Dictionary) -> String:
+	if italian() and String(c.get("name_it", "")) != "":
+		return String(c["name_it"])
+	return String(c.get("name", ""))
+
+
+## Archetipo, tipo, tempo e parole chiave nella lingua scelta (data/lang/it.json).
+static func term(t: String) -> String:
+	return TranslationServer.translate(t)
+
+
+## Traduce un testo già composto (registro, istruzioni, messaggi): nomi delle carte e dei mazzi.
+## In inglese non cambia nulla. Il motore resta in inglese: si traduce solo quello che si vede.
+static func localize(s: String) -> String:
+	if not italian() or s == "":
+		return s
+	load_all()
+	for k in _name_keys:
+		if s.contains(k):
+			s = s.replace(k, _it_names[k])
+	for d in decks:
+		var dn := String(d["name"])
+		if s.contains(dn):
+			s = s.replace(dn, TranslationServer.translate(dn))
+	return s
+
+
 static func load_all() -> void:
 	if _loaded:
 		return
@@ -33,6 +69,12 @@ static func load_all() -> void:
 		l["seals"] = int(l["seals"])
 		leaders[l["id"]] = l
 	decks = _read("res://data/multiverse/e0_decks.json").get("decks", [])
+	# nomi inglesi -> italiani (carte, Leader), dal più lungo: «REDLINE COMMAND» non deve rovinare «REDLINE COMMANDER»
+	for x in cards.values() + leaders.values():
+		if String(x.get("name_it", "")) != "":
+			_it_names[String(x["name"])] = String(x["name_it"])
+	_name_keys = _it_names.keys()
+	_name_keys.sort_custom(func(a, b): return String(a).length() > String(b).length())
 	_loaded = true
 
 

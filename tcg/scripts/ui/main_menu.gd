@@ -115,7 +115,7 @@ func _build_play() -> void:
 	for d in MVCards.decks:
 		var did: String = d["id"]
 		var ld := MVCards.leader(d["leader"])
-		var b := UIKit.button("%s · %s\n%s" % [did, d["name"], ld["name"]], func():
+		var b := UIKit.button("%s · %s\n%s" % [did, MVCards.localize(String(d["name"])), MVCards.name(ld)], func():
 			sel_mv_deck = did
 			UIKit.sfx("click")
 			_build_play(), Vector2(260, 70), 16)
@@ -124,7 +124,7 @@ func _build_play() -> void:
 		grid.add_child(b)
 	play_panel.add_child(grid)
 	var ld2 := MVCards.leader(MVCards.deck(sel_mv_deck)["leader"])
-	var desc := UIKit.label(tr("Leader %s · ATK %d · %d Seals\n%s") % [ld2["name"], int(ld2["atk"]), int(ld2["seals"]), MVCards.text(ld2)], 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var desc := UIKit.label(tr("Leader %s · ATK %d · %d Seals\n%s") % [MVCards.name(ld2), int(ld2["atk"]), int(ld2["seals"]), MVCards.text(ld2)], 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.size = Vector2(minf(w - 40, 900), 70)
 	desc.position = Vector2(w * 0.5 - desc.size.x * 0.5, 340)

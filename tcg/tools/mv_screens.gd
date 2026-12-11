@@ -55,6 +55,17 @@ func _run(a: Array) -> void:
 							await _shot("%02d_attack_select_t%d" % [shots.size(), g.turn])
 							b._clear_sel()
 							break
+				if b.g.turn >= 3 and not shots.has("card_select"):
+					# una carta scelta in mano: ingrandita, costo sulle gemme, dettaglio a sinistra
+					for inst in g.players[0].hand:
+						if g.can_play(0, inst):
+							b.sel_card = inst
+							b._dirty = true
+							await create_timer(0.3).timeout
+							shots["card_select"] = true
+							await _shot("%02d_card_select_t%d" % [shots.size(), g.turn])
+							b._clear_sel()
+							break
 				b.req = {}
 				var did: bool = await driver._one_action(g, 0)
 				if b.req.is_empty():
