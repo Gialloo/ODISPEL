@@ -335,5 +335,8 @@
  "Same Wi-Fi, no internet needed. Games nearby appear below; or type the host's IP above.": "Stessa rete Wi-Fi, senza internet. Le partite vicine compaiono qui sotto; oppure scrivi sopra l'IP di chi ospita.",
  "Could not open the LAN port %d (already in use?).": "Non riesco ad aprire la porta LAN %d (è già in uso?).",
  "LAN game: others on the same Wi-Fi can join. Your IP: %s": "Partita LAN: chi è sulla stessa Wi-Fi può entrare. Il tuo IP: %s",
- "Connecting to the LAN game at %s ...": "Mi collego alla partita LAN su %s ..."
+ "Connecting to the LAN game at %s ...": "Mi collego alla partita LAN su %s ...",
+ "Preparing the match on the server...": "Preparo la partita sul server...",
+ "Rules checked by the server.": "Regole controllate dal server.",
+ "Move refused by the server: %s": "Mossa rifiutata dal server: %s"
 }

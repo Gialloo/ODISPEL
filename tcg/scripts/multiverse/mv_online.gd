@@ -22,6 +22,9 @@ var host_info: Dictionary = {}   # visto dal client: {name, leader}
 var finder: MVLanFinder
 var lan_games: Array = []
 var online_rooms: Array = []
+var auth := false                # stanza con arbitro sul server (server autoritativo)
+var auth_creator := false        # in una stanza con arbitro: chi l'ha creata avvia la partita
+var _want_public := false
 var _lan_pending := ""           # "host" oppure il codice/LAN da usare appena connessi al server LAN
 
 
@@ -47,6 +50,7 @@ func _ready() -> void:
 	net.chat.connect(_on_chat)
 	net.relay.connect(_on_relay)
 	net.error.connect(_on_error)
+	net.match_created.connect(_on_match_created)
 	_build()
 	finder = MVLanFinder.new()
 	finder.found.connect(func(gs): lan_games = gs; _show_rooms())
@@ -67,7 +71,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	for c in [[net.connected, _on_connected], [net.disconnected, _on_disconnected], [net.joined, _on_joined], [net.peer_joined, _on_peer_joined],
 			[net.peer_left, _on_peer_left], [net.room_closed, _on_room_closed], [net.rooms, _on_rooms], [net.chat, _on_chat],
-			[net.relay, _on_relay], [net.error, _on_error]]:
+			[net.relay, _on_relay], [net.error, _on_error], [net.match_created, _on_match_created]]:
 		if (c[0] as Signal).is_connected(c[1]):
 			(c[0] as Signal).disconnect(c[1])
 
@@ -160,7 +164,7 @@ func _room_view() -> void:
 	opp_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	room_panel.add_child(opp_label)
 	_show_opp()
-	if net.role == "host":
+	if net.role == "host" or (auth and auth_creator):
 		start_btn = UIKit.button(tr("START MATCH"), _start, Vector2(300, 60), 24)
 		start_btn.disabled = opp.is_empty()
 		room_panel.add_child(start_btn)
@@ -216,7 +220,22 @@ func _on_name(t: String) -> void:
 func _host(public: bool) -> void:
 	if not net.is_open() or net.role != "":
 		return
-	net.host_room(public, "%s · %s" % [net.display_name, MVCards.name(MVCards.leader(_deck()["leader"]))])
+	_want_public = public
+	if net.url.contains(":%d" % MVLanServer.PORT):
+		net.host_room(public, _room_title())     # in LAN niente arbitro: stanza diretta
+		return
+	# online: prima si chiede una partita con arbitro sul server; se il server non lo ha, stanza diretta
+	net.create_match(public, _room_title())
+	_set_status(tr("Preparing the match on the server..."))
+
+
+func _room_title() -> String:
+	return "%s · %s" % [net.display_name, MVCards.name(MVCards.leader(_deck()["leader"]))]
+
+
+func _on_match_created(c: String) -> void:
+	auth_creator = true
+	net.join_room(c)
 
 
 func _join_code() -> void:
@@ -286,7 +305,9 @@ func _send_chat() -> void:
 func _show_opp() -> void:
 	if opp_label == null:
 		return
-	if net.role == "host":
+	if auth:
+		opp_label.text = (tr("Waiting for an opponent...") if opp.is_empty() else tr("Opponent: %s · Leader %s") % [opp["name"], MVCards.name(MVCards.leader(opp["deck"]["leader"]))]) + "\n" + tr("Rules checked by the server.") + ("" if auth_creator else "\n" + tr("Waiting for the host to start."))
+	elif net.role == "host":
 		opp_label.text = tr("Waiting for an opponent...") if opp.is_empty() else tr("Opponent: %s · Leader %s") % [opp["name"], MVCards.name(MVCards.leader(opp["deck"]["leader"]))]
 	else:
 		opp_label.text = tr("Host: %s · Leader %s\nWaiting for the host to start.") % [host_info.get("name", "?"), MVCards.name(MVCards.leader(host_info.get("leader", "")))] if not host_info.is_empty() else tr("Joined. Waiting for the host...")
@@ -327,6 +348,9 @@ func _on_disconnected(reason: String) -> void:
 
 
 func _on_joined(code: String, role: String, info: Dictionary) -> void:
+	auth = bool(info.get("auth", false))
+	if not auth:
+		auth_creator = false
 	_set_status(tr("In room %s as %s") % [code, tr("host") if role == "host" else tr("guest")])
 	_room_view()
 	if role == "client":
@@ -381,6 +405,9 @@ func _on_chat(from_name: String, text: String, mine: bool) -> void:
 
 
 func _on_error(code: String) -> void:
+	if code in ["no_referee", "referee_busy", "referee_timeout", "referee_failed"] and net.role == "":
+		net.host_room(_want_public, _room_title())   # ripiego: stanza diretta tra i due giocatori
+		return
 	var msg: String = {"no_host": tr("No room with this code."), "room_full": tr("The room is full."), "room_taken": tr("Code already in use."),
 		"wrong_game": tr("That room is for another game."), "chat_rate_limited": tr("Slow down with the chat."),
 		"protocol_mismatch": tr("The other device has a different version of the game.")}.get(code, code)
@@ -391,6 +418,15 @@ func _on_error(code: String) -> void:
 ## all'avvio l'host sceglie il seme e manda a entrambi la stessa configurazione.
 func _on_relay(m: Dictionary) -> void:
 	match String(m.get("t", "")):
+		"lobby":
+			var o: Dictionary = m.get("opp", {})
+			opp = {} if o.is_empty() else {"name": String(o.get("name", "?")), "deck": {"leader": String(o.get("leader", ""))}}
+			auth_creator = bool(m.get("creator", false))
+			_room_view()
+		"auth_start":
+			_go({"auth": true, "seat": int(m["seat"]), "names": m.get("names", ["?", "?"]), "leaders": m.get("leaders", []), "deck": m.get("deck", {})})
+		"snap", "req", "forfeit", "bad":
+			net.backlog.append(m)      # arriva mentre si apre la battaglia: la battaglia lo legge appena pronta
 		"deck":
 			if net.role != "host":
 				return
@@ -424,6 +460,10 @@ func _on_relay(m: Dictionary) -> void:
 
 
 func _start() -> void:
+	if auth:
+		if auth_creator and not opp.is_empty():
+			net.game({"t": "start_req"})
+		return
 	if net.role != "host" or opp.is_empty():
 		return
 	var seed := 0

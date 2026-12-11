@@ -20,6 +20,7 @@ signal peer_away(peer_id: String, grace_ms: int)
 signal peer_back(peer_id: String)
 signal resumed
 signal reconnecting(seconds_left: int)
+signal match_created(code: String)
 
 const GAME := "mvtcg"
 const PROTOCOL := "mvtcg-1"            # protocollo dei messaggi di gioco (relay)
@@ -112,6 +113,17 @@ func host_room(public: bool, room_name: String) -> void:
 	send({"type": "join", "role": "host", "game": GAME, "public": public, "name": room_name, "max_players": 2, "display_name": display_name})
 
 
+## Partita con arbitro sul server (server autoritativo): il server avvia l'arbitro e risponde match_created.
+func create_match(public: bool, room_name: String) -> void:
+	send({"type": "create_match", "public": public, "name": room_name, "display_name": display_name})
+
+
+## L'arbitro entra nella stanza preparata dal server con la chiave segreta (solo lato server).
+func host_referee(room_id: String, public: bool, room_name: String, key: String) -> void:
+	send({"type": "join", "role": "host", "room_id": room_id, "game": GAME, "public": public, "name": room_name,
+		"max_players": 3, "display_name": "Arbitro", "referee_key": key})
+
+
 func join_room(room_code: String) -> void:
 	send({"type": "join", "role": "client", "room_id": room_code.strip_edges(), "game": GAME, "display_name": display_name})
 
@@ -197,6 +209,8 @@ func _handle(m: Dictionary) -> void:
 			chat.emit(String(m.get("from_name", "")), String(m.get("text", "")), String(m.get("from_peer_id", "")) == peer_id)
 		"relay":
 			var p = m.get("payload", null)
+			if p is Dictionary:
+				p["_from"] = String(m.get("from_peer_id", ""))   # chi l'ha mandato (serve all'arbitro)
 			if p is Dictionary and String(p.get("proto", "")) == PROTOCOL:
 				if relay.get_connections().is_empty():
 					backlog.append(p)
@@ -204,6 +218,8 @@ func _handle(m: Dictionary) -> void:
 					relay.emit(p)
 			elif p is Dictionary:
 				error.emit("protocol_mismatch")
+		"match_created":
+			match_created.emit(String(m.get("room_id", "")))
 		"resumed":
 			_resuming = false
 			role = String(m.get("role", role))

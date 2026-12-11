@@ -17,7 +17,10 @@ var _rq: Array = []             # risposte dell'avversario arrivate e non ancora
 var _my_seq := 0
 var _r_seq := 0
 var _sent_log: Array = []      # le mie risposte già inviate: si rimandano se l'avversario rientra
-var _net_banner: Label = null   # avviso fisso durante una caduta di rete
+var _net_banner: Label = null
+var auth := false               # partita con arbitro sul server: il motore gira là, qui c'è la copia locale
+var mirror: MVStateCodec.Mirror = null
+var _auth_rid := 0   # avviso fisso durante una caduta di rete
 var _net_dead := false
 
 var g: MVGame
@@ -101,8 +104,14 @@ func _ready() -> void:
 		online = cfg["mv_online"]
 		HUMAN = int(online["seat"])
 		CPU = 1 - HUMAN
-		my_deck = online["decks"][HUMAN]
-		cpu_deck = online["decks"][CPU]
+		auth = bool(online.get("auth", false))
+		if auth:
+			# il mazzo avversario resta segreto: si conosce solo il suo Leader
+			my_deck = online["deck"]
+			cpu_deck = {"id": "opp", "name": "", "leader": String(online["leaders"][CPU]), "cards": []}
+		else:
+			my_deck = online["decks"][HUMAN]
+			cpu_deck = online["decks"][CPU]
 	human = MVHuman.new()
 	ai = MVAI.new({"easy": "BALANCED", "normal": "ADAPTIVE", "hard": "ADAPTIVE"}.get(difficulty, "ADAPTIVE"))
 	ai.reserve_block = difficulty != "easy"
@@ -115,12 +124,16 @@ func _ready() -> void:
 	else:
 		agents = [human, null]
 	if not online.is_empty():
-		remote = MVHuman.new()
-		agents = [human, remote] if HUMAN == 0 else [remote, human]
-		var d0: Dictionary = online["decks"][0]
-		var d1: Dictionary = online["decks"][1]
-		g = MVGame.new([d0["cards"], d1["cards"]], [d0["leader"], d1["leader"]], agents, int(online["seed"]))
-		remote.request.connect(_on_remote_request)
+		if auth:
+			mirror = MVStateCodec.Mirror.new(online["leaders"])
+			g = mirror.g
+		else:
+			remote = MVHuman.new()
+			agents = [human, remote] if HUMAN == 0 else [remote, human]
+			var d0: Dictionary = online["decks"][0]
+			var d1: Dictionary = online["decks"][1]
+			g = MVGame.new([d0["cards"], d1["cards"]], [d0["leader"], d1["leader"]], agents, int(online["seed"]))
+			remote.request.connect(_on_remote_request)
 		var net := MVNet.get_session(get_tree())
 		net.relay.connect(_on_relay)
 		for m in net.backlog:
@@ -154,7 +167,8 @@ func _ready() -> void:
 	resized.connect(func(): _dirty = true)
 	UIKit.music("play", arena.bottom_faction if arena.bottom_faction != "" else "menu")   # tema della tua Fazione
 	_intro_lines()
-	g.play()
+	if not auth:
+		g.play()
 
 
 # ------------------------------------------------------------------ voci dei Leader (bozza demo, §7-§8)
@@ -1053,6 +1067,10 @@ func _answer(v) -> void:
 	sel_attacker = null
 	picked = []
 	_dirty = true
+	if auth:
+		# la risposta va all'arbitro, che la controlla e manda il nuovo stato
+		MVNet.get_session(get_tree()).game({"t": "ans", "rid": _auth_rid, "v": MVNetCodec.ref(g, v)})
+		return
 	if not online.is_empty():
 		# la mossa parte verso l'avversario prima di applicarla: le posizioni degli oggetti sono quelle di adesso
 		_my_seq += 1
@@ -2057,6 +2075,26 @@ func _on_relay(m: Dictionary) -> void:
 			call_deferred("_pump")
 		"resign":
 			_net_lost(tr("The opponent resigned."))
+		"snap":
+			if not auth:
+				return
+			mirror.apply(m["s"])
+			mirror.add_events(m.get("e", []))
+			_dirty = true
+			if not g.result.is_empty() and not results_shown:
+				call_deferred("_on_over", g.result)
+		"req":
+			if not auth:
+				return
+			_auth_rid = int(m["r"].get("rid", 0))
+			_on_request(mirror.decode_req(m["r"]), HUMAN)
+		"bad":
+			_toast(tr("Move refused by the server: %s") % String(m.get("why", "")), UIKit.DANGER)
+		"forfeit":
+			if int(m.get("winner", -1)) == HUMAN:
+				_net_lost(tr("The opponent did not come back in time: you win by forfeit.") if String(m.get("why", "")) == "left" else tr("The opponent resigned."), true)
+			else:
+				_net_lost(tr("You did not reconnect in time: the match is lost."))
 		"sync":
 			# l'avversario è rientrato: gli rimando le mie risposte che potrebbe non avere
 			var have := int(m.get("have", 0))

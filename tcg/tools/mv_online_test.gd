@@ -88,6 +88,9 @@ func _run(a: Array) -> void:
 	var me: int = b.HUMAN
 	var drop := a.size() > 4 and String(a[4]) == "drop"
 	var dropped := false
+	var cheat := a.size() > 4 and String(a[4]) == "cheat"
+	var cheated := false
+	var hidden_ok := true
 	var resumed := [false]
 	MVNet.session.resumed.connect(func(): resumed[0] = true)
 	while b.g.result.is_empty() and not b._net_dead and Time.get_ticks_msec() - t0 < 400000:
@@ -98,6 +101,23 @@ func _run(a: Array) -> void:
 			print("MVONLINE drop at turn ", b.g.turn)
 			MVNet.session.ws.close()
 		var r: Dictionary = b.req
+		if b.auth:
+			# server autoritativo: la mano e il mazzo avversari non arrivano mai sul dispositivo
+			var o: int = 1 - me
+			if b.g.players[o].hand_revealed_turn != b.g.turn:
+				for c in b.g.players[o].hand:
+					if String(c.card["id"]) != "HIDDEN":
+						hidden_ok = false
+			for c in b.g.players[o].deck:
+				if String(c.card["id"]) != "HIDDEN":
+					hidden_ok = false
+		if cheat and not cheated and b.auth and String(r.get("kind", "")) == "main" and not b.g.players[1 - me].hand.is_empty():
+			# client truccato: prova a giocare una carta dalla mano dell'avversario
+			cheated = true
+			print("MVONLINE cheat: sending an illegal move")
+			MVNet.session.game({"t": "ans", "rid": b._auth_rid, "v": {"type": "play", "card": {"C": "hand", "p": 1 - me, "k": 0}}})
+			await create_timer(1.0).timeout
+			continue
 		if r.is_empty():
 			continue
 		var g = b.g
@@ -118,6 +138,8 @@ func _run(a: Array) -> void:
 	print("MVONLINE ", role, " seat=", me, " dead=", b._net_dead, " ", fp)
 	if drop:
 		print("MVONLINE resumed=", resumed[0])
+	if b.auth:
+		print("MVONLINE auth hidden_ok=", hidden_ok)
 	quit(0 if not g2.result.is_empty() else 1)
 
 func _main_choice(driver, g, p: int) -> Dictionary:

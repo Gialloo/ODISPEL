@@ -106,6 +106,36 @@ static func _ev_value(g: MVGame, viewer: int, v):
 	return v
 
 
+## Richiesta di decisione per il giocatore p: oggetti per posizione (MVNetCodec) e, per le carte che
+## solo lui può vedere in una zona nascosta (es. le prime carte del suo mazzo), la loro identità.
+static func encode_req(g: MVGame, p: int, req: Dictionary) -> Dictionary:
+	var r := {}
+	var found: Array = []
+	for k in req:
+		if k == "combat":
+			continue           # la copia locale ha già il combattimento nello snapshot
+		_collect(req[k], found)
+		r[k] = MVNetCodec.ref(g, req[k])
+	var rv: Array = []
+	for c in found:
+		var at = MVNetCodec.ref(g, c)
+		if at is Dictionary and at.has("C") and not visible(g, p, String(at["C"]), int(at["p"])) and int(at["p"]) == p:
+			rv.append({"z": at["C"], "p": at["p"], "k": at["k"], "i": c.iid, "id": String(c.card["id"])})
+	r["rv"] = rv
+	return r
+
+
+static func _collect(v, out: Array) -> void:
+	if v is MVGame.CardInst:
+		out.append(v)
+	elif v is Array:
+		for x in v:
+			_collect(x, out)
+	elif v is Dictionary:
+		for k in v:
+			_collect(v[k], out)
+
+
 # ------------------------------------------------------------------ client: copia locale
 
 ## Copia locale: un MVGame senza partita in corso, riempito dagli snapshot del server.
@@ -201,6 +231,22 @@ class Mirror extends RefCounted:
 			c.redirected = bool(cb["rd"])
 			c.defender_used = String(cb["du"])
 			g.combat = c
+
+	## Richiesta del server -> richiesta sulla copia locale, come quella che MVHuman darebbe alla battaglia.
+	func decode_req(d: Dictionary) -> Dictionary:
+		for x in d.get("rv", []):
+			var arr: Array = g.players[int(x["p"])].get(String(x["z"]))
+			var k := int(x["k"])
+			if k >= 0 and k < arr.size():
+				arr[k] = _card({"i": int(x["i"]), "id": x["id"], "o": int(x["p"])})
+		var r := {}
+		for k in d:
+			if k == "rv" or k == "rid":
+				continue
+			r[k] = MVNetCodec.deref(g, d[k])
+		if String(r.get("kind", "")) == "defend":
+			r["combat"] = g.combat
+		return r
 
 	## Eventi del server -> eventi sulla copia locale (con gli oggetti locali), accodati a g.events.
 	func add_events(evs: Array) -> void:

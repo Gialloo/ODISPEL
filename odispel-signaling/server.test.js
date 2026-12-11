@@ -153,6 +153,7 @@ before(async () => {
         ODISPEL_SIGNALING_HOST: HOST,
         ODISPEL_SIGNALING_PORT: String(PORT),
         ODISPEL_RESUME_GRACE_MS: "1500",
+        MVTCG_REFEREE_CMD: "null",
       },
       stdio: ["ignore", "pipe", "pipe"],
     }
@@ -578,4 +579,10 @@ test("prima dell'inizio la caduta è un'uscita immediata; leave esce subito", as
   send(c2, { type: "leave" });
   await ok;
   await left2;
+});
+
+test("partita con arbitro: senza Godot sul server risponde no_referee (il gioco usa la stanza diretta)", async () => {
+  const c = await newClient();
+  const err = await expectError(c, () => send(c, { type: "create_match", public: false, name: "x" }));
+  assert.equal(err.code, "no_referee");
 });
