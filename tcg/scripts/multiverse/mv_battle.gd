@@ -62,11 +62,13 @@ var _view_pos := {}             # unità/Leader o "h<iid>" -> posizione dell'ult
 var _hover_inst = null          # carta in mano sotto il mouse: anteprima del costo sulle gemme
 var _hover_view: MVCardView = null
 var _anim_delay := 0.0
+var _leader_boost := {}         # controller -> alone forte del Leader dopo un'azione importante (si spegne da solo)
 var _prev_pos := {}             # posizioni del refresh precedente: servono per le carte appena distrutte
 
 
 func _ready() -> void:
 	theme = UIKit.theme()
+	_apply_palette()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	UIKit.background(self, Color(0.45, 0.35, 1.0), false)
 	MVCards.load_all()
@@ -85,6 +87,12 @@ func _ready() -> void:
 	ai.reserve_block = difficulty != "easy"
 	ai.think_delay = 0.9 / maxf(0.25, UIKit.profile().anim_speed())
 	g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, ai])
+	# arena ibrida (§3): Grand Arena + ambiente delle due Fazioni (in alto l'avversario, in basso tu)
+	var arena := MVArenaBG.new()
+	arena.top_faction = String(MVCards.leader(cpu_deck["leader"]).get("arch", ""))
+	arena.bottom_faction = String(MVCards.leader(my_deck["leader"]).get("arch", ""))
+	add_child(arena)
+	move_child(arena, 1)
 	human.request.connect(_on_request)
 	g.changed.connect(func(): _dirty = true)
 	g.game_over.connect(_on_over)
@@ -458,10 +466,20 @@ const SILVER := Color("AEB9C6")                  # bordi e testi secondari
 const GOLD_ACCENT := Color("C6A15B")             # solo accento: rarità, Leader, prestigio
 const NEUTRAL := SILVER                          # cornici e pannelli: neutri; i colori accesi solo per gli stati
 # Colori funzionali (mai usati da soli: sempre con icona o testo accanto)
-const PLAYABLE := Color(0.25, 0.88, 0.58, 0.9)   # Emerald: puoi giocarla / zona valida
-const READY := Color(0.25, 0.88, 0.58, 0.95)     # Emerald: può attaccare (stato Ready)
-const TARGET := Color(0.9, 0.2, 0.28, 1.0)       # Crimson: bersaglio valido / attacco che riesce
-const TARGET_WEAK := Color(1.0, 0.62, 0.25, 0.65) # arancio spento: bersaglio possibile ma troppo forte
+# Colori funzionali: Emerald / Crimson; con la modalità daltonici (Impostazioni) blu e arancio Okabe-Ito,
+# distinguibili con ogni tipo di daltonismo. I testi accanto (ESAUSTO, freccia, numeri) restano sempre.
+static var PLAYABLE := Color(0.25, 0.88, 0.58, 0.9)   # Emerald: puoi giocarla / zona valida
+static var READY := Color(0.25, 0.88, 0.58, 0.95)     # Emerald: può attaccare (stato Ready)
+static var TARGET := Color(0.9, 0.2, 0.28, 1.0)       # Crimson: bersaglio valido / attacco che riesce
+static var TARGET_WEAK := Color(1.0, 0.62, 0.25, 0.65) # arancio spento: bersaglio possibile ma troppo forte
+
+
+static func _apply_palette() -> void:
+	var cb := bool(UIKit.profile().pd.data["settings"].get("colorblind", false))
+	PLAYABLE = Color("0072B2", 0.95) if cb else Color(0.25, 0.88, 0.58, 0.9)
+	READY = Color("56B4E9", 0.95) if cb else Color(0.25, 0.88, 0.58, 0.95)
+	TARGET = Color("E69F00", 1.0) if cb else Color(0.9, 0.2, 0.28, 1.0)
+	TARGET_WEAK = Color("F0E442", 0.6) if cb else Color(1.0, 0.62, 0.25, 0.65)
 var _hand_top := 560.0
 var _board_rect := Rect2()
 var _toast_top := 200.0
@@ -668,14 +686,12 @@ func _place(v: MVCardView, u, pos: Vector2, old_pos: Dictionary, side_dir: int) 
 	else:
 		v.position = pos
 		if _seen_events > 0 and not u.is_leader:
-			v.scale = Vector2(1.35, 1.35)
-			v.modulate.a = 0.0
-			v.position = pos + Vector2(0, 40 * side_dir)
-			var tw := v.create_tween()
-			tw.tween_property(v, "position", pos, _t(0.28)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.parallel().tween_property(v, "scale", Vector2.ONE, _t(0.28)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.parallel().tween_property(v, "modulate:a", 1.0, _t(0.15))
-			_burst(pos + v.size * 0.5, MVCardView.ARCH_COLORS.get(String(u.card()["arch"]), UIKit.ACCENT), 18, 0.12)
+			# evocazione in 6 fasi (Art Bible §6): portale, materializzazione, ingresso, posa, integrazione
+			MVFx.summon(fx, v, pos, MVCardView.ARCH_COLORS.get(String(u.card()["arch"]), UIKit.ACCENT), side_dir, 0.0)
+	if u.is_leader:
+		# presenza dinamica e firma visiva del Leader (§7)
+		var au := MVFx.attach_aura(v, String(u.card()["id"]))
+		au.boost = float(_leader_boost.get(u.controller, 0.0))
 
 
 func _unit_view(u, sz: Vector2) -> MVCardView:
@@ -1164,10 +1180,13 @@ func _anim_attack(a, t) -> void:
 		tw.tween_property(va, "position", pa, _t(0.22)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_callback(func(): if is_instance_valid(va): va.z_index = 0)
 	var impact: Vector2 = (pt as Vector2) + tsz * 0.5
+	if a.is_leader:
+		_boost_leader(a.controller)
 	var vt_ref: WeakRef = weakref(vt) if vt != null else null   # la vista può sparire prima dell'impatto
 	get_tree().create_timer(d + _t(0.2)).timeout.connect(func():
 		_flash(Rect2(pt, tsz), Color(1, 1, 1, 0.75))
-		_burst(impact, Color(1.0, 0.75, 0.4), 22, 0.0)
+		# impatto diverso per tipo di attaccante (§6): sempre chiaro chi colpisce e chi è colpito
+		MVFx.impact(fx, impact, MVFx.impact_kind(a.card(), a.is_leader), MVCardView.ARCH_COLORS.get(String(a.card().get("arch", "")), UIKit.GOLD), 0.0)
 		var tv2: MVCardView = vt_ref.get_ref() if vt_ref != null else null
 		if tv2 != null and is_instance_valid(tv2):
 			var sh := tv2.create_tween()
@@ -1176,29 +1195,16 @@ func _anim_attack(a, t) -> void:
 			sh.tween_property(tv2, "position", pt, 0.03))
 
 
-## La carta distrutta si spezza: un fantasma nella vecchia posizione diventa rosso, si gira e svanisce.
+## Distruzione ibrida (§6): ogni personaggio ha il suo modo di uscire di scena (dissolvenza, frantumazione,
+## implosione, caduta, scomparsa dimensionale), sempre lo stesso per la stessa carta.
 func _anim_destroy(u) -> void:
 	var p = _pos_of(u)
 	if p == null:
 		return
 	var sz := Vector2(clampf((W() - 274) / 5.8, 90, 128), 0)
 	sz.y = sz.x * 1.4
-	var ghost := MVCardView.new().setup_card(u.card(), sz)
-	ghost.interactive = false
-	ghost.position = p
-	ghost.pivot_offset = sz * 0.5
-	fx.add_child(ghost)
-	var d := _anim_delay + _t(0.18)
 	var col: Color = MVCardView.ARCH_COLORS.get(String(u.card()["arch"]), UIKit.DANGER)
-	var tw := ghost.create_tween()
-	tw.tween_interval(d)
-	tw.tween_property(ghost, "modulate", Color(1.0, 0.35, 0.3, 1.0), _t(0.1))
-	tw.tween_callback(func(): _burst((p as Vector2) + sz * 0.5, col, 40, 0.0))
-	tw.tween_property(ghost, "scale", Vector2(1.12, 1.12), _t(0.08))
-	tw.tween_property(ghost, "scale", Vector2(0.2, 0.2), _t(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(ghost, "rotation", deg_to_rad(randf_range(-40, 40)), _t(0.3))
-	tw.parallel().tween_property(ghost, "modulate:a", 0.0, _t(0.3))
-	tw.tween_callback(ghost.queue_free)
+	MVFx.destroy(fx, u.card(), p, sz, col, _anim_delay + _t(0.18))
 
 
 ## Scritta grande al centro (inizio del tuo turno), come in Hearthstone e Shadowverse.
@@ -1248,8 +1254,21 @@ func _anim_seal(p: int) -> void:
 	var d := _anim_delay + _t(0.2)
 	var sz := v.size   # la vista può sparire al prossimo refresh: si tiene solo la misura
 	get_tree().create_timer(d).timeout.connect(func():
-		_flash(Rect2(pos, sz), Color(1.0, 0.85, 0.3, 0.8))
-		_burst((pos as Vector2) + sz * 0.5, UIKit.GOLD, 46, 0.0))
+		_flash(Rect2(pos, sz), Color(1.0, 0.85, 0.3, 0.8)))
+	# impatto → crepe → frantumazione → esplosione → collasso dimensionale (§6); la conferma resta nell'HUD
+	MVFx.seal_break(fx, (pos as Vector2) + sz * 0.5, sz.x * 0.32, d)
+	_boost_leader(p)
+
+
+func _boost_leader(p: int) -> void:
+	_leader_boost[p] = 1.0
+	var l = g.players[p].leader
+	var v: MVCardView = _views.get(l)
+	if v != null:
+		for ch in v.get_children():
+			if ch is MVFx.LeaderAura:
+				ch.boost = 1.0
+	get_tree().create_timer(1.0).timeout.connect(func(): _leader_boost[p] = 0.0)
 
 
 ## Breve alone su una carta (effetto applicato, Esausto, rimbalzo).
@@ -1513,6 +1532,7 @@ func _on_over(result: Dictionary) -> void:
 		res = "win" if int(result["win"]) == HUMAN else "loss"
 	var rew = UIKit.profile().pd.finish_match(res, difficulty, String(my_deck["leader"]))
 	var mv_rew := MVEconomy.reward(res)
+	mv_rew["xp"] = MVSeasonData.on_match(res, {"seals": g.stats["seals_broken"], "destroyed": g.stats["destroyed"]})
 	UIKit.sfx("win" if res == "win" else "lose")
 	var ov := ColorRect.new()
 	ov.color = Color(0.01, 0.01, 0.05, 0.0)
@@ -1526,7 +1546,7 @@ func _on_over(result: Dictionary) -> void:
 	var tl := UIKit.title({"win": tr("VICTORY"), "loss": tr("DEFEAT"), "draw": tr("DRAW")}[res], 72)
 	tl.add_theme_color_override("font_color", UIKit.GOLD if res == "win" else (Color(1, 0.45, 0.4) if res == "loss" else UIKit.ACCENT))
 	vb.add_child(tl)
-	vb.add_child(UIKit.label("GOLD +%d%s" % [mv_rew["gold"], ("    GEMS +%d" % mv_rew["gems"]) if mv_rew["gems"] > 0 else ""], 26, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(UIKit.label("GOLD +%d%s    XP +%d" % [mv_rew["gold"], ("    GEMS +%d" % mv_rew["gems"]) if mv_rew["gems"] > 0 else "", mv_rew["xp"]], 26, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER))
 	var secs := (Time.get_ticks_msec() - start_msec) / 1000
 	var st := tr("Time %d:%02d · Turns %d\nSeals broken %d · Characters destroyed %d · Blocks %d · Redirects %d") % [secs / 60, secs % 60, g.turn,
 		g.stats["seals_broken"], g.stats["destroyed"], g.stats["blocks"], g.stats["redirects"]]

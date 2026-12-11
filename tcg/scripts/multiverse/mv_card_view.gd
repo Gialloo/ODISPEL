@@ -27,6 +27,16 @@ var _hover := false
 var _press_ms := 0
 var cancel_click := false       # messo dalla battaglia quando il tocco è diventato un trascinamento
 var cost_blocked := false       # costo più alto dell'Energia: il rombo del costo si spegne
+var variant := false            # variante premium (Full Art + foil): stesse regole, solo collezione (Art Bible §5)
+var _foil: ColorRect
+
+
+## Rarità come prestigio, non potenza (Art Bible §5): 0 C/UC pulita · 1 R metallo e foil leggero ·
+## 2 SR luce e profondità · 3 SSR/UR foil avanzato e cornice animata · 4 MR showcase esclusivo.
+func tier() -> int:
+	if is_leader():
+		return 0
+	return {"C": 0, "UC": 0, "R": 1, "SR": 2, "SSR": 3, "UR": 3, "MR": 4}.get(String(card.get("rarity", "C")), 0)
 
 
 func setup_card(c: Dictionary, size_px: Vector2 = BASE) -> MVCardView:
@@ -101,6 +111,19 @@ func _build() -> void:
 	m.set_shader_parameter("silhouette", 0.0)
 	_art.material = m
 	add_child(_art)
+	var fs: float = [0.0, 0.1, 0.16, 0.28, 0.36][tier()]
+	if variant:
+		fs = maxf(fs, 0.34)
+	if fs > 0.0:
+		_foil = ColorRect.new()
+		_foil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_foil.show_behind_parent = true
+		var fm := ShaderMaterial.new()
+		fm.shader = UIKit.shader("foil")
+		fm.set_shader_parameter("strength", fs * MVFx.level() if unit != null else fs)
+		fm.set_shader_parameter("speed", 0.25 + 0.05 * tier())
+		_foil.material = fm
+		add_child(_foil)
 	_layout()
 
 
@@ -126,6 +149,15 @@ func _layout() -> void:
 	else:
 		_art.position = Vector2(8, 38) * k
 		_art.size = Vector2(184, 92) * k
+	if variant and not is_leader():
+		# Full Art: l'illustrazione occupa tutta la carta, le informazioni restano negli stessi posti
+		_art.position = Vector2(4, 4) * k
+		_art.size = size - Vector2(8, 8) * k
+	if _foil != null:
+		_foil.visible = face_up
+		var full := tier() >= 3 or variant
+		_foil.position = Vector2(4, 4) * k if full else _art.position
+		_foil.size = size - Vector2(8, 8) * k if full else _art.size
 	queue_redraw()
 
 
@@ -135,7 +167,7 @@ func _compact() -> bool:
 
 
 func _fs(base: float, k: float, minimum: int = 10) -> int:
-	return maxi(minimum, int(round(base * k)))
+	return maxi(minimum, int(round(base * k * (1.0 + (UIKit.text_scale() - 1.0) * 0.5))))
 
 
 func _draw() -> void:
@@ -152,7 +184,7 @@ func _draw() -> void:
 	var rc: Color = RARITY_COLORS.get(String(card.get("rarity", "C")), Color.GRAY)
 	var bold := UIKit.font("bold")
 	var f := UIKit.font("text")
-	draw_style_box(UIKit.box(Color(0, 0, 0, 0), rc, int(12 * k), maxi(2, int(4 * k))), r)
+	_draw_frame(r, rc, k)
 	if face_up and _art != null:
 		_draw_emblem(Rect2(_art.position, _art.size))
 	# testata a due toni con filo luminoso
@@ -405,6 +437,46 @@ func _overlays(k: float) -> void:
 		draw_style_box(UIKit.box(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.35), int(12 * k), 2), r)
 
 
+## Cornice Fantasy-Tech secondo la rarità: più alta la rarità, più metallo, luce e movimento.
+func _draw_frame(r: Rect2, rc: Color, k: float) -> void:
+	var tr_ := tier()
+	var bw := maxi(2, int(4 * k))
+	if variant:
+		rc = Color("C6A15B")
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), rc, int(12 * k), bw), r)
+	if tr_ >= 1 or variant:   # metallo: filo argento interno
+		draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color("AEB9C6", 0.55), int(9 * k), maxi(1, int(1.5 * k))), r.grow(-bw - 1.5 * k))
+	if tr_ >= 2:              # luce e profondità: alone interno del colore della rarità
+		draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(rc, 0.25), int(10 * k), maxi(2, int(6 * k))), r.grow(-2 * k))
+	if tr_ >= 3 or variant:   # cornice animata: una luce corre lungo il bordo
+		var per := 2.0 * (r.size.x + r.size.y)
+		var pos := fmod(Time.get_ticks_msec() / 1000.0 * (220.0 * k), per)
+		for i in 6:
+			var p := _border_point(r.grow(-1), fmod(pos - i * 6.0 * k, per))
+			draw_circle(p, (3.0 - i * 0.4) * k, Color(1, 1, 1, 0.9 - i * 0.14))
+	if tr_ >= 4:              # MR: angoli oro e scintille
+		var gold := Color("C6A15B")
+		for c in [r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]:
+			draw_circle(c + (r.get_center() - c).normalized() * 9 * k, 4.0 * k, gold)
+		var tt := Time.get_ticks_msec() / 1000.0
+		for i in 3:
+			var sp := Vector2(fmod(37.0 * i + tt * 23.0, r.size.x), fmod(61.0 * i + tt * 17.0, r.size.y * 0.55))
+			draw_circle(r.position + sp, (1.5 + sin(tt * 4.0 + i)) * k, Color(1, 0.95, 0.7, 0.7))
+
+
+func _border_point(r: Rect2, d: float) -> Vector2:
+	if d < r.size.x:
+		return r.position + Vector2(d, 0)
+	d -= r.size.x
+	if d < r.size.y:
+		return r.position + Vector2(r.size.x, d)
+	d -= r.size.y
+	if d < r.size.x:
+		return r.end - Vector2(d, 0)
+	d -= r.size.x
+	return r.position + Vector2(0, r.size.y - d)
+
+
 ## Alone a strati sottili fuori dal bordo (4 cornici sempre più larghe e trasparenti): costa poco anche sul telefono.
 func _halo(r: Rect2, col: Color, a: float, k: float) -> void:
 	for i in 4:
@@ -413,5 +485,5 @@ func _halo(r: Rect2, col: Color, a: float, k: float) -> void:
 
 
 func _process(_d: float) -> void:
-	if highlight.a > 0 or selected:
+	if highlight.a > 0 or selected or (face_up and (tier() >= 3 or variant)):
 		queue_redraw()

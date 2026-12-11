@@ -61,10 +61,24 @@ func _run() -> void:
 	await _shot("05_deck_builder")
 	change_scene_to_file(UIKit.SCENES["menu"])
 	await _wait(4)
+	await create_timer(0.5).timeout
+	await _shot("06a_logo_reveal")
+	await create_timer(3.5).timeout
 	await _shot("06_menu")
 	current_scene._open_play()
 	current_scene._pick_custom(0)
 	await _shot("07_play")
+	MVSeasonData.on_match("win", {"seals": 5, "destroyed": 6})
+	MVSeasonData.on_match("win", {"seals": 5, "destroyed": 6})
+	change_scene_to_file(UIKit.SCENES["mv_season"])
+	await _wait(4)
+	await _shot("08_season")
+	change_scene_to_file(UIKit.SCENES["mv_leaders"])
+	await _wait(4)
+	await _shot("09_leaders")
+	change_scene_to_file(UIKit.SCENES["settings"])
+	await _wait(4)
+	await _shot("10_settings")
 	if backup == null:
 		pd.data.erase("mv")
 	else:

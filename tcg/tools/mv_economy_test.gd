@@ -69,6 +69,19 @@ func _run() -> void:
 	var g0 := MVEconomy.gold()
 	MVEconomy.reward("win")
 	ok(MVEconomy.gold() == g0 + MVEconomy.REWARD_GOLD["win"], "reward")
+	# Stagione: XP, livelli, missioni, Pass Premium
+	var z := MVSeasonData.state()
+	ok(int(z["number"]) >= 1 and MVSeasonData.days_left() == MVSeasonData.DAYS, "season start")
+	MVSeasonData.on_match("win", {"seals": 5, "destroyed": 6})
+	MVSeasonData.on_match("loss", {"seals": 1, "destroyed": 0})
+	ok(int(z["xp"]) == MVSeasonData.XP["win"] + MVSeasonData.XP["loss"], "season xp")
+	ok(MVSeasonData.claim_mission("d_win1") and not MVSeasonData.claim_mission("d_win1"), "mission claim once")
+	ok(MVSeasonData.tier() >= 1, "tier")
+	var g1 := MVEconomy.gold()
+	ok(MVSeasonData.claim(1, false, rng).is_empty() and MVEconomy.gold() == g1 + 50, "claim tier 1 free")
+	ok(MVSeasonData.claim(1, true, rng).is_empty() and not z["prem"].has(1), "premium locked")
+	s["gems"] = 1000
+	ok(MVSeasonData.buy_premium() and MVEconomy.gems() == 1000 - MVSeasonData.PREMIUM_GEMS, "buy premium")
 	print("MVECO top-slot ", top, " variants ", var_n)
 	if backup == null:
 		pd.data.erase("mv")

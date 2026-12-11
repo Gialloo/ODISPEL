@@ -151,6 +151,7 @@ func _open(kind: String) -> void:
 		back.interactive = false
 		back.setup_card(MVCards.card(it["id"]), cs)
 		back.face_up = false
+		back.variant = bool(it["variant"])
 		slot.add_child(back)
 		var btn := Button.new()
 		btn.flat = true

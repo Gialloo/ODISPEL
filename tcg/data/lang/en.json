@@ -98,5 +98,14 @@
  "RULES_SHORT": "RULES IN SHORT\n\n• You win by breaking all the opposing Leader's Seals, or if your opponent can't draw.\n• Each turn: 2 Development Points to turn into Energy or draws. Unused Energy carries over.\n• Play Characters (up to 5), Equipment and Techniques by paying their cost.\n• Attack with ready Characters or your Leader: against a Character, ATK equal or higher than its DEF wins; against the Leader, ATK must reach the Leader's ATK, and it breaks a Seal.\n• Attackers become exhausted. No attacks in the first two turns.\n• BLOCK and REACTION are used on your opponent's turn, when you are attacked.\n\nDrag a card onto the field to play it, drag one of your Characters onto a target to attack. Tap a card to read it on the left.\n\nTap here to close.",
  "in mano": "in hand",
  "I tuoi Scarti": "Your discard",
- "Scarti della CPU": "CPU discard"
+ "Scarti della CPU": "CPU discard",
+ "Effetti di battaglia": "Battle effects",
+ "Completa": "Full",
+ "Bilanciata": "Balanced",
+ "Competitiva": "Competitive",
+ "Dimensione del testo": "Text size",
+ "Grande": "Large",
+ "Molto grande": "Very large",
+ "Modalità daltonici": "Colorblind mode",
+ "Gli effetti non cambiano mai regole, tempi o risultati.": "Effects never change rules, timing or results."
 }

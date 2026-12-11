@@ -74,6 +74,7 @@ func _ready() -> void:
 	fo.item_selected.connect(func(i): P.set_setting("fps", choices[i]))
 	fh.add_child(fo)
 	vb.add_child(fh)
+	_mv_column(P, s)
 	var dh := HBoxContainer.new()
 	dh.add_child(_lab("Difficoltà predefinita"))
 	var dopt := OptionButton.new()
@@ -110,3 +111,41 @@ func _slider(t: String, v: float, lo: float, hi: float, cb: Callable) -> HBoxCon
 	h.add_child(s)
 	h.add_child(val)
 	return h
+
+
+## Multiverse (Art Bible §4 e §6): livello degli effetti, testo più grande, modalità daltonici.
+func _mv_column(P, s: Dictionary) -> void:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	col.position = Vector2(get_viewport_rect().size.x - 290, 100)
+	add_child(col)
+	col.add_child(_lab("Effetti di battaglia"))
+	var ao := OptionButton.new()
+	var akeys := ["full", "balanced", "competitive"]
+	for n in ["Completa", "Bilanciata", "Competitiva"]:
+		ao.add_item(n)
+	ao.select(maxi(0, akeys.find(String(s.get("mv_anim", "full")))))
+	ao.custom_minimum_size = Vector2(260, 46)
+	ao.item_selected.connect(func(i): P.set_setting("mv_anim", akeys[i]))
+	col.add_child(ao)
+	col.add_child(_lab("Dimensione del testo"))
+	var to := OptionButton.new()
+	var tvals := [1.0, 1.15, 1.3]
+	for n in ["Normale", "Grande", "Molto grande"]:
+		to.add_item(n)
+	to.select(maxi(0, tvals.find(float(s.get("text_scale", 1.0)))))
+	to.custom_minimum_size = Vector2(260, 46)
+	to.item_selected.connect(func(i):
+		P.set_setting("text_scale", tvals[i])
+		get_tree().reload_current_scene())
+	col.add_child(to)
+	var cbb := CheckButton.new()
+	cbb.text = "Modalità daltonici"
+	cbb.button_pressed = s.get("colorblind", false)
+	cbb.add_theme_font_size_override("font_size", 20)
+	cbb.toggled.connect(func(v): P.set_setting("colorblind", v))
+	col.add_child(cbb)
+	var note := UIKit.label("Gli effetti non cambiano mai regole, tempi o risultati.", 14, UIKit.MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(260, 0)
+	col.add_child(note)

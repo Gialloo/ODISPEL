@@ -25,6 +25,8 @@ const SCENES := {
 	"mv_shop": "res://scenes/mv_shop/mv_shop.tscn",
 	"mv_collection": "res://scenes/mv_collection/mv_collection.tscn",
 	"mv_deck_builder": "res://scenes/mv_deck_builder/mv_deck_builder.tscn",
+	"mv_season": "res://scenes/mv_season/mv_season.tscn",
+	"mv_leaders": "res://scenes/mv_leaders/mv_leaders.tscn",
 }
 
 static var _theme: Theme
@@ -168,11 +170,17 @@ static func button(text: String, cb: Callable, min_size: Vector2 = Vector2(220, 
 	return b
 
 
+## Testo regolabile (Impostazioni, accessibilità §4): 1.0 normale, 1.15 grande, 1.3 molto grande.
+static func text_scale() -> float:
+	var p = profile()
+	return float(p.pd.data["settings"].get("text_scale", 1.0)) if p != null else 1.0
+
+
 static func label(text: String, size: int = 20, color: Color = TEXT, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.text = text
 	# corpo minimo 15 e un po' più grande ovunque: richiesta dell'autore (9/12/2026) di testi più leggibili
-	l.add_theme_font_size_override("font_size", maxi(15, int(round(size * 1.08))))
+	l.add_theme_font_size_override("font_size", maxi(15, int(round(size * 1.08 * text_scale()))))
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = align
 	return l
