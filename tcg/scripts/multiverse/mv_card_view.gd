@@ -59,12 +59,18 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
 	mouse_entered.connect(func(): _hover = true; queue_redraw())
 	mouse_exited.connect(func(): _hover = false; queue_redraw())
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 	resized.connect(_layout)
 	_build()
 
 
 func _gui_input(e: InputEvent) -> void:
 	if not interactive:
+		return
+	if e.is_action_pressed("ui_accept"):     # tastiera e controller: come un tocco
+		clicked.emit(self)
+		accept_event()
 		return
 	if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch:
 		if e.pressed:
@@ -173,6 +179,8 @@ func _fs(base: float, k: float, minimum: int = 10) -> int:
 func _draw() -> void:
 	var k := size.x / BASE.x
 	var r := Rect2(Vector2.ZERO, size)
+	if has_focus():                            # cursore di tastiera e controller
+		draw_rect(r.grow(5), Color("C6A15B"), false, 4.0)
 	if not face_up:
 		_draw_back(k)
 		return

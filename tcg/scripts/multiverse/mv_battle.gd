@@ -317,10 +317,56 @@ func _build_ui() -> void:
 	_dirty = true
 
 
+var _pad_key = null  # ultima carta col cursore di tastiera/controller
+
+
 func _process(_d: float) -> void:
+	# ricorda l'ultima carta col cursore: le viste possono sparire prima del refresh
+	var fo := get_viewport().gui_get_focus_owner()
+	if fo is MVCardView:
+		var cv := fo as MVCardView
+		_pad_key = cv.inst if cv.inst != null else cv.unit
 	if _dirty:
 		_dirty = false
 		refresh()
+		if _pad_active():
+			call_deferred("_refocus", _pad_key)
+	elif fo == null and _pad_active():
+		# il cursore è sparso (vista ricostruita fuori dal refresh): lo rimetto sulla carta
+		_refocus(_pad_key)
+
+
+func _pad_active() -> bool:
+	var pn := get_node_or_null("/root/PadNav")
+	return pn != null and bool(pn.get("active"))
+
+
+func _refocus(key) -> void:
+	var cur := get_viewport().gui_get_focus_owner()
+	if cur != null and cur.is_visible_in_tree() and not (cur is MVCardView):
+		return  # il cursore è già su un pulsante (es. Gioca): lo lascio lì
+	var first: MVCardView = null
+	for v in _all_views(self):
+		if not (v.interactive and v.is_visible_in_tree()):
+			continue
+		if first == null:
+			first = v
+		if key != null and (is_same(v.inst, key) or is_same(v.unit, key)):
+			v.focus_mode = Control.FOCUS_ALL
+			v.grab_focus()
+			return
+	if first != null and (cur == null or not cur.is_visible_in_tree()):
+		first.focus_mode = Control.FOCUS_ALL
+		first.grab_focus()
+
+
+func _all_views(n: Node) -> Array:
+	var out: Array = []
+	for c in n.get_children():
+		if c is MVCardView:
+			out.append(c)
+		out.append_array(_all_views(c))
+	return out
 
 
 func refresh() -> void:
@@ -1102,7 +1148,17 @@ func _on_unit_click(v: MVCardView) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if (e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE) or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT):
+	# tastiera e controller: E / Y (pulsante 3) chiude il turno quando si può
+	if (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E) or (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y):
+		if req.get("kind") == "main" and _curtain == null:
+			_answer({"type": "end"})
+			get_viewport().set_input_as_handled()
+			return
+	if _curtain != null and e.is_action_pressed("ui_accept"):
+		_hide_curtain()
+		get_viewport().set_input_as_handled()
+		return
+	if e.is_action_pressed("ui_cancel") or (e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE) or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT):
 		if sel_card != null or sel_attacker != null:
 			_clear_sel()
 	if big_ov.visible and ((e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)):
