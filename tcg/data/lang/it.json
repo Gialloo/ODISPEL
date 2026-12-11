@@ -346,5 +346,11 @@
  "CHAMPIONS": "CHAMPION",
  "Opponent: %s · Champion %s": "Avversario: %s · Champion %s",
  " (Champion ATK %d)": " (ATK del Champion %d)",
- "Champion counterattack!": "Contrattacco del Champion!"
+ "Champion counterattack!": "Contrattacco del Champion!",
+ "CHAMPION ABILITY": "ABILITÀ DEL CHAMPION",
+ "Activate %s's ability? %s gets +1 %s for this combat.": "Vuoi attivare l'abilità di %s? %s ottiene +1 %s per questo combattimento.",
+ "Activate": "Attiva",
+ "Not now": "Non ora",
+ "KW_REDIRECT": "Sposta l'attacco su un altro bersaglio valido. Un attacco si può reindirizzare una volta sola.",
+ "KW_REACTION": "Tecnica che giochi nel turno avversario, quando viene dichiarato un attacco."
 }

@@ -877,12 +877,12 @@ func on_attack_declared(c: Combat) -> void:
 			c.atk_mod += 1
 		for o in players[p].field:            # REDLINE COMMANDER
 			if o != a and o.cid() == "E0-014" and abilities_on(o) and not once_used(o.inst, "cmd"):
-				if await agents[p].want_bonus(self, p, c):
+				if await agents[p].want_bonus(self, p, c, "E0-014"):
 					use_once(o.inst, "cmd")
 					c.atk_mod += 1
 		var L: Leader = players[p].leader      # WARLORD OF THE REDLINE
 		if L.cid() == "E0-L01" and not once_used_leader(p, "warlord"):
-			if await agents[p].want_bonus(self, p, c):
+			if await agents[p].want_bonus(self, p, c, "E0-L01"):
 				use_leader_once(p, "warlord")
 				c.atk_mod += 1
 				ev({"t": "leader_power", "p": p})
@@ -931,7 +931,7 @@ func _is_attacked_triggers(c: Combat) -> void:
 		c.atk_mod -= 1
 	var L: Leader = players[d].leader          # THE GOLDEN ARBITER
 	if L.cid() == "E0-L02" and not once_used_leader(d, "arbiter"):
-		if await agents[d].want_def_bonus(self, d, c):
+		if await agents[d].want_def_bonus(self, d, c, "E0-L02"):
 			use_leader_once(d, "arbiter")
 			c.def_mod += 1
 			ev({"t": "leader_power", "p": d})

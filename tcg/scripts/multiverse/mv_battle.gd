@@ -1021,6 +1021,15 @@ func _build_side() -> void:
 			info.text = tr("%s: keep it on top or put it on the bottom?") % req["card"].card["name"]
 			_btn(tr("Keep on top"), func(): _answer(false), true)
 			_btn(tr("To the bottom"), func(): _answer(true))
+		"power":
+			# «Vuoi attivare l'abilità del Champion?» (alla One Piece TCG)
+			var src := String(req.get("src", ""))
+			var champ := src.begins_with("E0-L")
+			var cname := MVCards.name(MVCards.leader(src) if champ else MVCards.card(src))
+			banner.text = tr("CHAMPION ABILITY") if champ else cname
+			info.text = (tr("Activate %s's ability? %s gets +1 %s for this combat.") % [cname, req["unit"].name(), String(req.get("stat", "ATK"))])
+			_btn(tr("Activate"), func(): _answer(true), true)
+			_btn(tr("Not now"), func(): _answer(false))
 		"yes_no":
 			banner.text = "VEIL OF THE UNSEEN"
 			info.text = tr("%s would be destroyed. Return it to your hand instead?") % req["unit"].name()

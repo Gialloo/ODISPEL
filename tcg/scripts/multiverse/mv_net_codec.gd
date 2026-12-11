@@ -110,7 +110,7 @@ static func canonical(v, options: Array):
 static func validate(g: MVGame, p: int, req: Dictionary, v) -> String:
 	var k := String(req.get("kind", ""))
 	match k:
-		"mulligan", "bottom_top", "yes_no":
+		"mulligan", "bottom_top", "yes_no", "power":
 			return "" if v is bool else "bool expected"
 		"dp":
 			return "" if String(v) in ["2E", "1E1D", "2D"] else "bad dp"

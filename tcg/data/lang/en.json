@@ -120,5 +120,7 @@
  "Player 2: %s · %s": "Player 2: %s · %s",
  "Hotseat: 2 players, 1 device": "Hotseat: 2 players, 1 device",
  "Versus CPU": "Versus CPU",
- "Server online": "Online server"
+ "Server online": "Online server",
+ "KW_REDIRECT": "Move the attack to another legal target. An attack can be redirected only once.",
+ "KW_REACTION": "A Technique you play during your opponent's turn, when an attack is declared."
 }
