@@ -16,7 +16,7 @@ Il motore implementa il regolamento, non lo decide. Le carte E0 v1.0 non sono st
 | 04 | INTERCEPT | APPROVATO | Criterio del bersaglio legale (`intercept_mode=literal`): protegge solo se il Character INTERCEPT è un bersaglio legale per quell'attacco | test_04 (×2) |
 | 05 | FORTIFY e Citadel Standard | DA VERIFICARE | Invariato. Verificato: BREACH attacca Character Ready; FORTIFY dà +1 DEF prima del confronto; Citadel Standard dà +1 DEF agli altri mentre è Ready | test_05 |
 | 06 | REDIRECT | APPROVATO | Solo bersagli legali, una volta per attacco; se non c'è alternativa legale l'attacco resta. Tolta l'opzione `any` | test_06 |
-| 07 | Contrattacco del Leader | PARZIALMENTE APERTO | Invariato: se un Character attacca il Leader e ATK del Leader ≥ DEF dell'attaccante, l'attaccante è distrutto; il Leader non deve essere Ready e non si esaurisce. Leader che attacca: nessun contrattacco | test_07 (×2) |
+| 07 | Contrattacco del Leader | APPROVATO (11/12, scelta dell'autore) | se un Character attacca il Leader e ATK del Leader ≥ DEF dell'attaccante, l'attaccante è distrutto; il Leader non deve essere Ready e non si esaurisce. Leader che attacca: nessun contrattacco | test_07 (×2) |
 | 08 | E0-010 Warpath Captain | GAP DEL MOTORE | Il bonus va a un Character che non combatte, quindi non ha effetto. Proposta sotto | — |
 | 09 | E0-049 Silence Decree | GAP DEL MOTORE | Nessuna carta E0 ha abilità attivate, quindi non ha effetto. Proposta sotto | — |
 | 10 | Bersagli impliciti | DA FORMALIZZARE | «Choose an opposing Character» è trattato come bersaglio (vale Magistrate's Seal, False Identity, Mirror Wraith…) | test_10 |
@@ -36,12 +36,11 @@ Il motore implementa il regolamento, non lo decide. Le carte E0 v1.0 non sono st
 
 ## Punti ancora aperti (il motore non è stato cambiato)
 
-1. **07** Contrattacco: il Leader deve essere Ready? ≥ o >? Si esaurisce? Può contrattaccare da Exhausted?
-2. **11** Once per turn: carta fisica, istanza sul campo, giocatore o abilità?
-3. **05** FORTIFY e Citadel Standard: confermare che contano soprattutto contro BREACH.
-4. **10** Definizione generale di bersaglio da scrivere nel Glossario.
-5. **Nuovo, Energy «temporanea»**: E0-028 Ember Engine dà «1 temporary Energy». Con l'Energy conservata, quella Energy deve scadere o restare? Ora resta.
-6. **Nuovo, Sigilli dal mazzo**: il motore prende i 5 Sigilli dalla cima del Main Deck (System C §6.3), quindi restano 35 carte. Il Draft v0.1 non ne parla: confermare.
+1. **11** Once per turn: carta fisica, istanza sul campo, giocatore o abilità?
+2. **05** FORTIFY e Citadel Standard: confermare che contano soprattutto contro BREACH.
+3. **10** Definizione generale di bersaglio da scrivere nel Glossario.
+4. **Nuovo, Energy «temporanea»**: E0-028 Ember Engine dà «1 temporary Energy». Con l'Energy conservata, quella Energy deve scadere o restare? Ora resta.
+5. **Nuovo, Sigilli dal mazzo**: il motore prende i 5 Sigilli dalla cima del Main Deck (System C §6.3), quindi restano 35 carte. Il Draft v0.1 non ne parla: confermare.
 
 ## Raccomandazione per il punto 11
 

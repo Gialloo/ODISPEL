@@ -25,7 +25,7 @@ RULES = {
     "no_attack_global_turns": 2,   # v1.1 §5.3 (APPROVED) — conflicts with STEP 1.6, see doc
     "intercept_mode": "literal",   # literal (v1.1 §9.11) | ready_blocks (any Ready INTERCEPT protects)
     "redirect_rule": "legal",      # point 06 APPROVED: new target must be legally attackable (only value)
-    "leader_counterattack": True,  # v1.1 §9.6 (APPROVED); counter succeeds if Leader ATK >= attacker DEF
+    "leader_counterattack": True,  # point 07 APPROVED 11/12: always (also Exhausted, no exhaust) if Leader ATK >= attacker DEF
     "silence_blocks_triggered": False,  # Silence/Perfect Deception: 'activate' = activated abilities only
     "energy_carryover": True,      # point 01 APPROVED (11/12): unused Energy carries over, never reset at END
     "turn_limit": 80,              # global turns; reaching it is recorded as an anomaly, not a result
