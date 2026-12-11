@@ -78,7 +78,7 @@ func _fill() -> void:
 		ch.queue_free()
 	var owned: Dictionary = P.pd.owned()
 	var s := Collection.summary(owned)
-	summary.text = "Possedute %d / %d · Mancanti %d · Versioni speciali %d / %d · Completamento %.0f%% · Filtro: %s" % [
+	summary.text = tr("Possedute %d / %d · Mancanti %d · Versioni speciali %d / %d · Completamento %.0f%% · Filtro: %s") % [
 		s["owned_unique"], s["set_size"], s["missing"], s["specials_owned"], s["specials_total"], s["completion"], _filter_name()]
 	var entries: Array = []   # [printing_id, silhouette, count]
 	if filter == "variant" or filter == "alt_art":

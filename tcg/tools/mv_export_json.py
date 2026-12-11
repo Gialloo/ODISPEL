@@ -20,6 +20,13 @@ for l in LEADERS.values():
     out["leaders"].append({"id": l.id, "name": l.name, "arch": l.arch, "color": l.color,
                            "atk": l.atk, "seals": l.seals, "text": l.text})
 os.makedirs("data/multiverse", exist_ok=True)
+# Italian texts (multiverse/data/E0_testi_it.psv), matched by the English text: cards that share a text share its translation.
+_it_by_id = dict(l.rstrip("\n").split("|", 1) for l in open("multiverse/data/E0_testi_it.psv", encoding="utf-8") if l.strip() and not l.startswith("#"))
+_en_by_id = {x["id"]: x["text"] for x in out["cards"] + out["leaders"]}
+_it_by_text = {_en_by_id[i]: t for i, t in _it_by_id.items()}
+for x in out["cards"] + out["leaders"]:
+    x["text_it"] = _it_by_text.get(x["text"], "") if x["text"] else ""
+    assert not x["text"] or x["text_it"], x["id"]
 json.dump(out, open("data/multiverse/e0_cards.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 decks = [{"id": k, "name": n, "leader": LEADER_OF[k[0]], "cards": ids} for k, (n, ids) in sorted(load_decks().items())]
 json.dump({"decks": decks}, open("data/multiverse/e0_decks.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

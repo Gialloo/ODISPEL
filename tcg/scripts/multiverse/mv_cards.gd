@@ -12,6 +12,13 @@ const ARCH_NAME := {"AS": "ASSAULT", "DO": "DOMINION", "DE": "DECEPTION"}
 const TYPE_NAME := {"CH": "Character", "TC": "Technique", "EQ": "Equipment"}
 
 
+## Card text in the current language: Italian from text_it, English otherwise (keywords stay in English).
+static func text(c: Dictionary) -> String:
+	if TranslationServer.get_locale().begins_with("it") and String(c.get("text_it", "")) != "":
+		return String(c["text_it"])
+	return String(c.get("text", ""))
+
+
 static func load_all() -> void:
 	if _loaded:
 		return

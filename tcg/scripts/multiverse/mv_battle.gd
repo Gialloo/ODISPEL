@@ -131,10 +131,10 @@ func refresh() -> void:
 	var me: MVGame.Player = g.players[HUMAN]
 	var op: MVGame.Player = g.players[CPU]
 	# bars
-	top_bar.text = "CPU · %s   Energy %d   Hand %d   Deck %d   Seals %d" % [cpu_deck["name"], op.energy(), op.hand.size(), op.deck.size(), op.leader.seals]
+	top_bar.text = tr("CPU · %s   Energy %d   Hand %d   Deck %d   Seals %d") % [cpu_deck["name"], op.energy(), op.hand.size(), op.deck.size(), op.leader.seals]
 	top_bar.position = Vector2(100, 14)
-	my_bar.text = "YOU · %s   Energy %d%s   Deck %d   Seals %d   Turn %d" % [my_deck["name"], me.energy(),
-		(" (+%d temp)" % me.bonus_energy) if me.bonus_energy > 0 else "", me.deck.size(), me.leader.seals, g.turn]
+	my_bar.text = tr("YOU · %s   Energy %d%s   Deck %d   Seals %d   Turn %d") % [my_deck["name"], me.energy(),
+		(tr(" (+%d temp)") % me.bonus_energy) if me.bonus_energy > 0 else "", me.deck.size(), me.leader.seals, g.turn]
 	my_bar.position = Vector2(34 + cw, y_me - 26)
 	# leaders
 	var lw := cw
@@ -184,16 +184,16 @@ func refresh() -> void:
 	banner.position = Vector2(w - side_w - 8, h * 0.5 - 120)
 	banner.size = Vector2(side_w, 30)
 	info.position = Vector2(w - side_w - 8, h * 0.5 - 88)
-	info.size = Vector2(side_w, 80)
+	info.size = Vector2(side_w, 114)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	log_box.position = Vector2(w - side_w - 8, 56)
 	log_box.size = Vector2(side_w, h * 0.5 - 186)
 	log_box.clip_text = true
 	var lines: Array = g.log_lines.slice(maxi(0, g.log_lines.size() - 6))
-	log_box.text = "\n".join(lines).replace("P0 ", "You: ").replace("P1 ", "CPU: ").replace("P0:", "You:").replace("P1:", "CPU:").replace("P0", "You").replace("P1", "CPU")
-	side.position = Vector2(w - side_w - 8, h * 0.5)
-	side.size = Vector2(side_w, h * 0.5 - 12)
+	log_box.text = "\n".join(lines).replace("P0 ", tr("You: ")).replace("P1 ", tr("CPU: ")).replace("P0:", tr("You:")).replace("P1:", tr("CPU:")).replace("P0", tr("You")).replace("P1", "CPU")
+	side.position = Vector2(w - side_w - 8, h * 0.5 + 34)  # spazio per 4 righe di istruzioni (in italiano sono più lunghe)
+	side.size = Vector2(side_w, h * 0.5 - 46)
 	_build_side()
 	_show_events()
 
@@ -258,50 +258,50 @@ func _build_side() -> void:
 	if g.result.size() > 0:
 		return
 	if k == "":
-		banner.text = "CPU turn" if g.active == CPU else ""
+		banner.text = tr("CPU turn") if g.active == CPU else ""
 		if g.combat != null:
 			info.text = _combat_text(g.combat)
 		return
 	match k:
 		"mulligan":
-			banner.text = "Opening hand"
-			info.text = "Keep these 5 cards, or shuffle them all back and draw 5 new ones (once, no penalty)."
-			_btn("Keep hand", func(): _answer(false), true)
-			_btn("Mulligan", func(): _answer(true))
+			banner.text = tr("Opening hand")
+			info.text = tr("Keep these 5 cards, or shuffle them all back and draw 5 new ones (once, no penalty).")
+			_btn(tr("Keep hand"), func(): _answer(false), true)
+			_btn(tr("Mulligan"), func(): _answer(true))
 		"dp":
-			banner.text = "DEVELOP · turn %d" % g.turn
-			info.text = "Convert your 2 Development Points. Unused Energy stays for the next turns."
-			_btn("2 Energy", func(): _answer("2E"), true)
-			_btn("1 Energy + 1 Draw", func(): _answer("1E1D"))
-			_btn("2 Draw", func(): _answer("2D"))
+			banner.text = tr("DEVELOP · turn %d") % g.turn
+			info.text = tr("Convert your 2 Development Points. Unused Energy stays for the next turns.")
+			_btn(tr("2 Energy"), func(): _answer("2E"), true)
+			_btn(tr("1 Energy + 1 Draw"), func(): _answer("1E1D"))
+			_btn(tr("2 Draw"), func(): _answer("2D"))
 		"main":
-			banner.text = "YOUR MAIN PHASE"
+			banner.text = tr("YOUR MAIN PHASE")
 			if sel_card != null:
 				var t := String(sel_card.card["type"])
-				info.text = ("Tap one of your Characters to equip %s." if t == "EQ" else "Choose the targets for %s.") % sel_card.card["name"]
+				info.text = (tr("Tap one of your Characters to equip %s.") if t == "EQ" else tr("Choose the targets for %s.")) % sel_card.card["name"]
 				if t == "TC":
 					var nmax := g.technique_max_targets(sel_card.card)
-					_btn("Use (%d/%d)" % [picked.size(), nmax], _confirm_technique, true).disabled = picked.is_empty()
-				_btn("Cancel", _clear_sel)
+					_btn(tr("Use (%d/%d)") % [picked.size(), nmax], _confirm_technique, true).disabled = picked.is_empty()
+				_btn(tr("Cancel"), _clear_sel)
 			elif sel_attacker != null:
-				info.text = "Tap a target to attack with %s. Red: it hits. Orange: too strong." % sel_attacker.name()
-				_btn("Cancel", _clear_sel)
+				info.text = tr("Tap a target to attack with %s. Red: it hits. Orange: too strong.") % sel_attacker.name()
+				_btn(tr("Cancel"), _clear_sel)
 			else:
-				info.text = "Tap a green card to play it, a gold-outlined unit to attack." if g.turn > MVGame.NO_ATTACK_GLOBAL_TURNS else "Tap a green card to play it. No attacks in the first two turns."
-				_btn("End turn", func(): _answer({"type": "end"}), true)
+				info.text = tr("Tap a green card to play it, a gold-outlined unit to attack.") if g.turn > MVGame.NO_ATTACK_GLOBAL_TURNS else tr("Tap a green card to play it. No attacks in the first two turns.")
+				_btn(tr("End turn"), func(): _answer({"type": "end"}), true)
 		"targets":
 			banner.text = _key_title(String(req.get("key", "")))
-			info.text = "Choose up to %d (tap to select)." % int(req["n"])
-			_btn("Confirm (%d)" % picked.size(), func(): _answer(picked.duplicate()), true)
-			_btn("Skip", func(): _answer([]))
+			info.text = tr("Choose up to %d (tap to select).") % int(req["n"])
+			_btn(tr("Confirm (%d)") % picked.size(), func(): _answer(picked.duplicate()), true)
+			_btn(tr("Skip"), func(): _answer([]))
 		"redirect":
 			banner.text = String(req.get("source", "REDIRECT"))
-			info.text = "Redirect the attack on %s? Tap a new target." % req["target"].name() if g.combat != null else "Change the target from %s? Tap a new target." % req["target"].name()
+			info.text = tr("Redirect the attack on %s? Tap a new target.") % req["target"].name() if g.combat != null else tr("Change the target from %s? Tap a new target.") % req["target"].name()
 			if not req.get("forced", false):
-				_btn("Don't change", func(): _answer(null))
+				_btn(tr("Don't change"), func(): _answer(null))
 		"defend":
 			var c = req["combat"]
-			banner.text = "YOU ARE ATTACKED"
+			banner.text = tr("YOU ARE ATTACKED")
 			info.text = _combat_text(c)
 			var seen := {}
 			for o in req["options"]:
@@ -309,41 +309,41 @@ func _build_side() -> void:
 				if seen.has(o[1].cid()):
 					continue
 				seen[o[1].cid()] = true
-				var label := "%s %s (%d E)" % [("BLOCK %d ·" % int(o[1].card["block"])) if o[0] == "BLOCK" else "REACTION ·", o[1].card["name"], int(o[1].card["cost"])]
+				var label := "%s %s (%d E)" % [(tr("BLOCK %d ·") % int(o[1].card["block"])) if o[0] == "BLOCK" else tr("REACTION ·"), o[1].card["name"], int(o[1].card["cost"])]
 				_btn(label, func(): _answer(oo))
-			_btn("Pass", func(): _answer(null), true)
+			_btn(tr("Pass"), func(): _answer(null), true)
 		"order_top":
 			banner.text = "ECHO THIEF"
-			info.text = "Choose the card to keep on top; the other goes to the bottom."
+			info.text = tr("Choose the card to keep on top; the other goes to the bottom.")
 			for cdx in req["cards"]:
 				var cc = cdx
-				_btn("Top: " + String(cc.card["name"]), func(): _answer(cc))
+				_btn(tr("Top: ") + String(cc.card["name"]), func(): _answer(cc))
 		"bottom_top":
-			banner.text = "Top card of your deck"
-			info.text = "%s: keep it on top or put it on the bottom?" % req["card"].card["name"]
-			_btn("Keep on top", func(): _answer(false), true)
-			_btn("To the bottom", func(): _answer(true))
+			banner.text = tr("Top card of your deck")
+			info.text = tr("%s: keep it on top or put it on the bottom?") % req["card"].card["name"]
+			_btn(tr("Keep on top"), func(): _answer(false), true)
+			_btn(tr("To the bottom"), func(): _answer(true))
 		"yes_no":
 			banner.text = "VEIL OF THE UNSEEN"
-			info.text = "%s would be destroyed. Return it to your hand instead?" % req["unit"].name()
-			_btn("Yes, to hand", func(): _answer(true), true)
+			info.text = tr("%s would be destroyed. Return it to your hand instead?") % req["unit"].name()
+			_btn(tr("Yes, to hand"), func(): _answer(true), true)
 			_btn("No", func(): _answer(false))
 
 
 func _key_title(key: String) -> String:
-	return {"buff_atk": "+1 ATK to another Character", "warpath": "WARPATH CAPTAIN: +1 ATK until end of turn",
-		"exhaust": "Exhaust an opposing Character", "bounce": "Return a Character to hand",
-		"debuff_atk": "DISRUPT: -1 ATK to an opposing Character"}.get(key, "Choose")
+	return {"buff_atk": tr("+1 ATK to another Character"), "warpath": tr("WARPATH CAPTAIN: +1 ATK until end of turn"),
+		"exhaust": tr("Exhaust an opposing Character"), "bounce": tr("Return a Character to hand"),
+		"debuff_atk": tr("DISRUPT: -1 ATK to an opposing Character")}.get(key, tr("Choose"))
 
 
 func _combat_text(c) -> String:
 	var a = c.attacker
 	var t = c.target
-	var s := "%s (ATK %d) attacks %s" % [a.name(), g.atk(a, c), t.name()]
+	var s := tr("%s (ATK %d) attacks %s") % [a.name(), g.atk(a, c), t.name()]
 	if t.is_leader:
-		s += " (Leader ATK %d)" % t.base_atk()
+		s += tr(" (Leader ATK %d)") % t.base_atk()
 	else:
-		s += " (DEF %d)" % g.defense(t, c)
+		s += tr(" (DEF %d)") % g.defense(t, c)
 	return s
 
 
@@ -471,7 +471,7 @@ func _show_zoom(v: MVCardView) -> void:
 	big.position = Vector2(W() * 0.5 - hz / 2.8, 30)
 	zoom.add_child(big)
 	if v.unit != null and v.unit.is_leader:
-		var t := UIKit.label(String(v.unit.card()["text"]), 18, UIKit.TEXT)
+		var t := UIKit.label(MVCards.text(v.unit.card()), 18, UIKit.TEXT)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.position = Vector2(W() * 0.5 + hz / 2.8 + 20, 60)
 		t.size = Vector2(minf(420, W() * 0.5 - hz / 2.8 - 40), 300)
@@ -487,27 +487,27 @@ func _show_events() -> void:
 		_seen_events += 1
 		match String(e["t"]):
 			"seal":
-				_toast(("Seal broken! CPU has %d left" if e["p"] == CPU else "Seal broken! You have %d left") % e["left"], UIKit.GOLD)
+				_toast((tr("Seal broken! CPU has %d left") if e["p"] == CPU else tr("Seal broken! You have %d left")) % e["left"], UIKit.GOLD)
 				UIKit.sfx("hit")
 			"destroy":
-				_toast("%s destroyed" % e["unit"].name(), UIKit.DANGER)
+				_toast(tr("%s destroyed") % e["unit"].name(), UIKit.DANGER)
 			"counter":
-				_toast("Leader counterattack!", UIKit.DANGER)
+				_toast(tr("Leader counterattack!"), UIKit.DANGER)
 			"strike_back":
-				_toast("%s strikes back" % e["unit"].name(), Color(1, 0.6, 0.4))
+				_toast(tr("%s strikes back") % e["unit"].name(), Color(1, 0.6, 0.4))
 			"redirect":
-				_toast("%s: attack redirected" % e["source"], UIKit.ACCENT)
+				_toast(tr("%s: attack redirected") % e["source"], UIKit.ACCENT)
 			"reaction":
-				_toast("%s: %s" % ["CPU" if e["p"] == CPU else "You", e["card"].card["name"]], UIKit.ACCENT)
+				_toast("%s: %s" % ["CPU" if e["p"] == CPU else tr("You"), e["card"].card["name"]], UIKit.ACCENT)
 			"negate":
-				_toast("MIRROR WRAITH negates the effect", UIKit.ACCENT)
+				_toast(tr("MIRROR WRAITH negates the effect"), UIKit.ACCENT)
 			"prevent":
-				_toast("SOVEREIGN BULWARK prevents the destruction", UIKit.ACCENT)
+				_toast(tr("SOVEREIGN BULWARK prevents the destruction"), UIKit.ACCENT)
 			"deckout":
-				_toast("%s cannot draw: Deck-Out" % ("CPU" if e["p"] == CPU else "You"), UIKit.DANGER)
+				_toast(tr("%s cannot draw: Deck-Out") % ("CPU" if e["p"] == CPU else tr("You")), UIKit.DANGER)
 			"develop":
 				if e["p"] == CPU:
-					_toast("CPU develops: " + {"2E": "2 Energy", "1E1D": "1 Energy + 1 Draw", "2D": "2 Draw"}[e["choice"]], UIKit.MUTED)
+					_toast(tr("CPU develops: ") + {"2E": tr("2 Energy"), "1E1D": tr("1 Energy + 1 Draw"), "2D": tr("2 Draw")}[e["choice"]], UIKit.MUTED)
 
 
 var _toast_y := 0.0
@@ -559,16 +559,17 @@ func _on_over(result: Dictionary) -> void:
 	vb.position = Vector2(W() * 0.5 - 260, 60)
 	vb.custom_minimum_size = Vector2(520, 0)
 	ov.add_child(vb)
-	var tl := UIKit.title({"win": "VICTORY", "loss": "DEFEAT", "draw": "DRAW"}[res], 72)
+	var tl := UIKit.title({"win": tr("VICTORY"), "loss": tr("DEFEAT"), "draw": tr("DRAW")}[res], 72)
 	tl.add_theme_color_override("font_color", UIKit.GOLD if res == "win" else (Color(1, 0.45, 0.4) if res == "loss" else UIKit.ACCENT))
 	vb.add_child(tl)
-	vb.add_child(UIKit.label("Credits: +%d%s" % [rew["credits"], ("   First win bonus: +%d" % rew["bonus"]) if rew["bonus"] > 0 else ""], 26, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(UIKit.label(tr("Credits: +%d%s") % [rew["credits"], (tr("   First win bonus: +%d") % rew["bonus"]) if rew["bonus"] > 0 else ""], 26, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	var secs := (Time.get_ticks_msec() - start_msec) / 1000
-	var st := "Time %d:%02d · Turns %d\nSeals broken %d · Characters destroyed %d · Blocks %d · Redirects %d" % [secs / 60, secs % 60, g.turn,
+	var st := tr("Time %d:%02d · Turns %d
+Seals broken %d · Characters destroyed %d · Blocks %d · Redirects %d") % [secs / 60, secs % 60, g.turn,
 		g.stats["seals_broken"], g.stats["destroyed"], g.stats["blocks"], g.stats["redirects"]]
 	vb.add_child(UIKit.label(st, 17, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_child(UIKit.button("Play again", func(): get_tree().reload_current_scene(), Vector2(180, 60)))
+	hb.add_child(UIKit.button(tr("Play again"), func(): get_tree().reload_current_scene(), Vector2(180, 60)))
 	hb.add_child(UIKit.button("Menu", func(): UIKit.go(get_tree(), "menu"), Vector2(180, 60)))
 	vb.add_child(hb)

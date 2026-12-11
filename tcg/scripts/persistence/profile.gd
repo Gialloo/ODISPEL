@@ -29,6 +29,7 @@ func anim_speed() -> float:
 
 func apply_settings() -> void:
 	var s := settings()
+	Lang.apply(String(s.get("language", Lang.default_code())))
 	_apply_fps(String(s.get("fps", "auto")))
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_mute(bus, not s.get("audio", true))

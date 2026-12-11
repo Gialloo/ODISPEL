@@ -15,7 +15,7 @@ func _ready() -> void:
 	add_child(left)
 	var rows := [
 		["Crediti", str(P.pd.credits())],
-		["Carte possedute", "%d (%d diverse su %d)" % [s["total_cards"], s["owned_unique"], s["set_size"]]],
+		["Carte possedute", tr("%d (%d diverse su %d)") % [s["total_cards"], s["owned_unique"], s["set_size"]]],
 		["Completamento Set 01", "%.0f%%" % s["completion"]],
 		["Legendary possedute", str(s["legendary"])],
 		["Variant", str(s["variants"])],
@@ -49,7 +49,8 @@ func _ready() -> void:
 		cv.interactive = false
 		cv.setup_leader(lid, Vector2(90, 126))
 		h2.add_child(cv)
-		h2.add_child(UIKit.label("%s\nPartite %d · Vittorie %d · %.0f%%" % [CardDB.leader(lid)["name"], p, w, 100.0 * w / maxf(1.0, p)], 19, UIKit.TEXT))
+		h2.add_child(UIKit.label(tr("%s
+Partite %d · Vittorie %d · %.0f%%") % [CardDB.leader(lid)["name"], p, w, 100.0 * w / maxf(1.0, p)], 19, UIKit.TEXT))
 		right.add_child(h2)
 	var fw: Dictionary = P.pd.data.get("first_wins", {})
-	right.add_child(UIKit.label("Bonus prima vittoria: Facile %s · Normale %s · Difficile %s" % ["sì" if fw.get("easy") else "—", "sì" if fw.get("normal") else "—", "sì" if fw.get("hard") else "—"], 16, UIKit.MUTED))
+	right.add_child(UIKit.label(tr("Bonus prima vittoria: Facile %s · Normale %s · Difficile %s") % [tr("sì") if fw.get("easy") else "—", tr("sì") if fw.get("normal") else "—", tr("sì") if fw.get("hard") else "—"], 16, UIKit.MUTED))

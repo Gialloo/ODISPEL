@@ -230,7 +230,7 @@ func setup() -> void:
 			pl.hand.clear()
 			_shuffle(pl.deck)
 			draw(pl.idx, OPENING_HAND)
-			glog("P%d mulligans" % pl.idx)
+			glog(tr("P%d mulligans") % pl.idx)
 			ev({"t": "mulligan", "p": pl.idx})
 	# Seals are taken from the top of the Main Deck (System C §6.3)
 	for pl in players:
@@ -247,7 +247,7 @@ func setup() -> void:
 func take_turn(p: int) -> void:
 	var pl: Player = players[p]
 	pl.own_turns += 1
-	glog("--- turn %d: P%d ---" % [turn, p])
+	glog(tr("--- turn %d: P%d ---") % [turn, p])
 	ev({"t": "turn", "p": p, "turn": turn})
 	# START PHASE (point 02): A. DEVELOP -> B. RECHARGE -> C. RESTAND
 	phase = "develop"
@@ -299,7 +299,7 @@ func draw(p: int, n: int) -> void:
 	for k in n:
 		if pl.deck.is_empty():
 			loser_flags[p] = true          # Deck-Out
-			glog("P%d cannot complete a draw: Deck-Out" % p)
+			glog(tr("P%d cannot complete a draw: Deck-Out") % p)
 			ev({"t": "deckout", "p": p})
 			return
 		pl.hand.append(pl.deck.pop_front())
@@ -426,16 +426,16 @@ func destroy(u: Unit, cause: String) -> bool:
 	if cause == "combat" and e == "E0-090" and not once_used(u.equip, "veil"):
 		if await agents[u.controller].want_veil(self, u):
 			use_once(u.equip, "veil")
-			glog("VEIL OF THE UNSEEN: %s returns to hand" % u.name())
+			glog(tr("VEIL OF THE UNSEEN: %s returns to hand") % u.name())
 			ev({"t": "veil", "unit": u})
 			leave_field(u, "hand")
 			return false
 	if cause == "combat" and e == "E0-060" and not once_used(u.equip, "bulwark"):
 		use_once(u.equip, "bulwark")
-		glog("SOVEREIGN BULWARK prevents the destruction of " + u.name())
+		glog(tr("SOVEREIGN BULWARK prevents the destruction of ") + u.name())
 		ev({"t": "prevent", "unit": u})
 		return false
-	glog("%s is destroyed (%s)" % [u.name(), cause])
+	glog(tr("%s is destroyed (%s)") % [u.name(), tr(cause)])
 	stats["destroyed"] += 1
 	ev({"t": "destroy", "unit": u, "cause": cause})
 	leave_field(u, "discard")
@@ -443,7 +443,7 @@ func destroy(u: Unit, cause: String) -> bool:
 
 
 func bounce(u: Unit) -> void:
-	glog(u.name() + " returns to its owner's hand")
+	glog(tr("%s returns to its owner's hand") % u.name())
 	ev({"t": "bounce", "unit": u})
 	leave_field(u, "hand")
 
@@ -470,7 +470,7 @@ func random_discard(p: int) -> void:
 	var c = pl.hand[rng.randi_range(0, pl.hand.size() - 1)]
 	pl.hand.erase(c)
 	pl.discard.append(c)
-	glog("P%d discards %s at random" % [p, c.card["name"]])
+	glog(tr("P%d discards %s at random") % [p, c.card["name"]])
 	ev({"t": "discard", "p": p, "card": c})
 
 
@@ -521,7 +521,7 @@ func apply_targeting(by_player: int, kind: String, targets: Array, cond: Callabl
 				pay(o, int(trap.card["cost"]))
 				players[o].hand.erase(trap)
 				players[o].discard.append(trap)
-				glog("P%d MIRROR TRAP: %s now targets %s" % [o, effect_name, nw.name()])
+				glog(tr("P%d MIRROR TRAP: %s now targets %s") % [o, effect_name, nw.name()])
 				ev({"t": "reaction", "p": o, "card": trap})
 				targets[targets.find(mine[0])] = nw
 				mine = [nw]
@@ -532,12 +532,12 @@ func apply_targeting(by_player: int, kind: String, targets: Array, cond: Callabl
 				var nw2 = await agents[o].mirror_sigil(self, t, alts2)
 				if nw2 != null:
 					use_once(t.equip, "sigil")
-					glog("MIRROR SIGIL: target changes to " + nw2.name())
+					glog(tr("MIRROR SIGIL: target changes to ") + nw2.name())
 					targets[targets.find(t)] = nw2
 	for t in targets:                                     # MIRROR WRAITH
 		if t.controller == o and t.cid() == "E0-072" and wraith_hit.get(t.inst.iid, -99) != turn and abilities_on(t):
 			wraith_hit[t.inst.iid] = turn
-			glog("MIRROR WRAITH negates " + effect_name)
+			glog(tr("MIRROR WRAITH negates ") + effect_name)
 			ev({"t": "negate", "unit": t})
 			return null
 	return targets
@@ -592,7 +592,7 @@ func play_character(p: int, inst: CardInst) -> Unit:
 	u.ready = MVCards.has_kw(inst.card, "RUSH")
 	u.entered_turn = turn
 	pl.field.append(u)
-	glog("P%d plays %s" % [p, inst.card["name"]])
+	glog(tr("P%d plays %s") % [p, inst.card["name"]])
 	ev({"t": "play", "p": p, "card": inst, "unit": u})
 	await on_enter(p, u)
 	check_end()
@@ -607,7 +607,7 @@ func play_equipment(p: int, inst: CardInst, u: Unit) -> bool:
 	if u.equip != null:                        # one Equipment per Character
 		players[u.equip.owner].discard.append(u.equip)
 	u.equip = inst
-	glog("P%d equips %s to %s" % [p, inst.card["name"], u.name()])
+	glog(tr("P%d equips %s to %s") % [p, inst.card["name"], u.name()])
 	ev({"t": "equip", "p": p, "card": inst, "unit": u})
 	return true
 
@@ -618,7 +618,7 @@ func play_technique(p: int, inst: CardInst, choice: Array) -> bool:
 	pay(p, int(inst.card["cost"]))
 	players[p].hand.erase(inst)
 	stats["techniques"] += 1
-	glog("P%d uses %s" % [p, inst.card["name"]])
+	glog(tr("P%d uses %s") % [p, inst.card["name"]])
 	ev({"t": "technique", "p": p, "card": inst, "targets": choice})
 	await resolve_technique(p, inst, choice)
 	players[p].discard.append(inst)
@@ -671,7 +671,7 @@ func declare_attack(p: int, attacker, target) -> bool:
 	combat = c
 	phase = "combat"
 	stats["attacks"] += 1
-	glog("P%d attacks %s with %s" % [p, target.name(), attacker.name()])
+	glog(tr("P%d attacks %s with %s") % [p, target.name(), attacker.name()])
 	ev({"t": "attack", "p": p, "attacker": attacker, "target": target})
 	await on_attack_declared(c)
 	await defender_response(c)
@@ -776,7 +776,7 @@ func resolve_technique(p: int, inst: CardInst, choice: Array) -> void:
 		var legal := legal_targets(p, "technique", spec[0], spec[1])
 		targets = choice.filter(func(t): return t in legal).slice(0, int(spec[2]))
 		if targets.is_empty():
-			glog("%s: no legal target, no effect" % inst.card["name"])
+			glog(tr("%s: no legal target, no effect") % inst.card["name"])
 			return
 		if spec[0] == "opponent":
 			var fin = await apply_targeting(p, "technique", targets, spec[1], String(inst.card["name"]))
@@ -826,7 +826,7 @@ func _look_top(p: int) -> void:
 	var pl: Player = players[p]
 	if not pl.deck.is_empty() and await agents[p].bottom_top(self, p, pl.deck[0]):
 		pl.deck.append(pl.deck.pop_front())
-		glog("P%d puts the top card on the bottom" % p)
+		glog(tr("P%d puts the top card on the bottom") % p)
 
 
 func redirect_options(c: Combat, only_characters: bool) -> Array:
@@ -837,7 +837,7 @@ func redirect_options(c: Combat, only_characters: bool) -> Array:
 
 
 func _do_redirect(c: Combat, nw, source: String) -> void:
-	glog("%s: the attack is redirected to %s" % [source, nw.name()])
+	glog(tr("%s: the attack is redirected to %s") % [source, nw.name()])
 	c.target = nw
 	c.redirected = true
 	stats["redirects"] += 1

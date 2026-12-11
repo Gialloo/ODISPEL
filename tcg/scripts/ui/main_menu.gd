@@ -20,7 +20,7 @@ func _ready() -> void:
 	sub.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	sub.offset_top = 130
 	add_child(sub)
-	var cr = UIKit.label("Crediti: %d" % UIKit.profile().pd.credits(), 24, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	var cr = UIKit.label(tr("Crediti: %d") % UIKit.profile().pd.credits(), 24, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	cr.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	cr.offset_left = -300
 	cr.offset_right = -24
@@ -124,7 +124,7 @@ func _build_play() -> void:
 		grid.add_child(b)
 	play_panel.add_child(grid)
 	var ld2 := MVCards.leader(MVCards.deck(sel_mv_deck)["leader"])
-	var desc := UIKit.label("Leader %s · ATK %d · %d Seals\n%s" % [ld2["name"], int(ld2["atk"]), int(ld2["seals"]), ld2["text"]], 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var desc := UIKit.label(tr("Leader %s · ATK %d · %d Seals\n%s") % [ld2["name"], int(ld2["atk"]), int(ld2["seals"]), MVCards.text(ld2)], 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.size = Vector2(minf(w - 40, 900), 70)
 	desc.position = Vector2(w * 0.5 - desc.size.x * 0.5, 340)

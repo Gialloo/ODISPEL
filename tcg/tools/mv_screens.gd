@@ -12,6 +12,7 @@ func _init() -> void:
 
 func _run(a: Array) -> void:
 	await process_frame
+	if a.size() > 3: Lang.apply(a[3])  # lingua: it / en
 	root.get_node("Profile").match_config = {"mv_deck": a[1] if a.size() > 1 else "A2", "mv_cpu_deck": a[2] if a.size() > 2 else "X1", "difficulty": "normal"}
 	root.get_node("Profile").pd.data["settings"]["fast_mode"] = true
 	change_scene_to_file(UIKit.SCENES["mv_battle"])

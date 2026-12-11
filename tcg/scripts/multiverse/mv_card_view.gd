@@ -152,7 +152,7 @@ func _draw() -> void:
 	draw_string(bold, gc + Vector2(-17, 7.5) * k, cost_txt, HORIZONTAL_ALIGNMENT_CENTER, 34 * k, _fs(21, k, 12), Color.WHITE)
 	# type line
 	var ty := 146.0
-	var tline := String(MVCards.TYPE_NAME.get(String(card.get("type", "")), ""))
+	var tline := tr(String(MVCards.TYPE_NAME.get(String(card.get("type", "")), "")))
 	if card.get("type") == "TC":
 		tline += " · " + String(card.get("timing", "MAIN"))
 	tline += " · " + String(MVCards.ARCH_NAME.get(String(card.get("arch", "")), ""))
@@ -160,7 +160,7 @@ func _draw() -> void:
 	draw_string(bold, Vector2(150, ty) * k, String(card.get("rarity", "")), HORIZONTAL_ALIGNMENT_RIGHT, 42 * k, _fs(11, k, 8), rc)
 	# keywords + text
 	var kws: Array = card.get("keywords", [])
-	var txt := String(card.get("text", ""))
+	var txt := MVCards.text(card)
 	if not kws.is_empty():
 		txt = " ".join(kws) + ("\n" + txt if txt != "" else "")
 	var fs := _fs(11.5 if txt.length() < 120 else 10.5, k, 8)
@@ -205,7 +205,7 @@ func _draw_leader(k: float) -> void:
 	while nfs > 8 and bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 184 * k:
 		nfs -= 1
 	draw_string(UIKit.font("display"), Vector2(0, 210) * k, nm, HORIZONTAL_ALIGNMENT_CENTER, size.x, nfs, Color.WHITE)
-	draw_string(UIKit.font("text"), Vector2(0, 228) * k, "LEADER · " + String(MVCards.ARCH_NAME.get(String(l["arch"]), "")), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(11, k, 8), ac.lightened(0.4))
+	draw_string(UIKit.font("text"), Vector2(0, 228) * k, tr("LEADER · ") + String(MVCards.ARCH_NAME.get(String(l["arch"]), "")), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(11, k, 8), ac.lightened(0.4))
 	_badge(Vector2(32, 254) * k, 18 * k, str(int(l["atk"])), Color(0.85, 0.22, 0.2), Color.WHITE)
 	# seals
 	var n := int(unit.seals)
@@ -216,7 +216,7 @@ func _draw_leader(k: float) -> void:
 		draw_circle(c, 8 * k, UIKit.GOLD if on else Color(0.2, 0.2, 0.25))
 		draw_arc(c, 8 * k, 0, TAU, 20, Color(1, 1, 1, 0.6 if on else 0.2), 1.5 * k, true)
 	if not unit.ready:
-		draw_string(bold, Vector2(0, 30) * k, "EXHAUSTED", HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(14, k, 9), Color(1, 0.6, 0.5))
+		draw_string(bold, Vector2(0, 30) * k, tr("EXHAUSTED"), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(14, k, 9), Color(1, 0.6, 0.5))
 
 
 func _draw_back(k: float) -> void:
@@ -244,7 +244,7 @@ func _overlays(k: float) -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	if unit != null and not unit.is_leader and not unit.ready:
 		draw_style_box(UIKit.box(Color(0.02, 0.02, 0.06, 0.45), Color(0, 0, 0, 0), int(12 * k), 0), r)
-		draw_string(UIKit.font("bold"), Vector2(0, size.y * 0.42), "EXHAUSTED", HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(16, k, 9), Color(1, 0.75, 0.6, 0.9))
+		draw_string(UIKit.font("bold"), Vector2(0, size.y * 0.42), tr("EXHAUSTED"), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(16, k, 9), Color(1, 0.75, 0.6, 0.9))
 	if dim:
 		draw_style_box(UIKit.box(Color(0.02, 0.02, 0.06, 0.5), Color(0, 0, 0, 0), int(12 * k), 0), r)
 	if highlight.a > 0:
