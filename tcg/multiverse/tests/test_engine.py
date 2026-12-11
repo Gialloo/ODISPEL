@@ -169,6 +169,160 @@ class Resources(unittest.TestCase):
             _check_deck(["E0-001"] * 3 + ["E0-002"] * 3)
 
 
+class Fixed(GreedyAgent):
+    """Chooses a fixed DP conversion and does nothing in the Main Phase."""
+    def __init__(self, dp="2E", mull=False):
+        super().__init__()
+        self.dp, self.mull, self.mull_calls = dp, mull, 0
+
+    def choose_dp(self, g, p):
+        return self.dp
+
+    def main_phase(self, g, p):
+        pass
+
+    def want_mulligan(self, g, p):
+        self.mull_calls += 1
+        return self.mull
+
+
+class Reconciliation(unittest.TestCase):
+    """Handoff «Rules Reconciliation & Engine Corrections» (11/12/2026), mandatory tests."""
+
+    def _turn(self, g, p, dp):
+        g.agents[p] = Fixed(dp)
+        g.turn += 1
+        g.take_turn(p)
+
+    def test_01_energy_kept_between_turns(self):
+        g = new_game()
+        pl = g.players[0]
+        self._turn(g, 0, "2E")
+        self._turn(g, 0, "2E")
+        self.assertEqual(pl.energy_available, 4)
+
+    def test_dp_conversions(self):
+        for dp, (e, d) in {"2E": (2, 0), "1E1D": (1, 1), "2D": (0, 2)}.items():
+            g = new_game()
+            pl = g.players[0]
+            h, en = len(pl.hand), pl.energy_available
+            self._turn(g, 0, dp)
+            self.assertEqual((pl.energy_available - en, len(pl.hand) - h), (e, d), dp)
+
+    def test_03_no_automatic_energy(self):
+        g = new_game()
+        pl = g.players[0]
+        deck = len(pl.deck)
+        for _ in range(4):
+            self._turn(g, 0, "2D")
+        self.assertEqual(pl.energy_available, 0)
+        self.assertEqual(len(pl.deck), deck - 8)       # only the 8 draws left the deck
+
+    def test_02_order_develop_recharge_restand(self):
+        g = new_game()
+        u = put(g, 0, "E0-001", ready=False)
+        self._turn(g, 0, "1E1D")
+        self.assertEqual([x[0] for x in g.phase_log], ["DEVELOP", "RECHARGE", "RESTAND"])
+        self.assertTrue(u.ready)
+
+    def test_04_intercept_without_breach(self):
+        g = new_game()
+        put(g, 1, "E0-035", ready=True)                 # Ready INTERCEPT: not a legal target
+        a = put(g, 0, "E0-009")                         # no BREACH
+        self.assertIn(g.players[1].leader, g.attack_targets(0, a))
+
+    def test_04_intercept_exhausted_does_not_protect(self):
+        g = new_game()
+        put(g, 1, "E0-035", ready=False)
+        b = put(g, 0, "E0-012")                         # BREACH
+        self.assertIn(g.players[1].leader, g.attack_targets(0, b))
+
+    def test_05_fortify_counts_against_breach(self):
+        g = new_game()
+        t = put(g, 1, "E0-034", ready=True)             # 1/3 FORTIFY -> DEF 4 while Ready
+        self.assertEqual(g.defense(t), 4)
+        b = put(g, 0, "E0-012")                         # BREACH 4/3: 4 >= 4
+        g.declare_attack(0, b, t)
+        self.assertNotIn(t, g.players[1].field)
+        t2 = put(g, 1, "E0-034", ready=True)
+        b2 = put(g, 0, "E0-008")                        # BREACH 2/1: 2 < 4
+        g.declare_attack(0, b2, t2)
+        self.assertIn(t2, g.players[1].field)
+
+    def test_06_redirect_only_to_legal_targets(self):
+        from multiverse.effects import _redirect_options
+        from multiverse.engine import Combat as C
+        g = new_game()
+        t = put(g, 1, "E0-061", ready=False)
+        ready = put(g, 1, "E0-063", ready=True)          # Ready, attacker has no BREACH: illegal
+        a = put(g, 0, "E0-009")
+        opts = _redirect_options(g, C(a, 0, t), only_characters=True)
+        self.assertNotIn(ready, opts)
+        self.assertEqual(opts, [])                       # no legal alternative: attack stays
+
+    def test_07_counterattack_scenarios(self):
+        g = new_game()                                   # Arbiter ATK 4
+        lo = put(g, 0, "E0-009")                         # DEF 3 <= 4: destroyed
+        g.declare_attack(0, lo, g.players[1].leader)
+        self.assertNotIn(lo, g.players[0].field)
+        hi = put(g, 0, "E0-042")                         # 5/6: DEF 6 > 4, survives
+        g.declare_attack(0, hi, g.players[1].leader)
+        self.assertIn(hi, g.players[0].field)
+
+    def test_07_leader_attacking_character_takes_no_counter(self):
+        g = new_game()
+        t = put(g, 1, "E0-042", ready=False)             # ATK 5 > Warlord ATK 5? no counter anyway
+        lead = g.players[0].leader
+        g.declare_attack(0, lead, t)
+        self.assertFalse(lead.defeated)
+        self.assertEqual(lead.seals, 5)
+        self.assertFalse(lead.ready)
+
+    def test_10_implicit_target_and_magistrates_seal(self):
+        g = new_game()
+        u = put(g, 1, "E0-031", ready=True, equip="E0-056")
+        self.assertTrue(g.protected_from(u, 0, "technique"))
+
+    def test_11_once_per_turn_follows_physical_card(self):
+        g = new_game()
+        inst = CardInst(CARDS["E0-057"], 1)
+        g.use_once(inst, "mantle")
+        self.assertTrue(g.once_used(inst, "mantle"))     # current behaviour (point 11 still OPEN)
+
+    def test_12_leader_vs_leader(self):
+        g = new_game()
+        a, d = g.players[0].leader, g.players[1].leader  # Warlord 5 vs Arbiter 4
+        g.declare_attack(0, a, d)
+        self.assertEqual(d.seals, 4)
+        self.assertFalse(a.defeated)
+        g2 = new_game("D1", "A1")
+        g2.declare_attack(0, g2.players[0].leader, g2.players[1].leader)   # 4 vs 5: fails
+        self.assertEqual(g2.players[1].leader.seals, 5)
+
+    def test_14_single_full_mulligan(self):
+        decks = load_decks()
+        a0, a1 = Fixed(mull=True), Fixed()
+        g = Game([decks["A1"][1], decks["D1"][1]], [LEADER_OF["A"], LEADER_OF["D"]], [a0, a1], seed=3)
+        g.setup()
+        self.assertEqual(a0.mull_calls, 1)
+        self.assertEqual(len(g.players[0].hand), 5)
+        total = len(g.players[0].hand) + len(g.players[0].deck) + len(g.players[0].seal_cards)
+        self.assertEqual(total, 40)                      # no card lost
+
+    def test_rush_cannot_attack_in_first_two_turns(self):
+        g = new_game()
+        g.turn = 1
+        g.players[0].temp_energy = 5
+        inst = CardInst(CARDS["E0-002"], 0)
+        g.players[0].hand.append(inst)
+        g.play_character(0, inst)
+        u = g.players[0].field[-1]
+        self.assertTrue(u.ready)
+        self.assertEqual(g.attack_targets(0, u), [])
+        g.turn = 2
+        self.assertEqual(g.attack_targets(0, u), [])
+
+
 class WholeGames(unittest.TestCase):
     def test_all_nine_decks_are_legal(self):
         for did, (_, ids) in load_decks().items():

@@ -33,7 +33,7 @@ class GreedyAgent:
         pl = g.players[p]
         if len(pl.hand) <= 1:
             return "2D"
-        castable_with_2 = [c for c in pl.hand if c.card.cost <= pl.base_energy + 2 and c.card.cost > pl.base_energy]
+        castable_with_2 = [c for c in pl.hand if c.card.cost <= pl.energy_available + 2 and c.card.cost > pl.energy_available]
         if len(pl.hand) >= 4 and castable_with_2:
             return "2E"
         return "1E1D"
@@ -188,11 +188,11 @@ class GreedyAgent:
 
     def order_top(self, g: Game, p: int, two: list):
         pl = g.players[p]
-        fits = [c for c in two if c.card.cost <= pl.base_energy + 2]
+        fits = [c for c in two if c.card.cost <= pl.energy_available + 2]
         return (fits or two)[0]
 
     def bottom_top(self, g: Game, p: int, inst) -> bool:
-        return inst.card.cost > g.players[p].base_energy + 2
+        return inst.card.cost > g.players[p].energy_available + 2
 
     def mirror_trap(self, g: Game, target: Unit, alts: list):
         return min(alts, key=lambda u: self._unit_value(g, u)) if self._unit_value(g, target) >= 3 else None

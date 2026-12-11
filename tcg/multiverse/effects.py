@@ -202,10 +202,8 @@ def _look_top(g: Game, p: int):
 def _redirect_options(g: Game, c: Combat, only_characters: bool) -> list:
     """Other legal targets on the defending side (REDIRECT, v1.1 §12.8)."""
     d = g.opp(c.att_player)
-    if g.R["redirect_rule"] == "any":
-        opts = [u for u in g.players[d].field if u is not c.target]
-    else:
-        opts = [x for x in g.attack_targets_ignoring_turn(c.att_player, c.attacker) if x is not c.target]
+    # point 06 APPROVED (11/12): only legal targets; the old "any" option was removed on the author's request
+    opts = [x for x in g.attack_targets_ignoring_turn(c.att_player, c.attacker) if x is not c.target]
     if only_characters:
         opts = [x for x in opts if isinstance(x, Unit)]
     return opts

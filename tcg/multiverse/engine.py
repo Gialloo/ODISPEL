@@ -18,16 +18,16 @@ RULES = {
     "max_copies": 3,
     "opening_hand": 5,             # v1.1 §5.1 (proposal), System C §6
     "field_slots": 5,
-    "base_energy_start": 1,        # STEP 1.1, System C §7.3 (not a card from the deck)
-    "base_energy_max": 10,
+    "base_energy_start": 0,        # Reconciliation 11/12 point 03 (System C): no automatic Energy. Old: 1 (STEP 1.1)
+    "auto_resource": False,        # point 03: no +1 Energy per turn from the deck. Old (v1.1): True
+    "base_energy_max": 10,         # only used when auto_resource is True
     "seals_from_deck": True,       # System C §6.3: Seals are taken from the Main Deck
     "no_attack_global_turns": 2,   # v1.1 §5.3 (APPROVED) — conflicts with STEP 1.6, see doc
     "intercept_mode": "literal",   # literal (v1.1 §9.11) | ready_blocks (any Ready INTERCEPT protects)
-    "redirect_rule": "legal",      # legal: new target must be a legal attack target | any: any own Character
+    "redirect_rule": "legal",      # point 06 APPROVED: new target must be legally attackable (only value)
     "leader_counterattack": True,  # v1.1 §9.6 (APPROVED); counter succeeds if Leader ATK >= attacker DEF
     "silence_blocks_triggered": False,  # Silence/Perfect Deception: 'activate' = activated abilities only
-    "energy_carryover": True,     # Core Rules Draft v0.1 §6.2 (11/12) + decklist note: unused Energy carries over. STEP 1.9 said it expired.
-                                   # The decklist note of 11/12 03:07 says the opposite: option kept.
+    "energy_carryover": True,      # point 01 APPROVED (11/12): unused Energy carries over, never reset at END
     "turn_limit": 80,              # global turns; reaching it is recorded as an anomaly, not a result
 }
 
@@ -153,6 +153,7 @@ class Game:
         self.result = None       # ('win', p) | ('draw', reason) | ('timeout',)
         self.loser_flags = [False, False]
         self.events: list = []
+        self.phase_log: list = []
         self.combat: Combat | None = None
         self.verbose = log
         self.stats = {"attacks": 0, "blocks": 0, "redirects": 0, "seals_broken": 0,
@@ -337,23 +338,28 @@ class Game:
         pl = self.players[p]
         pl.own_turns += 1
         self.log(f"--- turn {self.turn}: P{p} ({pl.leader.card.name}) ---")
-        # START: Ready (simultaneous), Resource Development, start triggers (STEP 1.2–1.3)
+        # START PHASE, point 02 APPROVED: A. DEVELOP -> B. RECHARGE -> C. RESTAND
+        pl.exhausted_resources = 0
+        if self.R["auto_resource"] and pl.own_turns > 1 and pl.base_energy < self.R["base_energy_max"] and pl.deck:
+            pl.resources.append(pl.deck.pop(0))          # old v1.1 rule, off by default
+        # A. DEVELOP: 2 DP -> 2E / 1E+1D / 2D, chosen in full before drawing (STEP 1.7)
+        choice = self.agents[p].choose_dp(self, p)
+        e, d = {"2E": (2, 0), "1E1D": (1, 1), "2D": (0, 2)}[choice]
+        self.phase_log.append(("DEVELOP", p, choice))
+        self.draw(p, d)
+        if self.check_end():
+            return
+        # B. RECHARGE: the Energy from DEVELOP becomes available; nothing else is generated
+        pl.temp_energy += e
+        self.phase_log.append(("RECHARGE", p, e))
+        # C. RESTAND: own Exhausted Characters (and the Leader) become Ready, unless an effect says otherwise
         for u in pl.field:
             if u.skip_ready > 0:
                 u.skip_ready -= 1
             else:
                 u.ready = True
         pl.leader.ready = True
-        pl.exhausted_resources = 0
-        if pl.own_turns > 1 and pl.base_energy < self.R["base_energy_max"] and pl.deck:
-            pl.resources.append(pl.deck.pop(0))
-        # DEVELOPMENT: 2 DP -> 2E / 1E+1D / 2D, chosen in full before drawing (STEP 1.7)
-        choice = self.agents[p].choose_dp(self, p)
-        e, d = {"2E": (2, 0), "1E1D": (1, 1), "2D": (0, 2)}[choice]
-        pl.temp_energy += e   # 0 at this point unless energy_carryover
-        self.draw(p, d)
-        if self.check_end():
-            return
+        self.phase_log.append(("RESTAND", p, None))
         # MAIN: free sequence of actions
         self.agents[p].main_phase(self, p)
         if self.result:

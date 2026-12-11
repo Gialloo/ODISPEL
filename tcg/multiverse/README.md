@@ -11,8 +11,13 @@ dell'Expansion 0 v1.0 e i 9 mazzi precostruiti. Serve a provare le regole e a bi
 
 Comandi (da `tcg/`):
 
-    python3 -m unittest discover -s multiverse/tests -t .        # 18 test di regole
+    python3 -m unittest discover -s multiverse/tests -t .        # 33 test di regole
     python3 -m multiverse.sim --games 10 --econ ALL               # 9 mazzi x 3 economie, 3.780 partite in ~4 s
     python3 -m multiverse.sim --games 10 --rule energy_carryover=False   # prova una variante
 
 I risultati vengono da un'IA a euristiche: indicano tendenze, non certificano il bilanciamento.
+
+## Versioni
+
+- **0.2 (11/12/2026)**: riconciliazione delle regole (vedi `../docs/CONTRADDIZIONI.md`): Start Phase DEVELOP → RECHARGE → RESTAND, nessuna Energy automatica, Energy conservata, REDIRECT solo legale. 33 test.
+- 0.1 (11/12/2026): prima versione, 90 carte, 9 mazzi, IA, simulatore, 18 test.
