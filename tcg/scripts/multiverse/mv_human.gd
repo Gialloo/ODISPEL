@@ -1,0 +1,100 @@
+class_name MVHuman
+extends RefCounted
+## Human player for MVGame: every decision becomes a request that the battle screen shows;
+## the screen calls answer() and the engine continues.
+##
+## Request kinds (req["kind"]):
+##   mulligan                     -> bool
+##   dp                           -> "2E" | "1E1D" | "2D"
+##   main                         -> {type: play|equip|technique|attack|end, ...}
+##   targets {options, n, key, optional}  -> Array (may be empty when optional)
+##   order_top {cards}            -> one of cards (kept on top)
+##   bottom_top {card}            -> bool (true = to the bottom)
+##   yes_no {text, key}           -> bool
+##   redirect {options, forced}   -> unit/leader or null
+##   defend {options, combat}     -> one of options or null (PASS)
+
+signal request(req: Dictionary)
+signal answered(value)
+
+var pending: Dictionary = {}
+
+
+func ask(req: Dictionary):
+	pending = req
+	request.emit(req)
+	var v = await answered
+	pending = {}
+	return v
+
+
+func answer(v) -> void:
+	if pending.is_empty():
+		return
+	answered.emit(v)
+
+
+func want_mulligan(g: MVGame, p: int) -> bool:
+	return bool(await ask({"kind": "mulligan"}))
+
+
+func choose_dp(g: MVGame, p: int) -> String:
+	return String(await ask({"kind": "dp"}))
+
+
+func main_phase(g: MVGame, p: int) -> void:
+	while g.result.is_empty():
+		var a: Dictionary = await ask({"kind": "main"})
+		match String(a.get("type", "")):
+			"end":
+				return
+			"play":
+				await g.play_character(p, a["card"])
+			"equip":
+				g.play_equipment(p, a["card"], a["unit"])
+			"technique":
+				await g.play_technique(p, a["card"], a.get("targets", []))
+			"attack":
+				await g.declare_attack(p, a["attacker"], a["target"])
+
+
+func choose_targets(g: MVGame, p: int, key: String, options: Array, n: int) -> Array:
+	var r = await ask({"kind": "targets", "options": options, "n": n, "key": key, "optional": true})
+	return r if r is Array else []
+
+
+func order_top(g: MVGame, p: int, two: Array):
+	return await ask({"kind": "order_top", "cards": two})
+
+
+func bottom_top(g: MVGame, p: int, inst) -> bool:
+	return bool(await ask({"kind": "bottom_top", "card": inst}))
+
+
+func mirror_trap(g: MVGame, target, alts: Array):
+	var r = await ask({"kind": "redirect", "options": alts, "forced": false, "source": "MIRROR TRAP", "target": target})
+	return r
+
+
+func mirror_sigil(g: MVGame, target, alts: Array):
+	return await ask({"kind": "redirect", "options": alts, "forced": false, "source": "MIRROR SIGIL", "target": target})
+
+
+func want_veil(g: MVGame, u) -> bool:
+	return bool(await ask({"kind": "yes_no", "key": "veil", "unit": u}))
+
+
+func want_bonus(g: MVGame, p: int, c) -> bool:
+	return true          # a free +1 ATK on your own attack: always taken, no extra click
+
+
+func want_def_bonus(g: MVGame, p: int, c) -> bool:
+	return true          # a free +1 DEF on your own defence: always taken
+
+
+func choose_redirect(g: MVGame, d: int, c, opts: Array, forced: bool):
+	return await ask({"kind": "redirect", "options": opts, "forced": forced, "source": "REDIRECT", "target": c.target})
+
+
+func defender_response(g: MVGame, d: int, c, options: Array):
+	return await ask({"kind": "defend", "options": options, "combat": c})

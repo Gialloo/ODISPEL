@@ -5,17 +5,18 @@ var play_panel: Control
 var sel_leader := ""
 var sel_deck := -1
 var sel_diff := "normal"
+var sel_mv_deck := ""
 
 
 func _ready() -> void:
 	theme = UIKit.theme()
 	UIKit.background(self, Color(0.3, 0.6, 1.0))
 	sel_diff = UIKit.profile().settings().get("default_difficulty", "normal")
-	var t := UIKit.title("DIGITAL TCG", 76)
+	var t := UIKit.title("MULTIVERSE TCG", 76)
 	t.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	t.offset_top = 40
 	add_child(t)
-	var sub := UIKit.label("Set 01 · Playable Build 1.3", 22, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	var sub := UIKit.label("Multiverse · Expansion 0 · Playable Build 2.0", 22, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	sub.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	sub.offset_top = 130
 	add_child(sub)
@@ -57,12 +58,16 @@ func _ready() -> void:
 ## Leader in vetrina ai lati del menu: lo schermo non resta vuoto e si capisce subito che è un gioco di carte.
 func _decor() -> void:
 	var vs := get_viewport_rect().size
-	var spots := [["razor", Vector2(40, 250), -10.0], ["varen", Vector2(150, 300), 6.0], ["nyx", Vector2(vs.x - 210, 270), 8.0]]
+	MVCards.load_all()
+	var spots := [["E0-L01", Vector2(40, 250), -10.0], ["E0-L02", Vector2(150, 300), 6.0], ["E0-L03", Vector2(vs.x - 210, 270), 8.0]]
 	for i in spots.size():
 		var sp: Array = spots[i]
-		var cv := CardView.new()
+		var ld := MVGame.Leader.new()
+		ld.card_data = MVCards.leader(sp[0])
+		ld.seals = int(ld.card_data["seals"])
+		var cv := MVCardView.new()
 		cv.interactive = false
-		cv.setup_leader(sp[0], Vector2(150, 210))
+		cv.setup_unit(null, ld, Vector2(150, 210))
 		cv.position = sp[1]
 		cv.pivot_offset = Vector2(75, 105)
 		cv.rotation_degrees = sp[2]
@@ -89,90 +94,63 @@ func _open_play() -> void:
 
 
 func _build_play() -> void:
+	# Multiverse TCG (11/12/2026): you choose one of the 9 preconstructed decks; the CPU gets another.
+	# The old leader/deck picker is in git history (rules v1, archived by the author's choice).
 	for ch in play_panel.get_children():
 		ch.queue_free()
+	MVCards.load_all()
 	var w := get_viewport_rect().size.x
 	var h := get_viewport_rect().size.y
-	var t := UIKit.title("PARTITA CONTRO CPU", 36)
+	if sel_mv_deck == "":
+		sel_mv_deck = "A1"
+	var t := UIKit.title("CHOOSE YOUR DECK", 36)
 	t.size = Vector2(w, 50)
 	t.position = Vector2(0, 14)
 	play_panel.add_child(t)
-	# 1. Leader
-	var lx := w * 0.5 - 3 * 165 * 0.5
-	for i in CardDB.leader_order.size():
-		var lid: String = CardDB.leader_order[i]
-		var cv := CardView.new().setup_leader(lid, Vector2(150, 210))
-		cv.position = Vector2(lx + i * 165, 74)
-		cv.selected = lid == sel_leader
-		cv.clicked.connect(func(_v):
-			sel_leader = lid
-			sel_deck = -1
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 10)
+	grid.position = Vector2(w * 0.5 - 3 * 270 * 0.5, 80)
+	for d in MVCards.decks:
+		var did: String = d["id"]
+		var ld := MVCards.leader(d["leader"])
+		var b := UIKit.button("%s · %s\n%s" % [did, d["name"], ld["name"]], func():
+			sel_mv_deck = did
 			UIKit.sfx("click")
-			_build_play())
-		play_panel.add_child(cv)
-	var l := CardDB.leader(sel_leader)
-	var desc := UIKit.label("Passiva: %s\nTecnica: %s" % [l["passive_text"], l["technique_text"]], 15, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+			_build_play(), Vector2(260, 70), 16)
+		var col: Color = MVCardView.ARCH_COLORS.get(String(ld["arch"]), UIKit.ACCENT)
+		b.add_theme_stylebox_override("normal", UIKit.box(col.darkened(0.7) if did != sel_mv_deck else col.darkened(0.35), col if did == sel_mv_deck else col.darkened(0.3), 12, 3 if did == sel_mv_deck else 2))
+		grid.add_child(b)
+	play_panel.add_child(grid)
+	var ld2 := MVCards.leader(MVCards.deck(sel_mv_deck)["leader"])
+	var desc := UIKit.label("Leader %s · ATK %d · %d Seals\n%s" % [ld2["name"], int(ld2["atk"]), int(ld2["seals"]), ld2["text"]], 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.size = Vector2(minf(w - 40, 1000), 70)
-	desc.position = Vector2(w * 0.5 - desc.size.x * 0.5, 292)
+	desc.size = Vector2(minf(w - 40, 900), 70)
+	desc.position = Vector2(w * 0.5 - desc.size.x * 0.5, 340)
 	play_panel.add_child(desc)
-	# 2. Mazzo
-	var decks: Array = UIKit.profile().pd.decks()
-	var valid: Array = []
-	for i in decks.size():
-		if decks[i].get("leader", "") == sel_leader and DeckValidator.validate(decks[i], UIKit.profile().pd.owned()).is_empty():
-			valid.append(i)
-	if sel_deck < 0 or not (sel_deck in valid):
-		sel_deck = valid[0] if not valid.is_empty() else -1
-	var dl := UIKit.label("Mazzo:", 20, UIKit.MUTED)
-	dl.position = Vector2(w * 0.5 - 420, 402)
-	play_panel.add_child(dl)
-	var dh := HBoxContainer.new()
-	dh.position = Vector2(w * 0.5 - 330, 390)
-	for i in valid:
-		var di: int = i
-		var b := UIKit.button(decks[i].get("name", "Mazzo"), func():
-			sel_deck = di
-			_build_play(), Vector2(200, 52), 18)
-		if di == sel_deck:
-			b.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), UIKit.GOLD, 12, 3))
-		dh.add_child(b)
-	if valid.is_empty():
-		dh.add_child(UIKit.label("Nessun mazzo valido per questo Leader: crealo nel Deck Builder.", 18, UIKit.DANGER))
-	play_panel.add_child(dh)
-	# 3. Difficoltà
-	var fl := UIKit.label("Difficoltà:", 20, UIKit.MUTED)
-	fl.position = Vector2(w * 0.5 - 440, 470)
-	play_panel.add_child(fl)
 	var fh := HBoxContainer.new()
-	fh.position = Vector2(w * 0.5 - 330, 458)
+	fh.position = Vector2(w * 0.5 - 330, 430)
 	for dkey in ["easy", "normal", "hard"]:
 		var dk: String = dkey
-		var b2 := UIKit.button({"easy": "Facile", "normal": "Normale", "hard": "Difficile"}[dk], func():
+		var b2 := UIKit.button({"easy": "Easy", "normal": "Normal", "hard": "Hard"}[dk], func():
 			sel_diff = dk
 			_build_play(), Vector2(200, 52), 18)
 		if dk == sel_diff:
 			b2.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), UIKit.GOLD, 12, 3))
 		fh.add_child(b2)
 	play_panel.add_child(fh)
-	var rw := UIKit.label("Ricompense: vittoria %d · sconfitta %d crediti%s" % [Rewards.for_result("win", sel_diff), Rewards.for_result("loss", sel_diff),
-		("" if UIKit.profile().pd.data["first_wins"].get(sel_diff, false) else " · bonus prima vittoria +%d" % Rewards.first_win_bonus(sel_diff))], 17, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	rw.size = Vector2(w, 30)
-	rw.position = Vector2(0, 524)
-	play_panel.add_child(rw)
 	var go := HBoxContainer.new()
 	go.position = Vector2(w * 0.5 - 250, h - 110)
-	go.add_child(UIKit.button("Annulla", func():
+	go.add_child(UIKit.button("Back", func():
 		play_panel.queue_free()
 		play_panel = null, Vector2(200, 64)))
-	var start := UIKit.button("GIOCA", _start, Vector2(280, 64), 28)
-	start.disabled = sel_deck < 0
+	var start := UIKit.button("PLAY", _start, Vector2(280, 64), 28)
 	start.add_theme_stylebox_override("normal", UIKit.box(Color(0.35, 0.22, 0.05), UIKit.GOLD, 14, 3))
 	go.add_child(start)
 	play_panel.add_child(go)
 
 
 func _start() -> void:
-	var deck: Dictionary = UIKit.profile().pd.decks()[sel_deck]
-	UIKit.profile().match_config = {"deck": deck.duplicate(true), "difficulty": sel_diff}
-	UIKit.go(get_tree(), "battle")
+	UIKit.profile().match_config = {"mv_deck": sel_mv_deck, "difficulty": sel_diff}
+	UIKit.go(get_tree(), "mv_battle")
