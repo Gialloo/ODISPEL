@@ -48,7 +48,7 @@ func _show_list() -> void:
 		var errs := DeckValidator.validate(dk, P.pd.owned())
 		var row := HBoxContainer.new()
 		var l := CardDB.leader(dk.get("leader", ""))
-		var info := UIKit.label("%s  ·  Leader %s  ·  %d carte  ·  %s" % [dk.get("name", "Mazzo"), l.get("name", "?"), _total(dk), "valido" if errs.is_empty() else "NON valido: " + String(errs[0])], 20, UIKit.TEXT if errs.is_empty() else UIKit.DANGER)
+		var info := UIKit.label(tr("%s  ·  Leader %s  ·  %d carte  ·  %s") % [dk.get("name", "Mazzo"), l.get("name", "?"), _total(dk), "valido" if errs.is_empty() else "NON valido: " + String(errs[0])], 20, UIKit.TEXT if errs.is_empty() else UIKit.DANGER)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
 		var idx := i
@@ -224,7 +224,7 @@ func _refresh() -> void:
 			row.add_child(UIKit.button("+", func(): _add(cid3), Vector2(40, 34), 18))
 			deck_box.add_child(row)
 	var total := _total(editing)
-	count_label.text = "%s · %d / 40 carte" % [CardDB.leader(editing["leader"])["name"], total]
+	count_label.text = tr("%s · %d / 40 carte") % [CardDB.leader(editing["leader"])["name"], total]
 	count_label.add_theme_color_override("font_color", UIKit.GOLD if total == 40 else UIKit.ACCENT)
 	var errs := DeckValidator.validate(editing, owned)
 	err_label.text = "Mazzo valido." if errs.is_empty() else " · ".join(PackedStringArray(errs.slice(0, 3)))

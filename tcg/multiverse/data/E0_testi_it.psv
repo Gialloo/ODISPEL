@@ -1,0 +1,67 @@
+# Testi delle carte E0 in italiano (v1.0.2). Id|testo. Parole chiave in italiano (11/12/2026, richiesta dell'autore: in italiano tutto il gioco è in italiano).
+E0-003|Quando questo Personaggio attacca un Personaggio avversario, ottiene +1 ATK per quel combattimento.
+E0-007|Quando questo Personaggio attacca, ottiene +1 ATK per quel combattimento.
+E0-010|Quando questo Personaggio attacca, un altro Personaggio alleato ottiene +1 ATK fino alla fine del turno.
+E0-013|All'ingresso: un altro Personaggio alleato ottiene +1 ATK fino alla fine del turno.
+E0-014|Una volta per turno, quando un altro Personaggio alleato dichiara un attacco, puoi dargli +1 ATK per quel combattimento.
+E0-015|All'ingresso: gli altri Personaggi alleati ottengono +1 ATK fino alla fine del turno.
+E0-016|PRINCIPALE — Scegli un Personaggio alleato. Ottiene +1 ATK fino alla fine del turno.
+E0-017|PRINCIPALE — Scegli un Personaggio alleato. Ottiene +2 ATK fino alla fine del turno e in questo turno può attaccare i Personaggi avversari Pronti.
+E0-018|PRINCIPALE — Distruggi un Personaggio avversario con DEF 2 o meno.
+E0-019|REAZIONE — BLOCCO 2.
+E0-020|PRINCIPALE — Fino a due Personaggi alleati ottengono +1 ATK ciascuno fino alla fine del turno.
+E0-021|PRINCIPALE — Scegli un Personaggio alleato. Ottiene +2 ATK fino alla fine del turno.
+E0-022|REAZIONE — BLOCCO 4.
+E0-023|PRINCIPALE — Tutti i Personaggi alleati ottengono +2 ATK fino alla fine del turno.
+E0-024|Il Personaggio equipaggiato ottiene +1 ATK.
+E0-025|Il Personaggio equipaggiato ottiene +1 ATK e ha BRECCIA.
+E0-026|Il Personaggio equipaggiato ottiene +1 ATK e +1 DEF.
+E0-027|Il Personaggio equipaggiato ottiene +2 ATK e -1 DEF.
+E0-028|Una volta per turno, quando il Personaggio equipaggiato distrugge in combattimento un Personaggio avversario, ottieni 1 Energia temporanea.
+E0-029|Il Personaggio equipaggiato ottiene +1 ATK. Finché il Personaggio equipaggiato è Pronto, gli altri Personaggi alleati ottengono +1 ATK durante i propri attacchi.
+E0-030|Il Personaggio equipaggiato ottiene +2 ATK e +1 DEF. Quando attacca un Leader avversario, ottiene un ulteriore +1 ATK per quel combattimento.
+E0-036|All'ingresso: rendi Esausto un Personaggio avversario con ATK 2 o meno.
+E0-038|All'ingresso: rendi Esausto un Personaggio avversario con ATK 3 o meno.
+E0-039|Ogni volta che questo Personaggio sopravvive a un combattimento come difensore, ottiene +1 ATK fino alla fine del turno.
+E0-040|Quando questo Personaggio attacca, se la sua DEF attuale è maggiore della DEF stampata, ottiene +1 ATK per quel combattimento.
+E0-043|Una volta per turno, quando un Personaggio avversario dichiara un attacco, quel Personaggio ottiene -1 ATK per quel combattimento.
+E0-044|All'ingresso: rendi Esausti fino a due Personaggi avversari con ATK 3 o meno.
+E0-045|Finché questo Personaggio è Pronto, il tuo Leader non può essere scelto come bersaglio di effetti avversari.
+E0-046|PRINCIPALE — Scegli un Personaggio alleato. Ottiene +2 DEF fino alla fine del turno.
+E0-047|PRINCIPALE — Rendi Esausto un Personaggio avversario con ATK 2 o meno.
+E0-048|REAZIONE — BLOCCO 3.
+E0-049|PRINCIPALE — Scegli un Personaggio avversario. Le sue abilità non hanno effetto fino alla fine del turno.
+E0-050|PRINCIPALE — Scegli un Personaggio alleato. Ottiene +1 ATK fino alla fine del turno per ogni Personaggio alleato con DEF attuale maggiore della DEF stampata, fino a +2 ATK.
+E0-051|PRINCIPALE — Rendi Esausti fino a due Personaggi avversari con ATK 3 o meno.
+E0-052|REAZIONE — BLOCCO 5.
+E0-053|PRINCIPALE — Distruggi un Personaggio avversario Esausto con costo stampato 4 o meno.
+E0-054|Il Personaggio equipaggiato ottiene +1 DEF.
+E0-055|Il Personaggio equipaggiato ottiene +2 DEF.
+E0-056|Il Personaggio equipaggiato ottiene +1 DEF e non può essere scelto come bersaglio di Tecniche avversarie.
+E0-057|Il Personaggio equipaggiato ottiene +1 DEF. Una volta per turno, quando sopravvive a un combattimento come difensore, ottiene +1 ATK fino alla fine del turno.
+E0-058|Il Personaggio equipaggiato ottiene +1 DEF. Finché è Pronto, gli altri Personaggi alleati ottengono +1 DEF.
+E0-059|Una volta per turno, quando il Personaggio equipaggiato viene attaccato, il Personaggio attaccante ottiene -1 ATK per quel combattimento.
+E0-060|Il Personaggio equipaggiato ottiene +1 ATK e +2 DEF. La prima volta in ogni turno in cui verrebbe distrutto in combattimento, previeni quella distruzione.
+E0-062|Ogni volta che questo Personaggio attacca, guarda la prima carta del tuo Mazzo Principale. Puoi metterla in fondo al Mazzo Principale.
+E0-064|All'ingresso: il tuo avversario rivela la sua mano.
+E0-066|All'ingresso: guarda le prime due carte del tuo Mazzo Principale. Metti una in cima e l'altra in fondo al Mazzo Principale.
+E0-067|Una volta per turno, quando questo Personaggio viene attaccato, puoi reindirizzare quell'attacco su un altro Personaggio legale che controlli. Non può reindirizzare un attacco già reindirizzato.
+E0-071|All'ingresso: il tuo avversario scarta una carta a caso dalla sua mano.
+E0-072|La prima volta in ogni turno in cui questo Personaggio diventa bersaglio di un effetto avversario, annulla quell'effetto.
+E0-073|All'ingresso: fai tornare in mano al proprietario un Personaggio avversario Esausto con costo stampato 3 o meno.
+E0-074|Una volta per turno, quando un Personaggio avversario dichiara un attacco, puoi reindirizzare quell'attacco su un altro Personaggio legale che controlli. Non può reindirizzare un attacco già reindirizzato.
+E0-075|All'ingresso: fai tornare in mano al proprietario un Personaggio avversario con costo stampato 5 o meno.
+E0-077|REAZIONE — Quando un Personaggio avversario dichiara un attacco, reindirizza quell'attacco su un altro bersaglio legale. Non può reindirizzare un attacco già reindirizzato.
+E0-078|PRINCIPALE — Fai tornare in mano al proprietario un Personaggio alleato.
+E0-079|PRINCIPALE — Scegli un Personaggio avversario Esausto. Non torna Pronto durante la prossima Fase iniziale del suo controllore.
+E0-080|PRINCIPALE — Il tuo avversario scarta una carta a caso dalla sua mano.
+E0-081|REAZIONE — Quando una Tecnica avversaria ha come bersaglio esattamente un Personaggio che controlli, cambia il bersaglio con un altro Personaggio legale che controlli.
+E0-082|PRINCIPALE — Fai tornare in mano al proprietario un Personaggio avversario Esausto con costo stampato 4 o meno.
+E0-083|PRINCIPALE — Scegli un Personaggio avversario. Non può attaccare e le sue abilità non hanno effetto fino alla fine del prossimo turno del suo controllore.
+E0-086|Una volta per turno, ogni volta che il Personaggio equipaggiato attacca, guarda la prima carta del tuo Mazzo Principale. Puoi metterla in fondo al Mazzo Principale.
+E0-087|Il Personaggio equipaggiato non può essere scelto come bersaglio di Tecniche avversarie finché è Pronto.
+E0-089|Una volta per turno, quando un effetto avversario ha come bersaglio il Personaggio equipaggiato, puoi cambiare il bersaglio con un altro Personaggio legale che controlli.
+E0-090|La prima volta in ogni turno in cui il Personaggio equipaggiato verrebbe distrutto in combattimento, puoi invece farlo tornare in mano al proprietario.
+E0-L01|Una volta per turno, quando un Personaggio alleato attacca, puoi dargli +1 ATK per quel combattimento.
+E0-L02|Una volta per turno, quando un Personaggio alleato viene attaccato, puoi dargli +1 DEF per quel combattimento.
+E0-L03|Una volta per turno, quando un Personaggio avversario dichiara un attacco, puoi usare DEVIA. Un attacco non può essere reindirizzato più di una volta.

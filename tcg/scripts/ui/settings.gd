@@ -14,6 +14,19 @@ func _ready() -> void:
 	vb.position = Vector2(get_viewport_rect().size.x * 0.5 - 330, 100)
 	vb.add_theme_constant_override("separation", 14)
 	add_child(vb)
+	var lh := HBoxContainer.new()
+	lh.add_child(_lab("Lingua"))
+	var lo := OptionButton.new()
+	lo.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # i nomi delle lingue restano nella loro lingua
+	for code in Lang.CODES:
+		lo.add_item(Lang.NAMES[code])
+	lo.select(maxi(0, Lang.CODES.find(TranslationServer.get_locale().substr(0, 2))))
+	lo.custom_minimum_size = Vector2(220, 46)
+	lo.item_selected.connect(func(i):
+		P.set_setting("language", Lang.CODES[i])
+		get_tree().reload_current_scene())
+	lh.add_child(lo)
+	vb.add_child(lh)
 	var audio := CheckButton.new()
 	audio.text = "Audio"
 	audio.button_pressed = s.get("audio", true)

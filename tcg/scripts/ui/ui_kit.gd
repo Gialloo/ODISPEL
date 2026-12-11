@@ -13,6 +13,7 @@ const DANGER := Color(1.0, 0.35, 0.35)
 const SCENES := {
 	"menu": "res://scenes/main_menu/main_menu.tscn",
 	"battle": "res://scenes/battle/battle.tscn",
+	"mv_battle": "res://scenes/mv_battle/mv_battle.tscn",   # Multiverse TCG (11/12/2026): replaces the old battle
 	"collection": "res://scenes/collection/collection.tscn",
 	"deck_builder": "res://scenes/deck_builder/deck_builder.tscn",
 	"shop": "res://scenes/shop/shop.tscn",
@@ -197,7 +198,7 @@ static func top_bar(parent: Control, title_text: String, back: Callable) -> HBox
 	var cr := label("", 24, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	cr.name = "Credits"
 	cr.custom_minimum_size.x = 210
-	cr.text = "Crediti: %d" % profile().pd.credits()
+	cr.text = TranslationServer.translate("Crediti: %d") % profile().pd.credits()
 	bar.add_child(cr)
 	parent.add_child(bar)
 	return bar

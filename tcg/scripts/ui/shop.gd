@@ -21,15 +21,15 @@ func _ready() -> void:
 	vb.custom_minimum_size = Vector2(540, 0)
 	add_child(vb)
 	vb.add_child(UIKit.label(pk["name"], 32, UIKit.GOLD))
-	vb.add_child(UIKit.label("Prezzo: %d crediti · %d carte" % [int(pk["price"]), _count()], 22, UIKit.TEXT))
+	vb.add_child(UIKit.label(tr("Prezzo: %d crediti · %d carte") % [int(pk["price"]), _count()], 22, UIKit.TEXT))
 	var s1: Dictionary = pk["slots"][0]["rates"]
 	var s2: Dictionary = pk["slots"][1]["rates"]
-	var odds := "Carte 1-3: Common %d%% · Uncommon %d%%\nCarte 4-5: Rare %d%% · Epic %d%% · Legendary %d%%\nVersioni: Standard %d%% · Variant %d%% · Alternative Art %d%%\nAlmeno una Rare o superiore in ogni pacchetto.\nLa rarità è collezionistica: non rende una carta più forte." % [
+	var odds := tr("Carte 1-3: Common %d%% · Uncommon %d%%\nCarte 4-5: Rare %d%% · Epic %d%% · Legendary %d%%\nVersioni: Standard %d%% · Variant %d%% · Alternative Art %d%%\nAlmeno una Rare o superiore in ogni pacchetto.\nLa rarità è collezionistica: non rende una carta più forte.") % [
 		int(s1.get("C", 0)), int(s1.get("U", 0)), int(s2.get("R", 0)), int(s2.get("E", 0)), int(s2.get("L", 0)),
 		int(vr["standard"]), int(vr["variant"]), int(vr["alt_art"])]
 	var ol := UIKit.label(odds, 17, UIKit.MUTED)
 	vb.add_child(ol)
-	var buy := UIKit.button("ACQUISTA E APRI (%d)" % int(pk["price"]), _buy, Vector2(340, 70), 24)
+	var buy := UIKit.button(tr("ACQUISTA E APRI (%d)") % int(pk["price"]), _buy, Vector2(340, 70), 24)
 	buy.disabled = P.pd.credits() < int(pk["price"])
 	buy.add_theme_stylebox_override("normal", UIKit.box(Color(0.35, 0.22, 0.05), UIKit.GOLD, 14, 3))
 	vb.add_child(buy)

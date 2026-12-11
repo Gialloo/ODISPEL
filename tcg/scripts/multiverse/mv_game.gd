@@ -1,0 +1,1042 @@
+class_name MVGame
+extends RefCounted
+## Multiverse TCG rules engine (Core Rules reconciliation 0.4, 11/12/2026).
+## GDScript port of tcg/multiverse/engine.py + effects.py: same rules, same card behaviour.
+## Every decision is asked to agents[p] with `await`: the AI answers at once (the game then runs
+## synchronously, which is what tests and simulations use), the human agent waits for the UI.
+## Rules choices and their sources: tcg/docs/CONTRADDIZIONI.md.
+
+signal changed            # something visible changed: the UI redraws
+signal game_over(result)
+
+const FIELD_SLOTS := 5
+const OPENING_HAND := 5
+const NO_ATTACK_GLOBAL_TURNS := 2
+const DECK_MIN := 40
+const DECK_MAX := 60
+const MAX_COPIES := 3
+const TURN_LIMIT := 80
+
+static var _iid := 0
+
+
+static func next_iid() -> int:
+	_iid += 1
+	return _iid
+
+
+class CardInst extends RefCounted:
+	var card: Dictionary
+	var owner := 0
+	var iid := 0
+
+	func _init(c: Dictionary, o: int) -> void:
+		card = c
+		owner = o
+		iid = MVGame.next_iid()
+
+	func cid() -> String:
+		return String(card["id"])
+
+
+class Unit extends RefCounted:
+	var is_leader := false
+	var inst: CardInst
+	var controller := 0
+	var ready := false
+	var equip: CardInst = null
+	var mods: Array = []          # [stat, value, expires_after_global_turn]
+	var breach_until := -1
+	var skip_ready := 0
+	var no_attack_until := -1
+	var no_ability_until := -1
+	var entered_turn := 0
+
+	func card() -> Dictionary:
+		return inst.card
+
+	func cid() -> String:
+		return String(inst.card["id"])
+
+	func name() -> String:
+		return String(inst.card["name"])
+
+
+class Leader extends RefCounted:
+	var is_leader := true
+	var card_data: Dictionary
+	var controller := 0
+	var seals := 0
+	var ready := true
+	var defeated := false
+
+	func card() -> Dictionary:
+		return card_data
+
+	func cid() -> String:
+		return String(card_data["id"])
+
+	func name() -> String:
+		return String(card_data["name"])
+
+	func base_atk() -> int:
+		return maxi(0, int(card_data["atk"]))
+
+
+class Player extends RefCounted:
+	var idx := 0
+	var leader: Leader
+	var deck: Array = []          # CardInst, index 0 = top
+	var hand: Array = []
+	var discard: Array = []
+	var exile: Array = []
+	var seal_cards: Array = []
+	var temp_energy := 0          # Energy from DP: carries over between turns (point 01)
+	var bonus_energy := 0         # "temporary Energy" from card text (E0-028): expires at END
+	var field: Array = []         # Unit
+	var own_turns := 0
+	var hand_revealed_turn := -1
+	var last_dp := ""
+
+	func energy() -> int:
+		return temp_energy + bonus_energy
+
+
+class Combat extends RefCounted:
+	var attacker               # Unit or Leader
+	var att_player := 0
+	var target                 # Unit or Leader
+	var atk_mod := 0
+	var def_mod := 0
+	var redirected := false
+	var defender_used := ""    # BLOCK | REACTION | PASS
+
+
+var players: Array = []
+var agents: Array = []
+var rng := RandomNumberGenerator.new()
+var turn := 0                  # global turn (1 = first turn of the game)
+var active := 0
+var first := 0
+var phase := "setup"           # setup, develop, main, combat, end, over
+var once: Dictionary = {}      # "iid:key" -> global turn
+var wraith_hit: Dictionary = {}
+var result: Dictionary = {}    # {} running | {win: p} | {draw: reason} | {timeout: true}
+var loser_flags := [false, false]
+var combat: Combat = null
+var log_lines: Array = []
+var events: Array = []         # {t, ...} for the UI
+var verbose := false
+var stats := {"attacks": 0, "blocks": 0, "redirects": 0, "seals_broken": 0, "destroyed": 0,
+	"counter_kills": 0, "techniques": 0}
+
+
+# ------------------------------------------------------------------ setup
+
+func _init(deck_ids: Array, leader_ids: Array, agent_list: Array, seed_value: int = 0) -> void:
+	MVCards.load_all()
+	if seed_value != 0:
+		rng.seed = seed_value
+	else:
+		rng.randomize()
+	agents = agent_list
+	for i in 2:
+		var pl := Player.new()
+		pl.idx = i
+		var ld := Leader.new()
+		ld.card_data = MVCards.leader(leader_ids[i])
+		ld.controller = i
+		ld.seals = int(ld.card_data.get("seals", 5))
+		pl.leader = ld
+		for cid in deck_ids[i]:
+			pl.deck.append(CardInst.new(MVCards.card(cid), i))
+		players.append(pl)
+
+
+static func check_deck(ids: Array) -> String:
+	if ids.size() < DECK_MIN or ids.size() > DECK_MAX:
+		return "deck size %d (must be %d-%d)" % [ids.size(), DECK_MIN, DECK_MAX]
+	var count := {}
+	for c in ids:
+		count[c] = int(count.get(c, 0)) + 1
+		if count[c] > MAX_COPIES:
+			return "more than %d copies of %s" % [MAX_COPIES, c]
+		if MVCards.card(c).is_empty():
+			return "unknown card " + c
+	return ""
+
+
+func _shuffle(arr: Array) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t = arr[i]
+		arr[i] = arr[j]
+		arr[j] = t
+
+
+func glog(msg: String) -> void:
+	log_lines.append(msg)
+	if verbose:
+		print(msg)
+
+
+func ev(d: Dictionary) -> void:
+	events.append(d)
+	changed.emit()
+
+
+func opp(p: int) -> int:
+	return 1 - p
+
+
+func all_units() -> Array:
+	return players[0].field + players[1].field
+
+
+func on_field(u) -> bool:
+	if u == null or u.is_leader:
+		return false
+	return u in players[u.controller].field
+
+
+## Plays a whole game. Returns the result dictionary.
+func play() -> Dictionary:
+	await setup()
+	while result.is_empty():
+		turn += 1
+		if turn > TURN_LIMIT:
+			result = {"timeout": true}
+			break
+		await take_turn(active)
+		active = opp(active)
+	phase = "over"
+	ev({"t": "over", "result": result})
+	game_over.emit(result)
+	return result
+
+
+func setup() -> void:
+	first = rng.randi_range(0, 1)
+	active = first
+	for pl in players:
+		_shuffle(pl.deck)
+	for pl in players:
+		draw(pl.idx, OPENING_HAND)
+	ev({"t": "setup", "first": first})
+	# one optional, full mulligan per player, no penalty (point 14)
+	for pl in players:
+		if await agents[pl.idx].want_mulligan(self, pl.idx):
+			pl.deck.append_array(pl.hand)
+			pl.hand.clear()
+			_shuffle(pl.deck)
+			draw(pl.idx, OPENING_HAND)
+			glog(tr("P%d mulligans") % pl.idx)
+			ev({"t": "mulligan", "p": pl.idx})
+	# Seals are taken from the top of the Main Deck (System C §6.3)
+	for pl in players:
+		var n := int(pl.leader.card_data["seals"])
+		for k in n:
+			if not pl.deck.is_empty():
+				pl.seal_cards.append(pl.deck.pop_front())
+		pl.leader.seals = pl.seal_cards.size()
+	changed.emit()
+
+
+# ------------------------------------------------------------------ turn
+
+func take_turn(p: int) -> void:
+	var pl: Player = players[p]
+	pl.own_turns += 1
+	glog(tr("--- turn %d: P%d ---") % [turn, p])
+	ev({"t": "turn", "p": p, "turn": turn})
+	# START PHASE (point 02): A. DEVELOP -> B. RECHARGE -> C. RESTAND
+	phase = "develop"
+	var choice: String = await agents[p].choose_dp(self, p)
+	if not choice in ["2E", "1E1D", "2D"]:
+		choice = "1E1D"
+	pl.last_dp = choice
+	var e := {"2E": 2, "1E1D": 1, "2D": 0}[choice] as int
+	var d := 2 - e
+	ev({"t": "develop", "p": p, "choice": choice})
+	draw(p, d)
+	if check_end():
+		return
+	pl.temp_energy += e                       # B. RECHARGE
+	for u in pl.field:                        # C. RESTAND
+		if u.skip_ready > 0:
+			u.skip_ready -= 1
+		else:
+			u.ready = true
+	pl.leader.ready = true
+	changed.emit()
+	# MAIN PHASE
+	phase = "main"
+	await agents[p].main_phase(self, p)
+	if not result.is_empty():
+		return
+	# END PHASE: unused DP Energy stays (point 01); card "temporary Energy" expires
+	phase = "end"
+	pl.bonus_energy = 0
+	for u in all_units():
+		u.mods = u.mods.filter(func(m): return int(m[2]) > turn)
+	check_end()
+	changed.emit()
+
+
+func check_end() -> bool:
+	if not result.is_empty():
+		return true
+	var lost := [loser_flags[0] or players[0].leader.defeated, loser_flags[1] or players[1].leader.defeated]
+	if lost[0] and lost[1]:
+		result = {"draw": "simultaneous"}
+	elif lost[0] or lost[1]:
+		result = {"win": 1 if lost[0] else 0}
+	return not result.is_empty()
+
+
+func draw(p: int, n: int) -> void:
+	var pl: Player = players[p]
+	for k in n:
+		if pl.deck.is_empty():
+			loser_flags[p] = true          # Deck-Out
+			glog(tr("P%d cannot complete a draw: Deck-Out") % p)
+			ev({"t": "deckout", "p": p})
+			return
+		pl.hand.append(pl.deck.pop_front())
+	if n > 0:
+		ev({"t": "draw", "p": p, "n": n})
+
+
+# ------------------------------------------------------------------ once per turn (New Object Rule)
+
+func once_used(inst: CardInst, key: String) -> bool:
+	return once.get("%d:%s" % [inst.iid, key], -99) == turn
+
+
+func use_once(inst: CardInst, key: String) -> void:
+	once["%d:%s" % [inst.iid, key]] = turn
+
+
+func once_used_leader(p: int, key: String) -> bool:
+	return once.get("L%d:%s" % [p, key], -99) == turn
+
+
+func use_leader_once(p: int, key: String) -> void:
+	once["L%d:%s" % [p, key]] = turn
+
+
+# ------------------------------------------------------------------ stats
+
+const EQUIP_STATS := {
+	"E0-024": [1, 0], "E0-025": [1, 0], "E0-026": [1, 1], "E0-027": [2, -1],
+	"E0-029": [1, 0], "E0-030": [2, 1],
+	"E0-054": [0, 1], "E0-055": [0, 2], "E0-056": [0, 1], "E0-057": [0, 1], "E0-058": [0, 1],
+	"E0-060": [1, 2],
+	"E0-084": [0, 1], "E0-085": [1, 0], "E0-088": [1, 1],
+}
+
+
+func has_kw(u, kw: String) -> bool:
+	if u.is_leader:
+		return false
+	if MVCards.has_kw(u.card(), kw):
+		return true
+	if kw == "BREACH":
+		if u.breach_until >= turn:
+			return true
+		if u.equip != null and u.equip.cid() == "E0-025":
+			return true
+	return false
+
+
+func atk(u, c: Combat = null) -> int:
+	if u.is_leader:
+		var lv: int = u.base_atk()
+		if c != null and c.attacker == u:
+			lv += c.atk_mod
+		return maxi(0, lv)
+	var v := int(u.card()["atk"])
+	for m in u.mods:
+		if m[0] == "atk":
+			v += int(m[1])
+	if u.equip != null:
+		v += int(EQUIP_STATS.get(u.equip.cid(), [0, 0])[0])
+	if c != null and c.attacker == u:
+		v += c.atk_mod
+		for o in players[u.controller].field:     # BATTLE STANDARD
+			if o != u and o.ready and o.equip != null and o.equip.cid() == "E0-029":
+				v += 1
+	return maxi(0, v)
+
+
+func defense(u, c: Combat = null) -> int:
+	var v := int(u.card()["def"])
+	for m in u.mods:
+		if m[0] == "def":
+			v += int(m[1])
+	if u.equip != null:
+		v += int(EQUIP_STATS.get(u.equip.cid(), [0, 0])[1])
+	if MVCards.has_kw(u.card(), "FORTIFY") and u.ready:
+		v += 1
+	for o in players[u.controller].field:         # CITADEL STANDARD
+		if o != u and o.ready and o.equip != null and o.equip.cid() == "E0-058":
+			v += 1
+	if c != null and c.target == u:
+		v += c.def_mod
+	return maxi(0, v)
+
+
+func add_mod(u, stat: String, value: int) -> void:
+	u.mods.append([stat, value, turn])
+	ev({"t": "mod", "unit": u, "stat": stat, "v": value})
+
+
+func abilities_on(u) -> bool:
+	if u.is_leader:
+		return true
+	return u.no_ability_until < turn          # Silence Decree / Perfect Deception (v1.0.2)
+
+
+# ------------------------------------------------------------------ zones
+
+func leave_field(u: Unit, dest: String) -> void:
+	var pl: Player = players[u.controller]
+	if not u in pl.field:
+		return
+	pl.field.erase(u)
+	var owner: Player = players[u.inst.owner]
+	u.inst.iid = next_iid()                   # New Object Rule (point 11)
+	if u.equip != null:
+		u.equip.iid = next_iid()
+		players[u.equip.owner].discard.append(u.equip)
+		u.equip = null
+	match dest:
+		"hand":
+			owner.hand.append(u.inst)
+		"exile":
+			owner.exile.append(u.inst)
+		_:
+			owner.discard.append(u.inst)
+
+
+func destroy(u: Unit, cause: String) -> bool:
+	if not on_field(u):
+		return false
+	var e := "" if u.equip == null else u.equip.cid()
+	if cause == "combat" and e == "E0-090" and not once_used(u.equip, "veil"):
+		if await agents[u.controller].want_veil(self, u):
+			use_once(u.equip, "veil")
+			glog(tr("VEIL OF THE UNSEEN: %s returns to hand") % u.name())
+			ev({"t": "veil", "unit": u})
+			leave_field(u, "hand")
+			return false
+	if cause == "combat" and e == "E0-060" and not once_used(u.equip, "bulwark"):
+		use_once(u.equip, "bulwark")
+		glog(tr("SOVEREIGN BULWARK prevents the destruction of ") + u.name())
+		ev({"t": "prevent", "unit": u})
+		return false
+	glog(tr("%s is destroyed (%s)") % [u.name(), tr(cause)])
+	stats["destroyed"] += 1
+	ev({"t": "destroy", "unit": u, "cause": cause})
+	leave_field(u, "discard")
+	return true
+
+
+func bounce(u: Unit) -> void:
+	glog(tr("%s returns to its owner's hand") % u.name())
+	ev({"t": "bounce", "unit": u})
+	leave_field(u, "hand")
+
+
+func exhaust(u: Unit) -> void:
+	u.ready = false
+	ev({"t": "exhaust", "unit": u})
+
+
+func pay(p: int, n: int) -> bool:
+	var pl: Player = players[p]
+	if n > pl.energy():
+		return false
+	var b := mini(pl.bonus_energy, n)         # temporary Energy first: it expires at END
+	pl.bonus_energy -= b
+	pl.temp_energy -= n - b
+	return true
+
+
+func random_discard(p: int) -> void:
+	var pl: Player = players[p]
+	if pl.hand.is_empty():
+		return
+	var c = pl.hand[rng.randi_range(0, pl.hand.size() - 1)]
+	pl.hand.erase(c)
+	pl.discard.append(c)
+	glog(tr("P%d discards %s at random") % [p, c.card["name"]])
+	ev({"t": "discard", "p": p, "card": c})
+
+
+# ------------------------------------------------------------------ targeting
+
+func protected_from(u: Unit, by_player: int, kind: String) -> bool:
+	if u.controller == by_player:
+		return false
+	var e := "" if u.equip == null else u.equip.cid()
+	if kind == "technique" and e == "E0-056":
+		return true
+	if kind == "technique" and e == "E0-087" and u.ready:
+		return true
+	return false
+
+
+func legal_targets(by_player: int, kind: String, side: String, cond: Callable) -> Array:
+	var sp := by_player if side == "friendly" else opp(by_player)
+	var res: Array = []
+	for u in players[sp].field:
+		if protected_from(u, by_player, kind):
+			continue
+		if cond.is_valid() and not cond.call(u):
+			continue
+		res.append(u)
+	return res
+
+
+func find_hand(p: int, cid: String) -> CardInst:
+	for c in players[p].hand:
+		if c.cid() == cid:
+			return c
+	return null
+
+
+## Target-change and negation responses of the targeted player. Returns the final targets,
+## or null if the whole effect is negated (Mirror Wraith).
+func apply_targeting(by_player: int, kind: String, targets: Array, cond: Callable, effect_name: String):
+	var o := opp(by_player)
+	targets = targets.duplicate()
+	var mine := targets.filter(func(t): return t.controller == o)
+	if kind == "technique" and mine.size() == 1:          # MIRROR TRAP (REACTION)
+		var alts := legal_targets(by_player, kind, "opponent", cond).filter(func(u): return not u in targets)
+		var trap := find_hand(o, "E0-081")
+		if trap != null and not alts.is_empty() and players[o].energy() >= int(trap.card["cost"]):
+			var nw = await agents[o].mirror_trap(self, mine[0], alts)
+			if nw != null:
+				pay(o, int(trap.card["cost"]))
+				players[o].hand.erase(trap)
+				players[o].discard.append(trap)
+				glog(tr("P%d MIRROR TRAP: %s now targets %s") % [o, effect_name, nw.name()])
+				ev({"t": "reaction", "p": o, "card": trap})
+				targets[targets.find(mine[0])] = nw
+				mine = [nw]
+	for t in mine.duplicate():                            # MIRROR SIGIL
+		if t.equip != null and t.equip.cid() == "E0-089" and not once_used(t.equip, "sigil"):
+			var alts2 := legal_targets(by_player, kind, "opponent", cond).filter(func(u): return not u in targets)
+			if not alts2.is_empty():
+				var nw2 = await agents[o].mirror_sigil(self, t, alts2)
+				if nw2 != null:
+					use_once(t.equip, "sigil")
+					glog(tr("MIRROR SIGIL: target changes to ") + nw2.name())
+					targets[targets.find(t)] = nw2
+	for t in targets:                                     # MIRROR WRAITH
+		if t.controller == o and t.cid() == "E0-072" and wraith_hit.get(t.inst.iid, -99) != turn and abilities_on(t):
+			wraith_hit[t.inst.iid] = turn
+			glog(tr("MIRROR WRAITH negates ") + effect_name)
+			ev({"t": "negate", "unit": t})
+			return null
+	return targets
+
+
+func _choose(p: int, key: String, options: Array, n: int = 1) -> Array:
+	if options.is_empty():
+		return []
+	var r: Array = await agents[p].choose_targets(self, p, key, options, n)
+	return r.slice(0, n)
+
+
+func _target_opposing(p: int, kind: String, key: String, cond: Callable, n: int = 1, name := "") -> Array:
+	var legal := legal_targets(p, kind, "opponent", cond)
+	var picked := await _choose(p, key, legal, n)
+	if picked.is_empty():
+		return []
+	var final = await apply_targeting(p, kind, picked, cond, name)
+	if final == null:
+		return []
+	return final.filter(func(u): return u in players[opp(p)].field and cond.call(u))
+
+
+# ------------------------------------------------------------------ playing cards
+
+func can_play(p: int, inst: CardInst) -> bool:
+	var pl: Player = players[p]
+	var c := inst.card
+	if phase != "main" or p != active or not inst in pl.hand or int(c["cost"]) > pl.energy():
+		return false
+	match String(c["type"]):
+		"CH":
+			return pl.field.size() < FIELD_SLOTS
+		"EQ":
+			return not pl.field.is_empty()
+		"TC":
+			if c["timing"] != "MAIN":
+				return false
+			return technique_has_targets(p, c)
+	return false
+
+
+func play_character(p: int, inst: CardInst) -> Unit:
+	if not can_play(p, inst) or inst.card["type"] != "CH":
+		return null
+	var pl: Player = players[p]
+	pay(p, int(inst.card["cost"]))
+	pl.hand.erase(inst)
+	var u := Unit.new()
+	u.inst = inst
+	u.controller = p
+	u.ready = MVCards.has_kw(inst.card, "RUSH")
+	u.entered_turn = turn
+	pl.field.append(u)
+	glog(tr("P%d plays %s") % [p, inst.card["name"]])
+	ev({"t": "play", "p": p, "card": inst, "unit": u})
+	await on_enter(p, u)
+	check_end()
+	return u
+
+
+func play_equipment(p: int, inst: CardInst, u: Unit) -> bool:
+	if not can_play(p, inst) or inst.card["type"] != "EQ" or not u in players[p].field:
+		return false
+	pay(p, int(inst.card["cost"]))
+	players[p].hand.erase(inst)
+	if u.equip != null:                        # one Equipment per Character
+		players[u.equip.owner].discard.append(u.equip)
+	u.equip = inst
+	glog(tr("P%d equips %s to %s") % [p, inst.card["name"], u.name()])
+	ev({"t": "equip", "p": p, "card": inst, "unit": u})
+	return true
+
+
+func play_technique(p: int, inst: CardInst, choice: Array) -> bool:
+	if not can_play(p, inst) or inst.card["type"] != "TC":
+		return false
+	pay(p, int(inst.card["cost"]))
+	players[p].hand.erase(inst)
+	stats["techniques"] += 1
+	glog(tr("P%d uses %s") % [p, inst.card["name"]])
+	ev({"t": "technique", "p": p, "card": inst, "targets": choice})
+	await resolve_technique(p, inst, choice)
+	players[p].discard.append(inst)
+	check_end()
+	return true
+
+
+# ------------------------------------------------------------------ attacks
+
+func attack_targets(p: int, attacker) -> Array:
+	if turn <= NO_ATTACK_GLOBAL_TURNS or p != active or phase != "main":
+		return []
+	if not attacker.ready:
+		return []
+	if not attacker.is_leader and attacker.no_attack_until >= turn:
+		return []
+	return attack_targets_ignoring_turn(p, attacker)
+
+
+func attack_targets_ignoring_turn(p: int, attacker) -> Array:
+	var breach: bool = (not attacker.is_leader) and has_kw(attacker, "BREACH")
+	var res: Array = []
+	for u in players[opp(p)].field:
+		if not u.ready or breach:
+			res.append(u)
+	if leader_attackable(p, attacker, res):
+		res.append(players[opp(p)].leader)
+	return res
+
+
+## INTERCEPT (approved): a Ready INTERCEPT Character that is a legal target for this attack
+## stops direct attacks on its Leader. Leaders are not stopped.
+func leader_attackable(p: int, attacker, legal_units: Array) -> bool:
+	if attacker.is_leader:
+		return true
+	for u in players[opp(p)].field:
+		if u.ready and MVCards.has_kw(u.card(), "INTERCEPT") and u in legal_units:
+			return false
+	return true
+
+
+func declare_attack(p: int, attacker, target) -> bool:
+	if not target in attack_targets(p, attacker):
+		return false
+	attacker.ready = false
+	var c := Combat.new()
+	c.attacker = attacker
+	c.att_player = p
+	c.target = target
+	combat = c
+	phase = "combat"
+	stats["attacks"] += 1
+	glog(tr("P%d attacks %s with %s") % [p, target.name(), attacker.name()])
+	ev({"t": "attack", "p": p, "attacker": attacker, "target": target})
+	await on_attack_declared(c)
+	await defender_response(c)
+	await resolve_attack(c)
+	combat = null
+	phase = "main"
+	check_end()
+	changed.emit()
+	return true
+
+
+# ================================================================== card behaviour (effects.py)
+
+func on_enter(p: int, u: Unit) -> void:
+	var cid := u.cid()
+	var me: Player = players[p]
+	var op: Player = players[opp(p)]
+	match cid:
+		"E0-013":
+			for t in await _choose(p, "buff_atk", me.field.filter(func(x): return x != u)):
+				add_mod(t, "atk", 1)
+		"E0-015":
+			for t in me.field:
+				if t != u:
+					add_mod(t, "atk", 1)
+		"E0-036", "E0-038":
+			var lim := 2 if cid == "E0-036" else 3
+			for t in await _target_opposing(p, "ability", "exhaust", func(x): return atk(x) <= lim, 1, u.name()):
+				exhaust(t)
+		"E0-044":
+			for t in await _target_opposing(p, "ability", "exhaust", func(x): return atk(x) <= 3, 2, u.name()):
+				exhaust(t)
+		"E0-064":
+			op.hand_revealed_turn = turn
+			ev({"t": "reveal", "p": op.idx})
+		"E0-066":
+			if me.deck.size() >= 2:
+				var top := [me.deck[0], me.deck[1]]
+				var keep = await agents[p].order_top(self, p, top)
+				var other = top[1] if keep == top[0] else top[0]
+				me.deck = [keep] + me.deck.slice(2) + [other]
+		"E0-071":
+			random_discard(opp(p))
+		"E0-073":
+			for t in await _target_opposing(p, "ability", "bounce", func(x): return not x.ready and int(x.card()["cost"]) <= 3, 1, u.name()):
+				bounce(t)
+		"E0-075":
+			for t in await _target_opposing(p, "ability", "bounce", func(x): return int(x.card()["cost"]) <= 5, 1, u.name()):
+				bounce(t)
+	if MVCards.has_kw(u.card(), "DISRUPT"):
+		for t in await _target_opposing(p, "ability", "debuff_atk", func(_x): return true, 1, u.name()):
+			add_mod(t, "atk", -1)
+
+
+## [side, condition, max targets] for targeted MAIN Techniques; empty for untargeted ones.
+func tech_spec(cid: String) -> Array:
+	match cid:
+		"E0-016", "E0-017", "E0-021", "E0-046", "E0-050", "E0-078":
+			return ["friendly", func(_x): return true, 1]
+		"E0-020":
+			return ["friendly", func(_x): return true, 2]
+		"E0-018":
+			return ["opponent", func(x): return defense(x) <= 2, 1]
+		"E0-047":
+			return ["opponent", func(x): return atk(x) <= 2, 1]
+		"E0-049", "E0-083":
+			return ["opponent", func(_x): return true, 1]
+		"E0-051":
+			return ["opponent", func(x): return atk(x) <= 3, 2]
+		"E0-053", "E0-082":
+			return ["opponent", func(x): return not x.ready and int(x.card()["cost"]) <= 4, 1]
+		"E0-079":
+			return ["opponent", func(x): return not x.ready, 1]
+	return []
+
+
+func technique_has_targets(p: int, c: Dictionary) -> bool:
+	var spec := tech_spec(String(c["id"]))
+	if spec.is_empty():
+		return true
+	return not legal_targets(p, "technique", spec[0], spec[1]).is_empty()
+
+
+func technique_options(p: int, c: Dictionary) -> Array:
+	var spec := tech_spec(String(c["id"]))
+	if spec.is_empty():
+		return []
+	return legal_targets(p, "technique", spec[0], spec[1])
+
+
+func technique_max_targets(c: Dictionary) -> int:
+	var spec := tech_spec(String(c["id"]))
+	return 0 if spec.is_empty() else int(spec[2])
+
+
+func resolve_technique(p: int, inst: CardInst, choice: Array) -> void:
+	var cid := inst.cid()
+	var me: Player = players[p]
+	var spec := tech_spec(cid)
+	var targets: Array = []
+	if not spec.is_empty():
+		var legal := legal_targets(p, "technique", spec[0], spec[1])
+		targets = choice.filter(func(t): return t in legal).slice(0, int(spec[2]))
+		if targets.is_empty():
+			glog(tr("%s: no legal target, no effect") % inst.card["name"])
+			return
+		if spec[0] == "opponent":
+			var fin = await apply_targeting(p, "technique", targets, spec[1], String(inst.card["name"]))
+			if fin == null:
+				return
+			targets = fin
+		var cond: Callable = spec[1]
+		targets = targets.filter(func(t): return on_field(t) and cond.call(t))
+	match cid:
+		"E0-016", "E0-020":
+			for t in targets: add_mod(t, "atk", 1)
+		"E0-017":
+			for t in targets:
+				add_mod(t, "atk", 2)
+				t.breach_until = turn
+		"E0-018", "E0-053":
+			for t in targets: await destroy(t, "effect")
+		"E0-021":
+			for t in targets: add_mod(t, "atk", 2)
+		"E0-023":
+			for t in me.field: add_mod(t, "atk", 2)
+		"E0-046":
+			for t in targets: add_mod(t, "def", 2)
+		"E0-047", "E0-051":
+			for t in targets: exhaust(t)
+		"E0-049":
+			for t in targets: t.no_ability_until = maxi(t.no_ability_until, turn)
+		"E0-050":
+			var k := 0
+			for x in me.field:
+				if defense(x) > int(x.card()["def"]):
+					k += 1
+			for t in targets: add_mod(t, "atk", mini(2, k))
+		"E0-078", "E0-082":
+			for t in targets: bounce(t)
+		"E0-079":
+			for t in targets: t.skip_ready += 1
+		"E0-080":
+			random_discard(opp(p))
+		"E0-083":
+			for t in targets:
+				t.no_attack_until = turn + 1
+				t.no_ability_until = turn + 1
+
+
+func _look_top(p: int) -> void:
+	var pl: Player = players[p]
+	if not pl.deck.is_empty() and await agents[p].bottom_top(self, p, pl.deck[0]):
+		pl.deck.append(pl.deck.pop_front())
+		glog(tr("P%d puts the top card on the bottom") % p)
+
+
+func redirect_options(c: Combat, only_characters: bool) -> Array:
+	var opts := attack_targets_ignoring_turn(c.att_player, c.attacker).filter(func(x): return x != c.target)
+	if only_characters:
+		opts = opts.filter(func(x): return not x.is_leader)
+	return opts
+
+
+func _do_redirect(c: Combat, nw, source: String) -> void:
+	glog(tr("%s: the attack is redirected to %s") % [source, nw.name()])
+	c.target = nw
+	c.redirected = true
+	stats["redirects"] += 1
+	ev({"t": "redirect", "target": nw, "source": source})
+
+
+func on_attack_declared(c: Combat) -> void:
+	var a = c.attacker
+	var p := c.att_player
+	var d := opp(p)
+	if not a.is_leader and abilities_on(a):
+		var cid: String = a.cid()
+		if cid == "E0-003" and not c.target.is_leader:
+			c.atk_mod += 1
+		if cid == "E0-007":
+			c.atk_mod += 1
+		if cid == "E0-010":                   # v1.0.2: +1 ATK until end of turn to another
+			var opts: Array = players[p].field.filter(func(x): return x != a)
+			for t in await _choose(p, "warpath", opts):
+				add_mod(t, "atk", 1)
+		if cid == "E0-040" and defense(a) > int(a.card()["def"]):
+			c.atk_mod += 1
+		if cid == "E0-062":
+			await _look_top(p)
+		if a.equip != null and a.equip.cid() == "E0-086" and not once_used(a.equip, "token"):
+			use_once(a.equip, "token")
+			await _look_top(p)
+		if a.equip != null and a.equip.cid() == "E0-030" and c.target.is_leader:
+			c.atk_mod += 1
+		for o in players[p].field:            # REDLINE COMMANDER
+			if o != a and o.cid() == "E0-014" and abilities_on(o) and not once_used(o.inst, "cmd"):
+				if await agents[p].want_bonus(self, p, c):
+					use_once(o.inst, "cmd")
+					c.atk_mod += 1
+		var L: Leader = players[p].leader      # WARLORD OF THE REDLINE
+		if L.cid() == "E0-L01" and not once_used_leader(p, "warlord"):
+			if await agents[p].want_bonus(self, p, c):
+				use_leader_once(p, "warlord")
+				c.atk_mod += 1
+				ev({"t": "leader_power", "p": p})
+	if not a.is_leader:
+		for o in players[d].field:            # CROWN ARBITER (mandatory)
+			if o.cid() == "E0-043" and abilities_on(o) and not once_used(o.inst, "arbiter"):
+				use_once(o.inst, "arbiter")
+				c.atk_mod -= 1
+		for o in players[d].field:            # GRAND ILLUSIONIST
+			if o.cid() == "E0-074" and abilities_on(o) and not c.redirected and not once_used(o.inst, "illus"):
+				var opts2 := redirect_options(c, true)
+				if not opts2.is_empty():
+					var nw = await agents[d].choose_redirect(self, d, c, opts2, false)
+					if nw != null:
+						use_once(o.inst, "illus")
+						_do_redirect(c, nw, "GRAND ILLUSIONIST")
+		var LD: Leader = players[d].leader     # THE VEILED REGENT
+		if LD.cid() == "E0-L03" and not c.redirected and not once_used_leader(d, "regent"):
+			var opts3 := redirect_options(c, false)
+			if not opts3.is_empty():
+				var nw3 = await agents[d].choose_redirect(self, d, c, opts3, false)
+				if nw3 != null:
+					use_leader_once(d, "regent")
+					_do_redirect(c, nw3, "THE VEILED REGENT")
+
+
+func _is_attacked_triggers(c: Combat) -> void:
+	var d := opp(c.att_player)
+	var t = c.target
+	if t.is_leader:
+		return
+	if t.cid() == "E0-067" and abilities_on(t) and not c.redirected and not once_used(t.inst, "misdir"):
+		var opts := redirect_options(c, true)
+		if not opts.is_empty():
+			var nw = await agents[d].choose_redirect(self, d, c, opts, false)
+			if nw != null:
+				use_once(t.inst, "misdir")
+				_do_redirect(c, nw, "MISDIRECTOR")
+				t = c.target
+	if t.is_leader:
+		return
+	if t.equip != null and t.equip.cid() == "E0-059" and not once_used(t.equip, "aegis"):
+		use_once(t.equip, "aegis")
+		c.atk_mod -= 1
+	if MVCards.has_kw(t.card(), "SPIKES"):
+		c.atk_mod -= 1
+	var L: Leader = players[d].leader          # THE GOLDEN ARBITER
+	if L.cid() == "E0-L02" and not once_used_leader(d, "arbiter"):
+		if await agents[d].want_def_bonus(self, d, c):
+			use_leader_once(d, "arbiter")
+			c.def_mod += 1
+			ev({"t": "leader_power", "p": d})
+
+
+## Defender options: [["BLOCK", inst], ["REACTION", inst]].
+func defender_options(c: Combat) -> Array:
+	var d := opp(c.att_player)
+	var pl: Player = players[d]
+	var options: Array = []
+	for inst in pl.hand:
+		var k: Dictionary = inst.card
+		if k["type"] == "TC" and k["timing"] == "REACTION" and int(k["cost"]) <= pl.energy():
+			if int(k["block"]) > 0:
+				options.append(["BLOCK", inst])
+			elif k["id"] == "E0-077" and not c.attacker.is_leader and not c.redirected:
+				if not redirect_options(c, false).is_empty():
+					options.append(["REACTION", inst])
+	return options
+
+
+func defender_response(c: Combat) -> void:
+	await _is_attacked_triggers(c)
+	var d := opp(c.att_player)
+	var pl: Player = players[d]
+	var options := defender_options(c)
+	var pick = null
+	if not options.is_empty():
+		pick = await agents[d].defender_response(self, d, c, options)
+	if pick == null or not pick in options:
+		c.defender_used = "PASS"
+		return
+	var inst: CardInst = pick[1]
+	pay(d, int(inst.card["cost"]))
+	pl.hand.erase(inst)
+	pl.discard.append(inst)
+	c.defender_used = pick[0]
+	ev({"t": "reaction", "p": d, "card": inst})
+	if pick[0] == "BLOCK":
+		c.atk_mod -= int(inst.card["block"])
+		stats["blocks"] += 1
+	else:
+		var opts := redirect_options(c, false)
+		if not opts.is_empty():
+			var nw = await agents[d].choose_redirect(self, d, c, opts, true)
+			if nw == null:
+				nw = opts[0]
+			_do_redirect(c, nw, "MISDIRECTION")
+
+
+func resolve_attack(c: Combat) -> void:
+	var a = c.attacker
+	var t = c.target
+	var p := c.att_player
+	var d := opp(p)
+	if not a.is_leader and not on_field(a):
+		return
+	if not t.is_leader and not on_field(t):
+		return
+	var av := atk(a, c)
+	if av <= 0:
+		if not t.is_leader and not a.is_leader and atk(t) >= defense(a):
+			await destroy(a, "combat")
+		await _survived(c)
+		ev({"t": "fail", "attacker": a, "target": t})
+		return
+	if t.is_leader:
+		var hit: bool = av >= t.base_atk()
+		# counterattack (point 07): Leader Ready, ATK >= attacker DEF, no exhaust; independent of the Seal
+		var dies: bool = (not a.is_leader) and t.ready and t.base_atk() >= defense(a)
+		if hit:
+			if t.seals > 0:
+				t.seals -= 1
+				if not players[d].seal_cards.is_empty():
+					players[d].discard.append(players[d].seal_cards.pop_back())
+				stats["seals_broken"] += 1
+				ev({"t": "seal", "p": d, "left": t.seals})
+			else:
+				t.defeated = true
+				ev({"t": "leader_defeated", "p": d})
+		else:
+			ev({"t": "fail", "attacker": a, "target": t})
+		if dies:
+			stats["counter_kills"] += 1
+			ev({"t": "counter", "p": d, "unit": a})
+			await destroy(a, "combat")
+		return
+	var df := defense(t, c)
+	# Character vs Character: simultaneous checks (handoff v1.1 §5); a Leader takes no strike back
+	if not a.is_leader and atk(t) >= defense(a):
+		ev({"t": "strike_back", "unit": t, "attacker": a})
+		await destroy(a, "combat")
+	if av >= df:
+		if await destroy(t, "combat"):
+			if not a.is_leader and on_field(a):
+				if MVCards.has_kw(a.card(), "MOMENTUM"):
+					add_mod(a, "atk", 1)
+				if a.equip != null and a.equip.cid() == "E0-028" and not once_used(a.equip, "ember"):
+					use_once(a.equip, "ember")
+					players[p].bonus_energy += 1
+		else:
+			await _survived(c)
+	else:
+		ev({"t": "fail", "attacker": a, "target": t})
+		await _survived(c)
+
+
+func _survived(c: Combat) -> void:
+	var t = c.target
+	if t.is_leader or not on_field(t):
+		return
+	if t.cid() == "E0-039" and abilities_on(t):
+		add_mod(t, "atk", 1)
+	if t.equip != null and t.equip.cid() == "E0-057" and not once_used(t.equip, "mantle"):
+		use_once(t.equip, "mantle")
+		add_mod(t, "atk", 1)

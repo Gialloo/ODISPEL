@@ -181,7 +181,7 @@ func _summary() -> void:
 	UIKit.fade_in(sl, 0.4)
 	bottom = HBoxContainer.new()
 	bottom.position = Vector2(vs.x * 0.5 - 330, vs.y - 78)
-	var again := UIKit.button("Apri un altro (%d)" % BoosterGenerator.price(), func():
+	var again := UIKit.button(tr("Apri un altro (%d)") % BoosterGenerator.price(), func():
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		var nc: Array = P.pd.buy_pack(rng)
@@ -195,7 +195,7 @@ func _summary() -> void:
 	bottom.add_child(UIKit.button("Collection", func(): UIKit.go(get_tree(), "collection"), Vector2(200, 60)))
 	bottom.add_child(UIKit.button("Shop", func(): UIKit.go(get_tree(), "shop"), Vector2(200, 60)))
 	add_child(bottom)
-	var cr := UIKit.label("Crediti: %d" % P.pd.credits(), 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	var cr := UIKit.label(tr("Crediti: %d") % P.pd.credits(), 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	cr.position = Vector2(vs.x - 300, 20)
 	cr.size = Vector2(280, 30)
 	add_child(cr)

@@ -1,0 +1,277 @@
+class_name MVAI
+extends RefCounted
+## Multiverse TCG heuristic player (port of GreedyAgent in tcg/multiverse/ai.py).
+## Good enough to exercise every rule and card; not a strong player.
+## econ: ADAPTIVE | ENERGY (2E) | DRAW (2D) | BALANCED (1E1D)
+
+const MAIN_REMOVAL := ["E0-018", "E0-053", "E0-082"]
+const MAIN_EXHAUST := ["E0-047", "E0-051", "E0-079", "E0-083"]
+const MAIN_BUFF := ["E0-016", "E0-017", "E0-020", "E0-021", "E0-023", "E0-050"]
+
+var econ := "ADAPTIVE"
+var reserve_block := true
+var think_delay := 0.0          # seconds between actions when a human is watching
+
+
+func _init(e: String = "ADAPTIVE") -> void:
+	econ = e
+
+
+func _pause(g: MVGame) -> void:
+	if think_delay > 0.0:
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree != null:
+			await tree.create_timer(think_delay).timeout
+
+
+func want_mulligan(g: MVGame, p: int) -> bool:
+	for c in g.players[p].hand:
+		if c.card["type"] == "CH" and int(c.card["cost"]) <= 3:
+			return false
+	return true
+
+
+func choose_dp(g: MVGame, p: int) -> String:
+	match econ:
+		"ENERGY": return "2E"
+		"DRAW": return "2D"
+		"BALANCED": return "1E1D"
+	var pl: MVGame.Player = g.players[p]
+	if pl.hand.size() <= 1:
+		return "2D"
+	var en := pl.energy()
+	var castable := false
+	for c in pl.hand:
+		var cost := int(c.card["cost"])
+		if cost <= en + 2 and cost > en:
+			castable = true
+	if pl.hand.size() >= 4 and castable:
+		return "2E"
+	return "1E1D"
+
+
+func _reserve(g: MVGame, p: int) -> int:
+	if not reserve_block:
+		return 0
+	var best := 99
+	for c in g.players[p].hand:
+		if c.card["type"] == "TC" and c.card["timing"] == "REACTION":
+			best = mini(best, int(c.card["cost"]))
+	return 0 if best == 99 else best
+
+
+func _affordable(g: MVGame, p: int, cost: int) -> bool:
+	var pl: MVGame.Player = g.players[p]
+	return pl.bonus_energy + maxi(0, pl.temp_energy - _reserve(g, p)) >= cost
+
+
+func unit_value(u) -> int:
+	if u.is_leader:
+		return 10
+	return int(u.card()["cost"]) + (0 if u.equip == null else int(u.equip.card["cost"]))
+
+
+func main_phase(g: MVGame, p: int) -> void:
+	for k in 40:
+		if not g.result.is_empty():
+			return
+		await _pause(g)
+		if not await _one_action(g, p):
+			return
+
+
+func _one_action(g: MVGame, p: int) -> bool:
+	var pl: MVGame.Player = g.players[p]
+	var o := g.opp(p)
+	var hand: Array = pl.hand.duplicate()
+	for inst in hand:                                   # 1. removal and exhaust
+		var c: Dictionary = inst.card
+		if c["type"] == "TC" and (c["id"] in MAIN_REMOVAL or c["id"] in MAIN_EXHAUST) and g.can_play(p, inst) and _affordable(g, p, int(c["cost"])):
+			var opts := g.technique_options(p, c)
+			if c["id"] in MAIN_EXHAUST and not c["id"] in ["E0-079", "E0-083"]:
+				opts = opts.filter(func(u): return u.ready)
+			if opts.is_empty():
+				continue
+			opts.sort_custom(func(a, b): return unit_value(a) > unit_value(b))
+			return await g.play_technique(p, inst, opts.slice(0, 2))
+	var chars := hand.filter(func(i): return i.card["type"] == "CH")
+	chars.sort_custom(func(a, b): return int(a.card["cost"]) > int(b.card["cost"]))
+	for inst in chars:                                  # 2. Characters, most expensive first
+		if g.can_play(p, inst) and _affordable(g, p, int(inst.card["cost"])):
+			return await g.play_character(p, inst) != null
+	var eqs := hand.filter(func(i): return i.card["type"] == "EQ")
+	eqs.sort_custom(func(a, b): return int(a.card["cost"]) > int(b.card["cost"]))
+	for inst in eqs:                                    # 3. Equipment
+		if g.can_play(p, inst) and _affordable(g, p, int(inst.card["cost"])):
+			var free := pl.field.filter(func(u): return u.equip == null)
+			if not free.is_empty():
+				free.sort_custom(func(a, b): return g.atk(a) * 10 + g.defense(a) > g.atk(b) * 10 + g.defense(b))
+				return g.play_equipment(p, inst, free[0])
+	for inst in hand:                                   # 4. Hand of Smoke
+		if inst.card["id"] == "E0-080" and not g.players[o].hand.is_empty() and g.can_play(p, inst) and _affordable(g, p, int(inst.card["cost"])):
+			return await g.play_technique(p, inst, [])
+	return await _attack(g, p)                          # 5. attacks
+
+
+func _est_bonus(g: MVGame, a, t) -> int:
+	if a.is_leader:
+		return 0
+	var b := 0
+	if a.cid() == "E0-007":
+		b += 1
+	if a.cid() == "E0-003" and not t.is_leader:
+		b += 1
+	if a.equip != null and a.equip.cid() == "E0-030" and t.is_leader:
+		b += 1
+	return b
+
+
+func best_attack(g: MVGame, p: int) -> Array:
+	var pl: MVGame.Player = g.players[p]
+	var best: Array = []
+	var attackers: Array = pl.field.filter(func(u): return u.ready)
+	if pl.leader.ready:
+		attackers.append(pl.leader)
+	for a in attackers:
+		for t in g.attack_targets(p, a):
+			var est := g.atk(a) + _est_bonus(g, a, t)
+			var v := 0.0
+			if t.is_leader:
+				if est < t.base_atk():
+					continue
+				v = 106.0 if t.seals == 0 else 4.0
+				if not a.is_leader and t.ready and t.base_atk() >= g.defense(a):
+					v -= unit_value(a) * 0.7
+			else:
+				if est < g.defense(t):
+					continue
+				v = unit_value(t) + 1
+				if not a.is_leader and g.atk(t) >= g.defense(a):
+					v -= unit_value(a) * 0.9
+			if best.is_empty() or v > best[0]:
+				best = [v, a, t]
+	return best
+
+
+func _attack(g: MVGame, p: int) -> bool:
+	var best := best_attack(g, p)
+	if best.is_empty():
+		for inst in g.players[p].hand.duplicate():      # a buff that enables a hit
+			var c: Dictionary = inst.card
+			if c["id"] in MAIN_BUFF and g.can_play(p, inst) and _affordable(g, p, int(c["cost"])):
+				if c["id"] == "E0-023":
+					if g.players[p].field.filter(func(u): return u.ready).size() >= 2:
+						return await g.play_technique(p, inst, [])
+					continue
+				var ready := g.technique_options(p, c).filter(func(u): return u.ready)
+				var x := 2 if c["id"] in ["E0-017", "E0-021"] else 1
+				if not ready.is_empty() and _buff_helps(g, p, ready[0], x):
+					ready.sort_custom(func(a, b): return g.atk(a) > g.atk(b))
+					return await g.play_technique(p, inst, ready.slice(0, 2))
+		return false
+	if best[0] <= 0:
+		return false
+	return await g.declare_attack(p, best[1], best[2])
+
+
+func _buff_helps(g: MVGame, p: int, u, x: int) -> bool:
+	for t in g.attack_targets(p, u):
+		var need: int = t.base_atk() if t.is_leader else g.defense(t)
+		if g.atk(u) < need and need <= g.atk(u) + x:
+			return true
+	return false
+
+
+func choose_targets(g: MVGame, p: int, key: String, options: Array, n: int) -> Array:
+	var o := options.duplicate()
+	match key:
+		"buff_atk", "warpath", "exhaust":
+			o.sort_custom(func(a, b): return (1 if a.ready else 0) * 100 + g.atk(a) > (1 if b.ready else 0) * 100 + g.atk(b))
+		"bounce":
+			o.sort_custom(func(a, b): return unit_value(a) > unit_value(b))
+		"debuff_atk":
+			o.sort_custom(func(a, b): return g.atk(a) > g.atk(b))
+	return o.slice(0, n)
+
+
+func order_top(g: MVGame, p: int, two: Array):
+	for c in two:
+		if int(c.card["cost"]) <= g.players[p].energy() + 2:
+			return c
+	return two[0]
+
+
+func bottom_top(g: MVGame, p: int, inst) -> bool:
+	return int(inst.card["cost"]) > g.players[p].energy() + 2
+
+
+func _cheapest(alts: Array):
+	var best = alts[0]
+	for u in alts:
+		if unit_value(u) < unit_value(best):
+			best = u
+	return best
+
+
+func mirror_trap(g: MVGame, target, alts: Array):
+	return _cheapest(alts) if unit_value(target) >= 3 else null
+
+
+func mirror_sigil(g: MVGame, target, alts: Array):
+	return _cheapest(alts)
+
+
+func want_veil(g: MVGame, u) -> bool:
+	return true
+
+
+func want_bonus(g: MVGame, p: int, c) -> bool:
+	return true
+
+
+func want_def_bonus(g: MVGame, p: int, c) -> bool:
+	return true
+
+
+func fails_against(g: MVGame, c, t) -> bool:
+	var a := g.atk(c.attacker, c)
+	if t.is_leader:
+		return a < t.base_atk()
+	return a < g.defense(t)
+
+
+func choose_redirect(g: MVGame, d: int, c, opts: Array, forced: bool):
+	if opts.is_empty():
+		return null
+	if fails_against(g, c, c.target):
+		return opts[0] if forced else null
+	for t in opts:
+		if fails_against(g, c, t):
+			return t
+	var units := opts.filter(func(x): return not x.is_leader)
+	if c.target.is_leader and c.target.seals == 0 and not units.is_empty():
+		return _cheapest(units)
+	if forced:
+		return _cheapest(units) if not units.is_empty() else null
+	return null
+
+
+func defender_response(g: MVGame, d: int, c, options: Array):
+	if options.is_empty() or fails_against(g, c, c.target):
+		return null
+	var a := g.atk(c.attacker, c)
+	var t = c.target
+	var need: int = (a - t.base_atk() + 1) if t.is_leader else (a - g.defense(t, c) + 1)
+	if not t.is_leader and unit_value(t) < 2:
+		return null
+	var blocks := options.filter(func(o): return o[0] == "BLOCK")
+	blocks.sort_custom(func(x, y): return int(x[1].card["block"]) < int(y[1].card["block"]))
+	for o in blocks:
+		if int(o[1].card["block"]) >= need:
+			return o
+	for o in options:
+		if o[0] == "REACTION":
+			for x in g.attack_targets_ignoring_turn(c.att_player, c.attacker):
+				if x != t and fails_against(g, c, x):
+					return o
+	return null

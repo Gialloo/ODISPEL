@@ -9,17 +9,22 @@ var secs := 2.0
 var auto := false
 var a_seed := 7
 
+var lang := ""  # lang=it / lang=en: lingua delle schermate
+
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0: out = a[0]
 	if a.size() > 1: scene_key = a[1]
 	if a.size() > 2: secs = float(a[2])
 	auto = "auto" in a
+	for x in a:
+		if x in ["lang=it", "lang=en"]: lang = String(x).substr(5)
 	DirAccess.make_dir_recursive_absolute(out)
 	_run.call_deferred()
 
 func _run() -> void:
 	await process_frame
+	if lang != "": Lang.apply(lang)
 	if scene_key == "battle":
 		root.get_node("Profile").match_config = {"deck": DeckValidator.starter_deck("starter_razor"), "difficulty": "normal", "opponent": DeckValidator.starter_deck("starter_nyx")}
 	if scene_key == "pack_opening":
