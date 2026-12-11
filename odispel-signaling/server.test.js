@@ -152,6 +152,7 @@ before(async () => {
         ...process.env,
         ODISPEL_SIGNALING_HOST: HOST,
         ODISPEL_SIGNALING_PORT: String(PORT),
+        ODISPEL_RESUME_GRACE_MS: "1500",
       },
       stdio: ["ignore", "pipe", "pipe"],
     }
@@ -512,4 +513,69 @@ test("hello e ping", async () => {
   const p = waitForMessage(c, (m) => m.type === "pong");
   send(c, { type: "ping", t: 7 });
   assert.equal((await p).t, 7);
+});
+
+test("rientro in partita: chi cade torna col resume_token e riprende il posto", async () => {
+  const host = await newClient();
+  const hj = await joinRoom(host, "resume-room", "host");
+  const client = await newClient();
+  const cj = await joinRoom(client, "resume-room", "client");
+  assert.equal(typeof cj.resume_token, "string");
+  send(host, { type: "room_update", started: true });
+  await waitForMessage(host, (m) => m.type === "room_updated");
+  const away = waitForMessage(host, (m) => m.type === "peer_away");
+  client.close();
+  const a = await away;
+  assert.equal(a.peer_id, cj.peer_id);
+  // un token sbagliato non entra
+  const intruder = await newClient();
+  const bad = await expectError(intruder, () => send(intruder, { type: "resume", room_id: "resume-room", resume_token: "x" }));
+  assert.equal(bad.code, "resume_failed");
+  const back = await newClient();
+  const back1 = waitForMessage(host, (m) => m.type === "peer_back");
+  const res = waitForMessage(back, (m) => m.type === "resumed");
+  send(back, { type: "resume", room_id: "resume-room", resume_token: cj.resume_token });
+  const r = await res;
+  assert.equal(r.role, "client");
+  assert.equal(r.peer_id, cj.peer_id);
+  assert.equal((await back1).peer_id, cj.peer_id);
+  // il relay riprende sul nuovo socket
+  const relayed = waitForMessage(back, (m) => m.type === "relay");
+  send(host, { type: "relay", payload: { t: "ans", seq: 3 } });
+  assert.equal((await relayed).payload.seq, 3);
+  assert.equal(typeof hj.resume_token, "string");
+});
+
+test("rientro in partita: passata l'attesa la caduta vale come uscita", async () => {
+  const host = await newClient();
+  await joinRoom(host, "resume-late", "host");
+  const client = await newClient();
+  const cj = await joinRoom(client, "resume-late", "client");
+  send(host, { type: "room_update", started: true });
+  await waitForMessage(host, (m) => m.type === "room_updated");
+  const left = waitForMessage(host, (m) => m.type === "peer_left", 4000);
+  client.close();
+  assert.equal((await left).peer_id, cj.peer_id);
+  const late = await newClient();
+  const err = await expectError(late, () => send(late, { type: "resume", room_id: "resume-late", resume_token: cj.resume_token }));
+  assert.equal(err.code, "resume_failed");
+});
+
+test("prima dell'inizio la caduta è un'uscita immediata; leave esce subito", async () => {
+  const host = await newClient();
+  await joinRoom(host, "resume-pre", "host");
+  const client = await newClient();
+  await joinRoom(client, "resume-pre", "client");
+  const left = waitForMessage(host, (m) => m.type === "peer_left", 1000);
+  client.close();
+  await left;
+  const c2 = await newClient();
+  await joinRoom(c2, "resume-pre", "client");
+  send(host, { type: "room_update", started: true });
+  await waitForMessage(host, (m) => m.type === "room_updated");
+  const left2 = waitForMessage(host, (m) => m.type === "peer_left", 1000);
+  const ok = waitForMessage(c2, (m) => m.type === "left");
+  send(c2, { type: "leave" });
+  await ok;
+  await left2;
 });
