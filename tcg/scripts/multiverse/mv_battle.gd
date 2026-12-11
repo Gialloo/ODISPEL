@@ -16,6 +16,11 @@ var _remote_req: Dictionary = {}
 var _rq: Array = []             # risposte dell'avversario arrivate e non ancora applicate
 var _my_seq := 0
 var _r_seq := 0
+var _sent_log: Array = []      # le mie risposte già inviate: si rimandano se l'avversario rientra
+var _net_banner: Label = null
+var auth := false               # partita con arbitro sul server: il motore gira là, qui c'è la copia locale
+var mirror: MVStateCodec.Mirror = null
+var _auth_rid := 0   # avviso fisso durante una caduta di rete
 var _net_dead := false
 
 var g: MVGame
@@ -99,8 +104,14 @@ func _ready() -> void:
 		online = cfg["mv_online"]
 		HUMAN = int(online["seat"])
 		CPU = 1 - HUMAN
-		my_deck = online["decks"][HUMAN]
-		cpu_deck = online["decks"][CPU]
+		auth = bool(online.get("auth", false))
+		if auth:
+			# il mazzo avversario resta segreto: si conosce solo il suo Leader
+			my_deck = online["deck"]
+			cpu_deck = {"id": "opp", "name": "", "leader": String(online["leaders"][CPU]), "cards": []}
+		else:
+			my_deck = online["decks"][HUMAN]
+			cpu_deck = online["decks"][CPU]
 	human = MVHuman.new()
 	ai = MVAI.new({"easy": "BALANCED", "normal": "ADAPTIVE", "hard": "ADAPTIVE"}.get(difficulty, "ADAPTIVE"))
 	ai.reserve_block = difficulty != "easy"
@@ -113,12 +124,16 @@ func _ready() -> void:
 	else:
 		agents = [human, null]
 	if not online.is_empty():
-		remote = MVHuman.new()
-		agents = [human, remote] if HUMAN == 0 else [remote, human]
-		var d0: Dictionary = online["decks"][0]
-		var d1: Dictionary = online["decks"][1]
-		g = MVGame.new([d0["cards"], d1["cards"]], [d0["leader"], d1["leader"]], agents, int(online["seed"]))
-		remote.request.connect(_on_remote_request)
+		if auth:
+			mirror = MVStateCodec.Mirror.new(online["leaders"])
+			g = mirror.g
+		else:
+			remote = MVHuman.new()
+			agents = [human, remote] if HUMAN == 0 else [remote, human]
+			var d0: Dictionary = online["decks"][0]
+			var d1: Dictionary = online["decks"][1]
+			g = MVGame.new([d0["cards"], d1["cards"]], [d0["leader"], d1["leader"]], agents, int(online["seed"]))
+			remote.request.connect(_on_remote_request)
 		var net := MVNet.get_session(get_tree())
 		net.relay.connect(_on_relay)
 		for m in net.backlog:
@@ -128,6 +143,11 @@ func _ready() -> void:
 		net.peer_left.connect(_on_net_peer_left)
 		net.room_closed.connect(_on_net_room_closed)
 		net.disconnected.connect(_on_net_disconnected)
+		net.peer_away.connect(_on_net_peer_away)
+		net.peer_back.connect(_on_net_peer_back)
+		net.resumed.connect(_on_net_resumed)
+		net.reconnecting.connect(_on_net_reconnecting)
+		net.in_match = true
 	else:
 		g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, agents[1] if hotseat else ai])
 	# arena ibrida (§3): Grand Arena + ambiente delle due Fazioni (in alto l'avversario, in basso tu)
@@ -147,7 +167,8 @@ func _ready() -> void:
 	resized.connect(func(): _dirty = true)
 	UIKit.music("play", arena.bottom_faction if arena.bottom_faction != "" else "menu")   # tema della tua Fazione
 	_intro_lines()
-	g.play()
+	if not auth:
+		g.play()
 
 
 # ------------------------------------------------------------------ voci dei Leader (bozza demo, §7-§8)
@@ -1046,10 +1067,16 @@ func _answer(v) -> void:
 	sel_attacker = null
 	picked = []
 	_dirty = true
+	if auth:
+		# la risposta va all'arbitro, che la controlla e manda il nuovo stato
+		MVNet.get_session(get_tree()).game({"t": "ans", "rid": _auth_rid, "v": MVNetCodec.ref(g, v)})
+		return
 	if not online.is_empty():
 		# la mossa parte verso l'avversario prima di applicarla: le posizioni degli oggetti sono quelle di adesso
 		_my_seq += 1
-		MVNet.get_session(get_tree()).game({"t": "ans", "seq": _my_seq, "v": MVNetCodec.ref(g, v)})
+		var pay := {"t": "ans", "seq": _my_seq, "v": MVNetCodec.ref(g, v)}
+		_sent_log.append(pay.duplicate(true))
+		MVNet.get_session(get_tree()).game(pay)
 		if OS.has_environment("MV_NET_DEBUG"):
 			print("SEND ", _my_seq, " ", _k, " ", JSON.stringify(MVNetCodec.ref(g, v)), " t", g.turn)
 	(agents[HUMAN] if hotseat else human).answer(v)
@@ -1684,6 +1711,8 @@ func _confirm_quit() -> void:
 
 func _on_over(result: Dictionary) -> void:
 	_dirty = true
+	if not online.is_empty() and MVNet.session != null and is_instance_valid(MVNet.session):
+		MVNet.session.in_match = false
 	if results_shown:
 		return
 	results_shown = true
@@ -2046,6 +2075,33 @@ func _on_relay(m: Dictionary) -> void:
 			call_deferred("_pump")
 		"resign":
 			_net_lost(tr("The opponent resigned."))
+		"snap":
+			if not auth:
+				return
+			mirror.apply(m["s"])
+			mirror.add_events(m.get("e", []))
+			_dirty = true
+			if not g.result.is_empty() and not results_shown:
+				call_deferred("_on_over", g.result)
+		"req":
+			if not auth:
+				return
+			_auth_rid = int(m["r"].get("rid", 0))
+			_on_request(mirror.decode_req(m["r"]), HUMAN)
+		"bad":
+			_toast(tr("Move refused by the server: %s") % String(m.get("why", "")), UIKit.DANGER)
+		"forfeit":
+			if int(m.get("winner", -1)) == HUMAN:
+				_net_lost(tr("The opponent did not come back in time: you win by forfeit.") if String(m.get("why", "")) == "left" else tr("The opponent resigned."), true)
+			else:
+				_net_lost(tr("You did not reconnect in time: the match is lost."))
+		"sync":
+			# l'avversario è rientrato: gli rimando le mie risposte che potrebbe non avere
+			var have := int(m.get("have", 0))
+			var net := MVNet.get_session(get_tree())
+			for pay in _sent_log:
+				if int(pay["seq"]) > have:
+					net.game((pay as Dictionary).duplicate(true))
 
 
 func _pump() -> void:
@@ -2075,14 +2131,57 @@ func _pump() -> void:
 
 
 func _on_net_peer_left(_id: String) -> void:
+	if _net_banner != null and _net_banner.visible:
+		# era caduto e non è rientrato in tempo: la partita è sua persa (Q5)
+		_net_lost(tr("The opponent did not come back in time: you win by forfeit."), true)
+		return
 	_net_lost(tr("The opponent left the match."))
+
+
+func _set_net_banner(text: String) -> void:
+	if _net_banner == null:
+		_net_banner = UIKit.label("", 22, UIKit.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+		_net_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_net_banner.position = Vector2(W() / 2.0 - 400, 70)
+		_net_banner.custom_minimum_size = Vector2(800, 0)
+		_net_banner.add_theme_color_override("font_outline_color", Color.BLACK)
+		_net_banner.add_theme_constant_override("outline_size", 6)
+		add_child(_net_banner)
+	_net_banner.text = text
+	_net_banner.visible = text != ""
+	if text != "":
+		move_child(_net_banner, -1)
+
+
+func _on_net_peer_away(_id: String, grace_ms: int) -> void:
+	_set_net_banner(tr("The opponent lost the connection: waiting up to %d seconds.") % int(grace_ms / 1000))
+
+
+func _on_net_peer_back(_id: String) -> void:
+	_set_net_banner("")
+	_toast(tr("The opponent is back."), UIKit.ACCENT)
+	MVNet.get_session(get_tree()).game({"t": "sync", "have": _r_seq})
+
+
+func _on_net_resumed() -> void:
+	_set_net_banner("")
+	_toast(tr("Reconnected."), UIKit.ACCENT)
+	MVNet.get_session(get_tree()).game({"t": "sync", "have": _r_seq})
+
+
+func _on_net_reconnecting(seconds_left: int) -> void:
+	_set_net_banner(tr("Connection lost: reconnecting (%d s left).") % seconds_left)
 
 
 func _on_net_room_closed(_r: String) -> void:
 	_net_lost(tr("The room was closed."))
 
 
-func _on_net_disconnected(_r: String) -> void:
+func _on_net_disconnected(r: String) -> void:
+	_set_net_banner("")
+	if r == "resume_timeout" or r == "resume_failed":
+		_net_lost(tr("You did not reconnect in time: the match is lost."))
+		return
 	_net_lost(tr("Connection to the server lost."))
 
 
@@ -2091,7 +2190,8 @@ func _exit_tree() -> void:
 	if online.is_empty() or MVNet.session == null or not is_instance_valid(MVNet.session):
 		return
 	var net := MVNet.session
-	for pair in [[net.relay, _on_relay], [net.chat, _on_net_chat], [net.peer_left, _on_net_peer_left], [net.room_closed, _on_net_room_closed], [net.disconnected, _on_net_disconnected]]:
+	net.in_match = false
+	for pair in [[net.relay, _on_relay], [net.chat, _on_net_chat], [net.peer_left, _on_net_peer_left], [net.room_closed, _on_net_room_closed], [net.disconnected, _on_net_disconnected], [net.peer_away, _on_net_peer_away], [net.peer_back, _on_net_peer_back], [net.resumed, _on_net_resumed], [net.reconnecting, _on_net_reconnecting]]:
 		if (pair[0] as Signal).is_connected(pair[1]):
 			(pair[0] as Signal).disconnect(pair[1])
 
@@ -2100,10 +2200,12 @@ func _on_net_chat(from_name: String, text: String, mine: bool) -> void:
 	_toast("%s: %s" % [tr("You") if mine else from_name, text], UIKit.ACCENT)
 
 
-func _net_lost(reason: String) -> void:
+func _net_lost(reason: String, won := false) -> void:
 	if _net_dead or results_shown or not is_inside_tree():
 		return
 	_net_dead = true
+	if MVNet.session != null and is_instance_valid(MVNet.session):
+		MVNet.session.in_match = false
 	print("MVNET lost: ", reason)
 	results_shown = true
 	var ov := ColorRect.new()
@@ -2116,7 +2218,7 @@ func _net_lost(reason: String) -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 18)
 	cc.add_child(vb)
-	vb.add_child(UIKit.title(tr("MATCH INTERRUPTED"), 52))
+	vb.add_child(UIKit.title(tr("VICTORY BY FORFEIT") if won else tr("MATCH INTERRUPTED"), 52))
 	var l := UIKit.label(reason, 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(minf(W() - 60, 700), 0)

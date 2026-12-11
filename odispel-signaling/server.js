@@ -3,6 +3,9 @@
 const http = require("node:http");
 const WebSocket = require("ws");
 const crypto = require("node:crypto");
+const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
 
 // In locale: 127.0.0.1:9080. Sul cloud (Render ecc.) la piattaforma imposta PORT:
 // in quel caso ascoltiamo su 0.0.0.0 e usiamo quella porta.
@@ -24,6 +27,32 @@ const MAX_CHAT_CHARS = 300;
 const CHAT_WINDOW_MS = 3000;
 const CHAT_MAX_IN_WINDOW = 5;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // niente 0/O, 1/I/L
+// Rientro in partita (11/12/2026): in una stanza con la partita iniziata chi cade
+// ha RESUME_GRACE_MS per tornare col suo resume_token; dopo, vale come uscita.
+// Proposta Q5 approvata: 2 minuti, poi la partita è persa.
+const RESUME_GRACE_MS = Number(process.env.ODISPEL_RESUME_GRACE_MS || 120000);
+// Arbitro autoritativo (11/12/2026): per le partite di Multiverse TCG il server avvia un processo
+// Godot senza grafica che fa girare il motore delle regole e manda a ogni giocatore solo quello
+// che può vedere. Il processo entra nella stanza come host con una chiave segreta; i due giocatori
+// sono client. Senza Godot installato (create_match -> no_referee) il gioco usa le stanze di prima.
+// MVTCG_REFEREE_CMD: comando JSON, es. ["godot","--headless","--main-pack","mvtcg.pck","-s","res://tools/mv_referee.gd"]
+const REFEREE_KEY = process.env.MVTCG_REFEREE_KEY || crypto.randomBytes(16).toString("hex");
+const MAX_REFEREES = Number(process.env.MVTCG_MAX_REFEREES || 3);
+const REFEREE_TIMEOUT_MS = 30000;
+let refereeCmd = null;
+try {
+  if (process.env.MVTCG_REFEREE_CMD) refereeCmd = JSON.parse(process.env.MVTCG_REFEREE_CMD);
+  else {
+    const bin = path.join(__dirname, "referee", "godot");
+    const pck = path.join(__dirname, "referee", "mvtcg.pck");
+    if (fs.existsSync(bin) && fs.existsSync(pck)) {
+      refereeCmd = [bin, "--headless", "--main-pack", pck, "-s", "res://tools/mv_referee.gd"];
+    }
+  }
+} catch {
+  refereeCmd = null;
+}
+const referees = new Map(); // roomId -> { proc, creator, timer }
 
 
 // rooms:   roomId -> { host: socket, clients: Set<socket>, game, name, public, max, started, created }
@@ -86,9 +115,118 @@ function publicRoomInfo(roomId, room) {
   };
 }
 
+// Chi cade da una partita iniziata resta "via" per RESUME_GRACE_MS: il posto è
+// tenuto, gli altri ricevono peer_away e poi peer_back (o l'uscita vera).
+function dropSocket(socket) {
+  const info = clients.get(socket);
+  if (!info || socket.away) return;
+  const room = rooms.get(info.roomId);
+  if (!room || !room.started || RESUME_GRACE_MS <= 0) {
+    leaveRoom(socket);
+    return;
+  }
+  socket.away = true;
+  for (const member of roomMembers(room)) {
+    if (member !== socket) {
+      send(member, { type: "peer_away", peer_id: socket.peerId, grace_ms: RESUME_GRACE_MS });
+    }
+  }
+  socket.awayTimer = setTimeout(() => {
+    socket.away = false;
+    leaveRoom(socket);
+  }, RESUME_GRACE_MS);
+}
+
+function handleResume(socket, message) {
+  if (clients.has(socket)) {
+    send(socket, { type: "error", code: "already_in_room" });
+    return;
+  }
+  const room = rooms.get(String(message.room_id || ""));
+  const token = String(message.resume_token || "");
+  const old = room
+    ? roomMembers(room).find((m) => m.away && m.resumeToken && m.resumeToken === token)
+    : null;
+  if (!old) {
+    send(socket, { type: "error", code: "resume_failed" });
+    return;
+  }
+  clearTimeout(old.awayTimer);
+  const info = clients.get(old);
+  clients.delete(old);
+  old.away = false;
+  socket.peerId = old.peerId;
+  socket.displayName = old.displayName;
+  socket.resumeToken = old.resumeToken;
+  if (info.role === "host") {
+    room.host = socket;
+  } else {
+    room.clients.delete(old);
+    room.clients.add(socket);
+  }
+  clients.set(socket, { roomId: info.roomId, role: info.role });
+  send(socket, {
+    type: "resumed",
+    room_id: info.roomId,
+    role: info.role,
+    peer_id: socket.peerId,
+    host_peer_id: room.host.peerId,
+    resume_token: socket.resumeToken,
+  });
+  for (const member of roomMembers(room)) {
+    if (member !== socket) send(member, { type: "peer_back", peer_id: socket.peerId });
+  }
+}
+
+function createMatch(socket, message) {
+  if (!refereeCmd) {
+    send(socket, { type: "error", code: "no_referee" });
+    return;
+  }
+  if (referees.size >= MAX_REFEREES) {
+    send(socket, { type: "error", code: "referee_busy" });
+    return;
+  }
+  const roomId = newCode();
+  const url = `ws://127.0.0.1:${PORT}`;
+  const args = refereeCmd.slice(1).concat([
+    "--", url, roomId, message.public === true ? "public" : "private",
+    cleanText(message.name, 40) || "Multiverse TCG",
+  ]);
+  let proc;
+  try {
+    proc = spawn(refereeCmd[0], args, {
+      env: { ...process.env, MVTCG_REFEREE_KEY: REFEREE_KEY },
+      stdio: ["ignore", "ignore", "pipe"],
+    });
+  } catch {
+    send(socket, { type: "error", code: "no_referee" });
+    return;
+  }
+  const ref = { proc, creator: socket, timer: null };
+  ref.timer = setTimeout(() => {
+    if (ref.creator) send(ref.creator, { type: "error", code: "referee_timeout" });
+    ref.creator = null;
+    proc.kill();
+  }, REFEREE_TIMEOUT_MS);
+  referees.set(roomId, ref);
+  proc.stderr.on("data", (d) => process.stderr.write(`[arbitro ${roomId}] ${d}`));
+  proc.on("exit", () => {
+    clearTimeout(ref.timer);
+    if (ref.creator) send(ref.creator, { type: "error", code: "referee_failed" });
+    referees.delete(roomId);
+  });
+  proc.on("error", () => {
+    if (ref.creator) send(ref.creator, { type: "error", code: "no_referee" });
+    ref.creator = null;
+    referees.delete(roomId);
+  });
+}
+
 function leaveRoom(socket) {
   const info = clients.get(socket);
   if (!info) return;
+  if (socket.awayTimer) clearTimeout(socket.awayTimer);
 
   clients.delete(socket);
   const room = rooms.get(info.roomId);
@@ -157,7 +295,10 @@ function handleJoin(socket, message) {
     const maxPlayers = Number.isInteger(message.max_players)
       ? Math.min(Math.max(message.max_players, 2), MAX_CLIENTS_PER_ROOM)
       : MAX_CLIENTS_PER_ROOM;
+    const isReferee =
+      typeof message.referee_key === "string" && message.referee_key === REFEREE_KEY;
     rooms.set(roomId, {
+      auth: isReferee,
       host: socket,
       clients: new Set(),
       game: cleanText(message.game, 24),
@@ -168,6 +309,15 @@ function handleJoin(socket, message) {
       created: Date.now(),
     });
     clients.set(socket, { roomId, role: "host" });
+    socket.resumeToken = crypto.randomBytes(16).toString("hex");
+    if (isReferee) {
+      const ref = referees.get(roomId);
+      if (ref && ref.creator) {
+        clearTimeout(ref.timer);
+        send(ref.creator, { type: "match_created", room_id: roomId });
+        ref.creator = null;
+      }
+    }
 
     send(socket, {
       type: "joined",
@@ -175,6 +325,7 @@ function handleJoin(socket, message) {
       role: "host",
       peer_id: socket.peerId,
       peers: [],
+      resume_token: socket.resumeToken,
     });
 
     return;
@@ -200,6 +351,7 @@ function handleJoin(socket, message) {
 
   room.clients.add(socket);
   clients.set(socket, { roomId, role: "client" });
+  socket.resumeToken = crypto.randomBytes(16).toString("hex");
 
   send(socket, {
     type: "joined",
@@ -210,6 +362,8 @@ function handleJoin(socket, message) {
     peers: [room.host.peerId],
     host_name: room.host.displayName || "",
     game: room.game,
+    auth: room.auth === true,
+    resume_token: socket.resumeToken,
   });
 
   send(room.host, {
@@ -242,6 +396,23 @@ server.on("connection", (socket) => {
 
     if (message.type === "join") {
       handleJoin(socket, message);
+      return;
+    }
+
+    if (message.type === "create_match") {
+      createMatch(socket, message);
+      return;
+    }
+
+    if (message.type === "resume") {
+      handleResume(socket, message);
+      return;
+    }
+
+    if (message.type === "leave") {
+      // uscita voluta: niente attesa per il rientro
+      leaveRoom(socket);
+      send(socket, { type: "left" });
       return;
     }
 
@@ -376,8 +547,8 @@ server.on("connection", (socket) => {
     });
   });
 
-  socket.on("close", () => leaveRoom(socket));
-  socket.on("error", () => leaveRoom(socket));
+  socket.on("close", () => dropSocket(socket));
+  socket.on("error", () => dropSocket(socket));
 });
 
 httpServer.on("listening", () => {

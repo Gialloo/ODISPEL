@@ -2,7 +2,8 @@ extends SceneTree
 ## Closed Alpha M5: partita online vera tra due processi Godot attraverso il server ODISPEL (odispel-signaling).
 ## Uno fa l'host, l'altro entra con il codice; entrambi giocano da soli (risposte come quelle della UI).
 ## Alla fine ognuno stampa un'impronta dello stato: le due impronte devono coincidere (nessuna desincronizzazione).
-## godot --headless -s tools/mv_online_test.gd -- host|client ws://127.0.0.1:19090 <file_codice> [mazzo]
+## godot --headless -s tools/mv_online_test.gd -- host|client ws://127.0.0.1:19090 <file_codice> [mazzo] [drop]
+## Con "lan" al posto dell'indirizzo prova la partita LAN: l'host fa da server, il client lo trova con l'annuncio UDP.
 
 func _init() -> void:
 	_run.call_deferred(OS.get_cmdline_user_args())
@@ -26,7 +27,34 @@ func _run(a: Array) -> void:
 		for i in lobby.deck_choices.size():
 			if lobby.deck_choices[i]["id"] == a[3]:
 				lobby.deck_idx = i
-	if role == "host":
+	var lan := url == "lan"
+	if lan and role == "host":
+		lobby._host_lan()
+		while MVNet.session.code == "" and Time.get_ticks_msec() - t0 < 15000:
+			await process_frame
+		var fl := FileAccess.open(code_file, FileAccess.WRITE)
+		fl.store_string(MVNet.session.code)
+		fl.close()
+		while lobby.opp.is_empty() and Time.get_ticks_msec() - t0 < 30000:
+			await process_frame
+		if lobby.opp.is_empty():
+			print("MVONLINE FAIL no opponent")
+			quit(1)
+			return
+		await create_timer(0.5).timeout
+		lobby._start()
+	elif lan:
+		while not FileAccess.file_exists(code_file) and Time.get_ticks_msec() - t0 < 20000:
+			await process_frame
+		var t1 := Time.get_ticks_msec()
+		while lobby.lan_games.is_empty() and Time.get_ticks_msec() - t1 < 6000:
+			await process_frame
+		print("MVONLINE lan discovery=", not lobby.lan_games.is_empty(), " ", lobby.lan_games)
+		if lobby.lan_games.is_empty():
+			lobby._join_lan("127.0.0.1", "LAN")   # come chi scrive l'IP a mano
+		else:
+			lobby._join_lan(String(lobby.lan_games[0]["ip"]), String(lobby.lan_games[0]["code"]))
+	elif role == "host":
 		lobby._host(false)
 		while MVNet.session.code == "" and Time.get_ticks_msec() - t0 < 15000:
 			await process_frame
@@ -58,9 +86,38 @@ func _run(a: Array) -> void:
 		return
 	var driver := MVAI.new("ADAPTIVE")
 	var me: int = b.HUMAN
+	var drop := a.size() > 4 and String(a[4]) == "drop"
+	var dropped := false
+	var cheat := a.size() > 4 and String(a[4]) == "cheat"
+	var cheated := false
+	var hidden_ok := true
+	var resumed := [false]
+	MVNet.session.resumed.connect(func(): resumed[0] = true)
 	while b.g.result.is_empty() and not b._net_dead and Time.get_ticks_msec() - t0 < 400000:
 		await process_frame
+		if drop and not dropped and b.g.turn >= 4:
+			# caduta simulata: la connessione si chiude senza "leave" (come un telefono che perde la rete)
+			dropped = true
+			print("MVONLINE drop at turn ", b.g.turn)
+			MVNet.session.ws.close()
 		var r: Dictionary = b.req
+		if b.auth:
+			# server autoritativo: la mano e il mazzo avversari non arrivano mai sul dispositivo
+			var o: int = 1 - me
+			if b.g.players[o].hand_revealed_turn != b.g.turn:
+				for c in b.g.players[o].hand:
+					if String(c.card["id"]) != "HIDDEN":
+						hidden_ok = false
+			for c in b.g.players[o].deck:
+				if String(c.card["id"]) != "HIDDEN":
+					hidden_ok = false
+		if cheat and not cheated and b.auth and String(r.get("kind", "")) == "main" and not b.g.players[1 - me].hand.is_empty():
+			# client truccato: prova a giocare una carta dalla mano dell'avversario
+			cheated = true
+			print("MVONLINE cheat: sending an illegal move")
+			MVNet.session.game({"t": "ans", "rid": b._auth_rid, "v": {"type": "play", "card": {"C": "hand", "p": 1 - me, "k": 0}}})
+			await create_timer(1.0).timeout
+			continue
 		if r.is_empty():
 			continue
 		var g = b.g
@@ -79,6 +136,10 @@ func _run(a: Array) -> void:
 	var fp := "turn=%d result=%s seals=%d/%d hand=%d/%d field=%d/%d deck=%d/%d" % [g2.turn, str(g2.result), g2.players[0].leader.seals, g2.players[1].leader.seals,
 		g2.players[0].hand.size(), g2.players[1].hand.size(), g2.players[0].field.size(), g2.players[1].field.size(), g2.players[0].deck.size(), g2.players[1].deck.size()]
 	print("MVONLINE ", role, " seat=", me, " dead=", b._net_dead, " ", fp)
+	if drop:
+		print("MVONLINE resumed=", resumed[0])
+	if b.auth:
+		print("MVONLINE auth hidden_ok=", hidden_ok)
 	quit(0 if not g2.result.is_empty() else 1)
 
 func _main_choice(driver, g, p: int) -> Dictionary:
