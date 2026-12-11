@@ -183,7 +183,7 @@
  "Green: playable. Gold: can attack.": "Verde: giocabile. Oro: può attaccare.",
  "Green: playable. No attacks yet.": "Verde: giocabile. Niente attacchi per ora.",
  "Choose up to %d.": "Scegline fino a %d.",
- "RULES_SHORT": "REGOLE IN BREVE\n\n• Vinci spezzando tutti i Sigilli del Leader avversario, o se l'avversario non può pescare.\n• Ogni turno: 2 Punti Sviluppo da trasformare in Energia o pescate. L'Energia non usata resta.\n• Gioca Personaggi (massimo 5), Equipaggiamenti e Tecniche pagando il loro costo.\n• Attacca con Personaggi pronti o col Leader: contro un Personaggio vince l'ATK uguale o più alto della DEF; contro il Leader l'ATK deve arrivare all'ATK del Leader, e spezza un Sigillo.\n• Chi attacca si esaurisce. Niente attacchi nei primi due turni.\n• BLOCCO e REAZIONE si usano nel turno dell'avversario, quando ti attacca.\n\nTrascina una carta sul campo per giocarla, trascina un tuo Personaggio su un bersaglio per attaccare. Tocca una carta per leggerla a sinistra.\n\nTocca qui per chiudere.",
+ "RULES_SHORT": "REGOLE IN BREVE\n\n• Vinci spezzando tutti i Sigilli del Leader avversario, o se l'avversario non può pescare.\n• Energia: 1 al tuo primo turno, poi +1 ogni turno fino a 10, e si ricarica a ogni turno. In più, ogni turno trasformi 2 Punti Sviluppo in pescate o in 1-2 Energia extra che vale solo per quel turno.\n• Gioca Personaggi (massimo 5), Equipaggiamenti e Tecniche pagando il loro costo.\n• Attacca con Personaggi pronti o col Leader: contro un Personaggio vince l'ATK uguale o più alto della DEF; contro il Leader l'ATK deve arrivare all'ATK del Leader, e spezza un Sigillo.\n• Chi attacca si esaurisce. Niente attacchi nei primi due turni.\n• BLOCCO e REAZIONE si usano nel turno dell'avversario, quando ti attacca.\n\nTrascina una carta sul campo per giocarla, trascina un tuo Personaggio su un bersaglio per attaccare. Tocca una carta per leggerla a sinistra.\n\nTocca qui per chiudere.",
  "in hand": "in mano",
  "Your discard": "I tuoi Scarti",
  "CPU discard": "Scarti della CPU",
@@ -338,5 +338,7 @@
  "Connecting to the LAN game at %s ...": "Mi collego alla partita LAN su %s ...",
  "Preparing the match on the server...": "Preparo la partita sul server...",
  "Rules checked by the server.": "Regole controllate dal server.",
- "Move refused by the server: %s": "Mossa rifiutata dal server: %s"
+ "Move refused by the server: %s": "Mossa rifiutata dal server: %s",
+ "max %d/%d": "max %d/%d",
+ "Base Energy this turn: %d. Spend 2 Development Points: extra Energy lasts only this turn.": "Energia base di questo turno: %d. Usa i 2 Punti Sviluppo: l'Energia extra vale solo per questo turno."
 }
