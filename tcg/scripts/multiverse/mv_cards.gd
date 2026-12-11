@@ -29,6 +29,17 @@ static func italian() -> bool:
 
 
 ## Nome della carta nella lingua scelta.
+## Ricerca per nome o testo (italiano e inglese, maiuscole indifferenti). Vuota = tutto.
+static func matches(c: Dictionary, q: String) -> bool:
+	q = q.strip_edges().to_lower()
+	if q == "":
+		return true
+	for f in [String(c.get("name", "")), String(c.get("name_it", "")), String(c.get("text", "")), String(c.get("text_it", "")), String(c.get("id", "")), " ".join(c.get("keywords", []))]:
+		if f.to_lower().contains(q):
+			return true
+	return false
+
+
 static func name(c: Dictionary) -> String:
 	if italian() and String(c.get("name_it", "")) != "":
 		return String(c["name_it"])

@@ -9,12 +9,19 @@ var body: Control
 var _sc: ScrollContainer
 var _scroll := 0
 var msg := ""
+var type_f := ""
+var query := ""
+var search: LineEdit             # fuori da body: resta a fuoco mentre si scrive
 
 
 func _ready() -> void:
 	theme = UIKit.theme()
 	UIKit.background(self, Color(0.3, 0.6, 1.0))
 	MVCards.load_all()
+	search = LineEdit.new()
+	search.placeholder_text = tr("Search name or text")
+	search.clear_button_enabled = true
+	search.text_changed.connect(_on_search)
 	if MVEconomy.decks().size() > 0:
 		_load(0)
 	else:
@@ -72,10 +79,25 @@ func _build() -> void:
 			b.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), MVEconomy.GOLD_COL, 8, 2))
 		row.add_child(b)
 	body.add_child(row)
+	var row2 := HBoxContainer.new()
+	row2.position = Vector2(16, 116)
+	row2.add_theme_constant_override("separation", 4)
+	for ty in [["", "All"], ["CH", "Character"], ["TC", "Technique"], ["EQ", "Equipment"]]:
+		var tv: String = ty[0]
+		var tb := UIKit.button(tr(ty[1]), _set_type.bind(tv), Vector2(0, 38), 14)
+		if type_f == tv:
+			tb.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), MVEconomy.GOLD_COL, 8, 2))
+		row2.add_child(tb)
+	body.add_child(row2)
+	if search.get_parent() == null:
+		add_child(search)
+	move_child(search, get_child_count() - 1)
+	search.position = Vector2(16 + 4 * 150, 116)
+	search.size = Vector2(maxf(220, vs.x - 380 - 16 - 4 * 150), 38)
 	# carte possedute: un clic aggiunge
 	var sc := ScrollContainer.new()
-	sc.position = Vector2(16, 120)
-	sc.size = Vector2(vs.x - 380, vs.y - 130)
+	sc.position = Vector2(16, 164)
+	sc.size = Vector2(vs.x - 380, vs.y - 174)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(sc)
 	_sc = sc
@@ -90,6 +112,8 @@ func _build() -> void:
 	ids.sort()
 	for id in ids:
 		if MVEconomy.owned(id) == 0 or (arch_f != "" and MVCards.card(id)["arch"] != arch_f):
+			continue
+		if (type_f != "" and MVCards.card(id)["type"] != type_f) or not MVCards.matches(MVCards.card(id), query):
 			continue
 		grid.add_child(_cell(id))
 	if grid.get_child_count() == 0:
@@ -216,4 +240,16 @@ func _save() -> void:
 		msg = "OK: " + tr("Deck saved: you can pick it in Play.")
 	else:
 		msg = tr("Not saved: %s") % tr(err)
+	_build()
+
+
+func _set_type(v: String) -> void:
+	type_f = v
+	_sc = null
+	_build()
+
+
+func _on_search(t: String) -> void:
+	query = t
+	_sc = null
 	_build()

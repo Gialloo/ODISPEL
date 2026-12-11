@@ -5,6 +5,9 @@ extends Control
 var arch_f := ""
 var rar_f := ""
 var owned_only := false
+var type_f := ""
+var query := ""
+var search: LineEdit             # fuori da body: resta a fuoco mentre si scrive
 var sel_id := ""
 var body: Control
 var _scroll := 0
@@ -15,7 +18,12 @@ func _ready() -> void:
 	theme = UIKit.theme()
 	UIKit.background(self, Color(0.45, 0.35, 1.0))
 	MVCards.load_all()
+	search = LineEdit.new()
+	search.placeholder_text = tr("Search name or text")
+	search.clear_button_enabled = true
+	search.text_changed.connect(_on_search)
 	_build()
+	add_child(search)
 
 
 func _ids() -> Array:
@@ -24,6 +32,7 @@ func _ids() -> Array:
 	return ids.filter(func(id):
 		var c := MVCards.card(id)
 		return (arch_f == "" or c["arch"] == arch_f) and (rar_f == "" or c["rarity"] == rar_f) \
+			and (type_f == "" or c["type"] == type_f) and MVCards.matches(c, query) \
 			and (not owned_only or MVEconomy.owned(id) > 0))
 
 
@@ -55,10 +64,18 @@ func _build() -> void:
 		fl.add_child(_chip(r, rar_f == r, _set_f.bind("rar", r)))
 	fl.add_child(_chip(tr("Owned only"), owned_only, _set_f.bind("owned", "")))
 	body.add_child(fl)
+	var fl2 := HBoxContainer.new()
+	fl2.position = Vector2(16, 116)
+	fl2.add_theme_constant_override("separation", 4)
+	for ty in [["", "All"], ["CH", "Character"], ["TC", "Technique"], ["EQ", "Equipment"]]:
+		fl2.add_child(_chip(tr(ty[1]), type_f == ty[0], _set_f.bind("type", ty[0])))
+	body.add_child(fl2)
+	search.position = Vector2(16 + 4 * 150, 116)
+	search.size = Vector2(maxf(220, vs.x - 380 - 16 - 4 * 150), 38)
 	# griglia
 	var sc := ScrollContainer.new()
-	sc.position = Vector2(16, 120)
-	sc.size = Vector2(vs.x - 380, vs.y - 130)
+	sc.position = Vector2(16, 164)
+	sc.size = Vector2(vs.x - 380, vs.y - 174)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(sc)
 	_sc = sc
@@ -81,6 +98,9 @@ func _set_f(kind: String, v: String) -> void:
 			_sc = null
 		"rar":
 			rar_f = v
+			_sc = null
+		"type":
+			type_f = v
 			_sc = null
 		"owned":
 			owned_only = not owned_only
@@ -183,3 +203,10 @@ func _side(vs: Vector2) -> void:
 	bk.clip_text = true
 	bk.add_theme_font_size_override("font_size", 14)
 	vb.add_child(bk)
+
+
+func _on_search(t: String) -> void:
+	query = t
+	_sc = null
+	_build()
+	move_child(search, get_child_count() - 1)

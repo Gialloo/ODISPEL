@@ -322,5 +322,6 @@
  "The host refused: %s": "L'host ha rifiutato: %s",
  "different game version": "versione del gioco diversa",
  "deck not valid": "mazzo non valido",
- "Start refused: the deck does not match.": "Avvio rifiutato: il mazzo non corrisponde."
+ "Start refused: the deck does not match.": "Avvio rifiutato: il mazzo non corrisponde.",
+ "Search name or text": "Cerca nome o testo"
 }

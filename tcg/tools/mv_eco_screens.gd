@@ -56,6 +56,10 @@ func _run() -> void:
 	await _wait(4)
 	current_scene._set_f("sel", "E0-001")
 	await _shot("04_collection")
+	current_scene.search.text = "fortify"
+	current_scene._on_search("fortify")
+	await create_timer(0.4).timeout
+	await _shot("04b_collection_search")
 	change_scene_to_file(UIKit.SCENES["mv_deck_builder"])
 	await _wait(4)
 	await _shot("05_deck_builder")
