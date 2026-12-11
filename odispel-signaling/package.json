@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "odispel-signaling",
   "version": "1.0.0",
   "private": true,
@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "postinstall": "node install-referee.js"
   },
   "keywords": [],
   "license": "UNLICENSED",
