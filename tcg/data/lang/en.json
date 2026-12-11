@@ -108,5 +108,16 @@
  "Molto grande": "Very large",
  "Modalità daltonici": "Colorblind mode",
  "Gli effetti non cambiano mai regole, tempi o risultati.": "Effects never change rules, timing or results.",
- "Voci dei Leader": "Leader voices"
+ "Voci dei Leader": "Leader voices",
+ "Player %d": "Player %d",
+ "Pass the device to %s": "Pass the device to %s",
+ "The other player must not look at the screen.": "The other player must not look at the screen.",
+ "I'm ready": "I'm ready",
+ "%s WINS": "%s WINS",
+ "Hotseat match: no rewards.": "Hotseat match: no rewards.",
+ "Seal broken! %s has %d left": "Seal broken! %s has %d left",
+ "Time %d:%02d · Turns %d": "Time %d:%02d · Turns %d",
+ "Player 2: %s · %s": "Player 2: %s · %s",
+ "Hotseat: 2 players, 1 device": "Hotseat: 2 players, 1 device",
+ "Versus CPU": "Versus CPU"
 }

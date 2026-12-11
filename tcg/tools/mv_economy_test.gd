@@ -18,6 +18,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var pd = UIKit.profile().pd
 	var backup = pd.data.get("mv", null)
+	MVEconomy.ALPHA = false   # i conti partono dai valori commerciali
 	pd.data["mv"] = {}
 	ok(MVEconomy.gold() == MVEconomy.START_GOLD and MVEconomy.gems() == MVEconomy.START_GEMS and MVEconomy.shards() == 0, "start")
 	ok(MVEconomy.buy_structure("A1"), "structure 1")
@@ -83,6 +84,12 @@ func _run() -> void:
 	s["gems"] = 1000
 	ok(MVSeasonData.buy_premium() and MVEconomy.gems() == 1000 - MVSeasonData.PREMIUM_GEMS, "buy premium")
 	print("MVECO top-slot ", top, " variants ", var_n)
+	# Closed Alpha: accredito unico di crediti di prova
+	MVEconomy.ALPHA = true
+	pd.data["mv"] = {}
+	ok(MVEconomy.gold() == MVEconomy.START_GOLD + MVEconomy.ALPHA_GOLD and MVEconomy.gems() == MVEconomy.START_GEMS + MVEconomy.ALPHA_GEMS, "alpha grant")
+	ok(MVEconomy.gold() == MVEconomy.START_GOLD + MVEconomy.ALPHA_GOLD, "alpha grant once")
+	MVEconomy.ALPHA = false
 	if backup == null:
 		pd.data.erase("mv")
 	else:

@@ -3,8 +3,13 @@ extends Control
 ## decision of the human player arrives as a request from MVHuman and is answered here.
 ## Layout 1280x720 landscape, phone first: big cards, one tap per action, long press to zoom.
 
-const HUMAN := 0
-const CPU := 1
+## Punto di vista: chi sta in basso (HUMAN) e chi in alto (CPU). Contro la CPU restano 0 e 1;
+## in Hotseat si scambiano quando il dispositivo passa all'altro giocatore.
+var HUMAN := 0
+var CPU := 1
+var hotseat := false
+var agents: Array = []          # agenti MVHuman per giocatore (in Hotseat due)
+var _curtain: Control = null    # schermata di passaggio: copre la mano finché il nuovo giocatore non tocca
 
 var g: MVGame
 var human: MVHuman
@@ -82,18 +87,28 @@ func _ready() -> void:
 		my_deck = MVCards.decks[0]
 	var others := MVCards.decks.filter(func(d): return d["id"] != my_deck["id"])
 	cpu_deck = MVCards.deck(cfg.get("mv_cpu_deck", "")) if cfg.has("mv_cpu_deck") else others[randi() % others.size()]
+	hotseat = bool(cfg.get("mv_hotseat", false))
 	human = MVHuman.new()
 	ai = MVAI.new({"easy": "BALANCED", "normal": "ADAPTIVE", "hard": "ADAPTIVE"}.get(difficulty, "ADAPTIVE"))
 	ai.reserve_block = difficulty != "easy"
 	ai.think_delay = 0.9 / maxf(0.25, UIKit.profile().anim_speed())
-	g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, ai])
+	if hotseat:
+		agents = [human, MVHuman.new()]
+		if cfg.get("mv_custom2", null) is Dictionary:
+			cpu_deck = cfg["mv_custom2"].duplicate(true)
+			cpu_deck["id"] = "custom2"
+	else:
+		agents = [human, null]
+	g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, agents[1] if hotseat else ai])
 	# arena ibrida (§3): Grand Arena + ambiente delle due Fazioni (in alto l'avversario, in basso tu)
 	var arena := MVArenaBG.new()
 	arena.top_faction = String(MVCards.leader(cpu_deck["leader"]).get("arch", ""))
 	arena.bottom_faction = String(MVCards.leader(my_deck["leader"]).get("arch", ""))
 	add_child(arena)
 	move_child(arena, 1)
-	human.request.connect(_on_request)
+	human.request.connect(_on_request.bind(0))
+	if hotseat:
+		agents[1].request.connect(_on_request.bind(1))
 	g.changed.connect(func(): _dirty = true)
 	g.game_over.connect(_on_over)
 	UIKit.profile().pd.begin_match()
@@ -353,7 +368,7 @@ func refresh() -> void:
 	var rx := w - right_w + 2
 	hud_op.position = Vector2(rx, 6)
 	hud_op.size = Vector2(right_w - 10, 96)
-	hud_op.set_state(op, "CPU", NEUTRAL, g.active == CPU and g.result.is_empty(), -1)
+	hud_op.set_state(op, _who(CPU), NEUTRAL, g.active == CPU and g.result.is_empty(), -1)
 	hud_me.position = Vector2(rx, h - 110)
 	hud_me.size = Vector2(right_w - 10, 104)
 	hud_me.set_state(me, "", NEUTRAL, g.active == HUMAN and g.result.is_empty(), cost)
@@ -559,7 +574,7 @@ func _log_bbcode(nmax: int) -> String:
 	var out: Array = []
 	var src: Array = g.log_lines.slice(maxi(0, g.log_lines.size() - nmax * 2))
 	for raw in src:
-		var s := MVCards.localize(String(raw).replace("P0 ", tr("You: ")).replace("P1 ", tr("CPU: ")).replace("P0:", tr("You:")).replace("P1:", tr("CPU:")).replace("P0", tr("You")).replace("P1", "CPU"))
+		var s := MVCards.localize(String(raw).replace("P0 ", _who(0) + ": ").replace("P1 ", _who(1) + ": ").replace("P0:", _who(0) + ":").replace("P1:", _who(1) + ":").replace("P0", _who(0)).replace("P1", _who(1)))
 		if s.begins_with("---"):
 			out.append("[color=#e8c060][b]%s[/b][/color]" % s.replace("-", "").strip_edges().trim_suffix(":").capitalize())
 			continue
@@ -822,7 +837,7 @@ func _build_side() -> void:
 	if g.result.size() > 0:
 		return
 	if k == "":
-		banner.text = tr("CPU turn") if g.active == CPU else ""
+		banner.text = (tr("CPU turn") if not hotseat else _who(CPU)) if g.active == CPU else ""
 		if g.combat != null:
 			info.text = _combat_text(g.combat)
 		return
@@ -934,7 +949,11 @@ func _combat_text(c) -> String:
 
 # ------------------------------------------------------------------ input
 
-func _on_request(r: Dictionary) -> void:
+func _on_request(r: Dictionary, p: int = 0) -> void:
+	if hotseat and p != HUMAN:
+		HUMAN = p
+		CPU = 1 - p
+		_show_curtain(p)
 	req = r
 	picked = []
 	sel_card = null
@@ -950,7 +969,7 @@ func _answer(v) -> void:
 	sel_attacker = null
 	picked = []
 	_dirty = true
-	human.answer(v)
+	(agents[HUMAN] if hotseat else human).answer(v)
 
 
 func _clear_sel() -> void:
@@ -1109,7 +1128,7 @@ func _show_events() -> void:
 				var lp = _pos_of(g.players[e["p"]].leader)
 				if lp != null:
 					_float(tr("-1 Seal"), (lp as Vector2) + Vector2(50, 40), UIKit.GOLD, 24, _anim_delay + _t(0.2))
-				_toast((tr("Seal broken! CPU has %d left") if e["p"] == CPU else tr("Seal broken! You have %d left")) % e["left"], UIKit.GOLD)
+				_toast((tr("Seal broken! %s has %d left") % [_who(CPU), e["left"]]) if e["p"] == CPU else (tr("Seal broken! You have %d left") % e["left"]), UIKit.GOLD)
 				UIKit.sfx("hit")
 			"destroy":
 				_anim_destroy(e["unit"])
@@ -1127,13 +1146,13 @@ func _show_events() -> void:
 			"reaction":
 				if e["p"] == CPU:
 					_show_played(e["card"].card)
-				_toast("%s: %s" % ["CPU" if e["p"] == CPU else tr("You"), e["card"].card["name"]], UIKit.ACCENT)
+				_toast("%s: %s" % [_who(e["p"]), e["card"].card["name"]], UIKit.ACCENT)
 			"negate":
 				_toast(tr("MIRROR WRAITH negates the effect"), UIKit.ACCENT)
 			"prevent":
 				_toast(tr("SOVEREIGN BULWARK prevents the destruction"), UIKit.ACCENT)
 			"deckout":
-				_toast(tr("%s cannot draw: Deck-Out") % ("CPU" if e["p"] == CPU else tr("You")), UIKit.DANGER)
+				_toast(tr("%s cannot draw: Deck-Out") % _who(e["p"]), UIKit.DANGER)
 			"develop":
 				pass   # la scelta della CPU resta nel registro: un messaggio in più al centro distraeva
 
@@ -1578,6 +1597,9 @@ func _on_over(result: Dictionary) -> void:
 	var res := "draw"
 	if result.has("win"):
 		res = "win" if int(result["win"]) == HUMAN else "loss"
+	if hotseat:
+		_hotseat_over(result)
+		return
 	var rew = UIKit.profile().pd.finish_match(res, difficulty, String(my_deck["leader"]))
 	var mv_rew := MVEconomy.reward(res)
 	if res != "draw":
@@ -1818,3 +1840,87 @@ func _show_discard_list(p: int) -> void:
 		grid.add_child(cv)
 	box.position = Vector2(LEFT_W + 30, 60)
 	ov.add_child(box)
+
+
+# ------------------------------------------------------------------ Hotseat (Closed Alpha M3)
+# Due giocatori sullo stesso dispositivo. Quando il motore chiede una scelta all'altro giocatore,
+# il tavolo si gira (il richiedente sta in basso) e una tenda opaca copre tutto finché il nuovo
+# giocatore non tocca «Sono pronto»: così la mano dell'altro non si vede mai per sbaglio.
+
+func _who(p: int) -> String:
+	if hotseat:
+		return tr("Player %d") % (p + 1)
+	return tr("You") if p == HUMAN else "CPU"
+
+
+func _show_curtain(p: int) -> void:
+	_hide_curtain()
+	_curtain = ColorRect.new()
+	(_curtain as ColorRect).color = Color(0.03, 0.04, 0.07, 1.0)
+	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_curtain)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_curtain.add_child(cc)
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.custom_minimum_size = Vector2(minf(W() - 40, 760), 0)
+	vb.add_theme_constant_override("separation", 22)
+	cc.add_child(vb)
+	var lid := String(g.players[p].leader.card()["id"])
+	var tt := UIKit.title(tr("Pass the device to %s") % _who(p), 38)
+	tt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(tt)
+	vb.add_child(UIKit.label(MVCards.name(MVCards.leader(lid)), 24, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(UIKit.label(tr("The other player must not look at the screen."), 20, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	var b := UIKit.button(tr("I'm ready"), _hide_curtain, Vector2(260, 70))
+	b.name = "Ready"
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(b)
+	vb.add_child(hb)
+	b.call_deferred("grab_focus")
+	_dirty = true
+
+
+## Per i test: quante carte a faccia in su sono nella mano mostrata.
+func _hand_visible_cards() -> int:
+	return hand_box.get_child_count() if hand_box != null else 0
+
+
+func _hide_curtain() -> void:
+	if _curtain != null and is_instance_valid(_curtain):
+		_curtain.queue_free()
+	_curtain = null
+	_dirty = true
+
+
+## Fine partita in Hotseat: nessuna ricompensa (si giocherebbe contro se stessi per farmare), solo il vincitore.
+func _hotseat_over(result: Dictionary) -> void:
+	_hide_curtain()
+	UIKit.sfx("win")
+	var ov := ColorRect.new()
+	ov.color = Color(0.01, 0.01, 0.05, 0.88)
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(ov)
+	var vb := VBoxContainer.new()
+	vb.position = Vector2(W() * 0.5 - 300, 90)
+	vb.custom_minimum_size = Vector2(600, 0)
+	vb.add_theme_constant_override("separation", 18)
+	ov.add_child(vb)
+	var t := tr("DRAW")
+	if result.has("win"):
+		var w := int(result["win"])
+		t = tr("%s WINS") % _who(w).to_upper()
+		_leader_line(w, String(g.players[w].leader.card()["id"]), "win")
+	vb.add_child(UIKit.title(t, 64))
+	vb.add_child(UIKit.label(tr("Hotseat match: no rewards."), 20, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	var secs := (Time.get_ticks_msec() - start_msec) / 1000
+	vb.add_child(UIKit.label(tr("Time %d:%02d · Turns %d") % [secs / 60, secs % 60, g.turn], 18, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(UIKit.button(tr("Play again"), func(): get_tree().reload_current_scene(), Vector2(180, 60)))
+	hb.add_child(UIKit.button("Menu", func(): UIKit.go(get_tree(), "menu"), Vector2(180, 60)))
+	vb.add_child(hb)

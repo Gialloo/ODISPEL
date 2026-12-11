@@ -6,6 +6,8 @@ var sel_leader := ""
 var sel_deck := -1
 var sel_diff := "normal"
 var sel_mv_deck := ""
+var sel_hotseat := false      # Closed Alpha M3: due giocatori sullo stesso dispositivo
+var sel_p2_deck := "X1"        # mazzo del Giocatore 2 in Hotseat
 var sel_custom := -1            # mazzo del giocatore scelto in «Gioca» (-1 = mazzo di prova)
 
 
@@ -219,7 +221,14 @@ func _build_play() -> void:
 	play_panel.add_child(desc)
 	var fh := HBoxContainer.new()
 	fh.position = Vector2(w * 0.5 - 330, 452)
-	for dkey in ["easy", "normal", "hard"]:
+	if sel_hotseat:
+		# in Hotseat la difficoltà non serve: si sceglie il mazzo del Giocatore 2
+		var ids: Array = MVCards.decks.map(func(d): return String(d["id"]))
+		var ld3 := MVCards.leader(MVCards.deck(sel_p2_deck)["leader"])
+		fh.add_child(UIKit.button("<", _cycle_p2.bind(-1, ids), Vector2(64, 52), 22))
+		fh.add_child(UIKit.button(tr("Player 2: %s · %s") % [sel_p2_deck, MVCards.name(ld3)], _cycle_p2.bind(1, ids), Vector2(472, 52), 18))
+		fh.add_child(UIKit.button(">", _cycle_p2.bind(1, ids), Vector2(64, 52), 22))
+	for dkey in ([] if sel_hotseat else ["easy", "normal", "hard"]):
 		var dk: String = dkey
 		var b2 := UIKit.button({"easy": "Easy", "normal": "Normal", "hard": "Hard"}[dk], func():
 			sel_diff = dk
@@ -228,6 +237,15 @@ func _build_play() -> void:
 			b2.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), UIKit.GOLD, 12, 3))
 		fh.add_child(b2)
 	play_panel.add_child(fh)
+	var mh := HBoxContainer.new()
+	mh.position = Vector2(w * 0.5 - 330, 520)
+	for m in [false, true]:
+		var hs: bool = m
+		var mb2 := UIKit.button(tr("Hotseat: 2 players, 1 device") if hs else tr("Versus CPU"), _set_hotseat.bind(hs), Vector2(330, 52), 18)
+		if hs == sel_hotseat:
+			mb2.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), UIKit.GOLD, 12, 3))
+		mh.add_child(mb2)
+	play_panel.add_child(mh)
 	var go := HBoxContainer.new()
 	go.position = Vector2(w * 0.5 - 250, h - 110)
 	go.add_child(UIKit.button("Back", func():
@@ -245,8 +263,24 @@ func _pick_custom(i: int) -> void:
 	_build_play()
 
 
+func _set_hotseat(on: bool) -> void:
+	sel_hotseat = on
+	UIKit.sfx("click")
+	_build_play()
+
+
+func _cycle_p2(step: int, ids: Array) -> void:
+	var i := ids.find(sel_p2_deck)
+	sel_p2_deck = String(ids[(i + step + ids.size()) % ids.size()])
+	UIKit.sfx("click")
+	_build_play()
+
+
 func _start() -> void:
 	UIKit.profile().match_config = {"mv_deck": sel_mv_deck, "difficulty": sel_diff}
+	if sel_hotseat:
+		UIKit.profile().match_config["mv_hotseat"] = true
+		UIKit.profile().match_config["mv_cpu_deck"] = sel_p2_deck
 	var mine := MVEconomy.decks()
 	if sel_custom >= 0 and sel_custom < mine.size() and MVEconomy.check_owned(mine[sel_custom]["cards"]) == "":
 		UIKit.profile().match_config["mv_custom"] = mine[sel_custom]

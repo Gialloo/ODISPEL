@@ -8,6 +8,13 @@ extends RefCounted
 
 const START_GOLD := 600          # basta per uno Structure Deck e un paio di Booster: si parte giocando subito
 const START_GEMS := 40
+## Closed Alpha (decisione dell'autore, 11/12/2026): niente carte regalate, ma molti crediti di prova,
+## così i tester sbloccano la collezione comprando pacchetti e Structure Deck e provano tutta l'economia.
+## Un solo accredito per profilo (chiave "alpha_grant"). Da spegnere (false) nella versione commerciale.
+static var ALPHA := true
+const ALPHA_GOLD := 50000         # circa 500 Booster standard
+const ALPHA_GEMS := 10000         # circa 500 Booster premium, oppure Structure Deck e Pass premium
+const ALPHA_SHARDS := 5000        # per provare il crafting fin da subito
 const BOOSTER_GOLD := 100        # Booster Standard (8 carte) con GOLD
 const BOOSTER_GEMS := 20         # Booster Premium con GEMS: stesso valore competitivo, più varianti e presentazione
 const STRUCTURE_GOLD := 400      # prima copia di ogni Structure Deck: GOLD (decisione «vale la più recente»)
@@ -49,6 +56,11 @@ static func state() -> Dictionary:
 	for k in ["coll", "variants", "structure", "decks", "seen"]:
 		if not s.has(k):
 			s[k] = [] if k == "decks" else {}
+	if ALPHA and not s.has("alpha_grant"):
+		s["alpha_grant"] = Time.get_datetime_string_from_system()
+		s["gold"] = int(s["gold"]) + ALPHA_GOLD
+		s["gems"] = int(s["gems"]) + ALPHA_GEMS
+		s["shards"] = int(s["shards"]) + ALPHA_SHARDS
 	return s
 
 
