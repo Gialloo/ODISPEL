@@ -352,5 +352,11 @@
  "Activate": "Attiva",
  "Not now": "Non ora",
  "KW_REDIRECT": "Sposta l'attacco su un altro bersaglio valido. Un attacco si può reindirizzare una volta sola.",
- "KW_REACTION": "Tecnica che giochi nel turno avversario, quando viene dichiarato un attacco."
+ "KW_REACTION": "Tecnica che giochi nel turno avversario, quando viene dichiarato un attacco.",
+ "BOOSTER": "BOOSTER",
+ "STRUCTURE DECK": "STRUCTURE DECK",
+ "Card list": "Lista delle carte",
+ "Close": "Chiudi",
+ "Champion: %s · 40 cards": "Champion: %s · 40 carte",
+ "Cover: %s": "Copertina: %s"
 }
