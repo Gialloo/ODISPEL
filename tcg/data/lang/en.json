@@ -119,5 +119,6 @@
  "Time %d:%02d · Turns %d": "Time %d:%02d · Turns %d",
  "Player 2: %s · %s": "Player 2: %s · %s",
  "Hotseat: 2 players, 1 device": "Hotseat: 2 players, 1 device",
- "Versus CPU": "Versus CPU"
+ "Versus CPU": "Versus CPU",
+ "Server online": "Online server"
 }

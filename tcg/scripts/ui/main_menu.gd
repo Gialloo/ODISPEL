@@ -50,7 +50,7 @@ func _ready() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 10)
 	left.position = Vector2(36, 214)
-	for it in [["Collection", "mv_collection"], ["Deck Builder", "mv_deck_builder"], ["Shop", "mv_shop"], ["Season", "mv_season"]]:
+	for it in [["Online", "mv_online"], ["Collection", "mv_collection"], ["Deck Builder", "mv_deck_builder"], ["Shop", "mv_shop"], ["Season", "mv_season"]]:
 		var key: String = it[1]
 		left.add_child(UIKit.button(it[0], func(): UIKit.go(get_tree(), key), Vector2(250, 58), 22))
 	add_child(left)

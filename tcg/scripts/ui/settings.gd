@@ -155,3 +155,18 @@ func _mv_column(P, s: Dictionary) -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(260, 0)
 	col.add_child(note)
+	# server online (Closed Alpha): vuoto = server ODISPEL predefinito; per le prove in locale ws://IP:9080
+	col.add_child(_lab("Server online"))
+	var srv := LineEdit.new()
+	srv.placeholder_text = MVNet.DEFAULT_URL
+	srv.text = String(UIKit.profile().settings().get("mv_server", ""))
+	srv.custom_minimum_size = Vector2(260, 40)
+	srv.text_changed.connect(_set_server)
+	col.add_child(srv)
+	var ver := MVNetCodec.versions()
+	col.add_child(UIKit.label("Versione %s · regole %s · protocollo %s\nCarte %s" % [ver["client"], ver["rules"], ver["proto"], ver["cards"]], 13, UIKit.MUTED))
+
+
+func _set_server(t: String) -> void:
+	UIKit.profile().settings()["mv_server"] = t.strip_edges()
+	UIKit.profile().pd.save()

@@ -7,6 +7,7 @@ static var cards: Dictionary = {}     # id -> Dictionary
 static var leaders: Dictionary = {}   # id -> Dictionary
 static var decks: Array = []          # [{id, name, leader, cards}]
 static var _loaded := false
+static var version := ""             # versione del database carte (es. "E0 v1.0 (+ v1.0.2 ...)")
 
 const ARCH_NAME := {"AS": "ASSAULT", "DO": "DOMINION", "DE": "DECEPTION"}
 const TYPE_NAME := {"CH": "Character", "TC": "Technique", "EQ": "Equipment"}
@@ -59,6 +60,7 @@ static func load_all() -> void:
 	if _loaded:
 		return
 	var c := _read("res://data/multiverse/e0_cards.json")
+	version = String(c.get("version", ""))
 	for x in c.get("cards", []):
 		x["cost"] = int(x["cost"])
 		for k in ["atk", "def", "block"]:

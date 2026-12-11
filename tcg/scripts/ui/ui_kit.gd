@@ -13,7 +13,8 @@ const DANGER := Color(1.0, 0.35, 0.35)
 const SCENES := {
 	"menu": "res://scenes/main_menu/main_menu.tscn",
 	"battle": "res://scenes/battle/battle.tscn",
-	"mv_battle": "res://scenes/mv_battle/mv_battle.tscn",   # Multiverse TCG (11/12/2026): replaces the old battle
+	"mv_battle": "res://scenes/mv_battle/mv_battle.tscn",
+	"mv_online": "res://scenes/mv_online/mv_online.tscn",   # Closed Alpha: lobby online (server ODISPEL V2)   # Multiverse TCG (11/12/2026): replaces the old battle
 	"collection": "res://scenes/collection/collection.tscn",
 	"deck_builder": "res://scenes/deck_builder/deck_builder.tscn",
 	"shop": "res://scenes/shop/shop.tscn",

@@ -10,6 +10,13 @@ var CPU := 1
 var hotseat := false
 var agents: Array = []          # agenti MVHuman per giocatore (in Hotseat due)
 var _curtain: Control = null    # schermata di passaggio: copre la mano finché il nuovo giocatore non tocca
+var online: Dictionary = {}     # partita in rete: {seat, seed, decks, names} (vuoto = locale)
+var remote: MVHuman = null      # l'avversario in rete: le sue risposte arrivano dal server
+var _remote_req: Dictionary = {}
+var _rq: Array = []             # risposte dell'avversario arrivate e non ancora applicate
+var _my_seq := 0
+var _r_seq := 0
+var _net_dead := false
 
 var g: MVGame
 var human: MVHuman
@@ -88,6 +95,12 @@ func _ready() -> void:
 	var others := MVCards.decks.filter(func(d): return d["id"] != my_deck["id"])
 	cpu_deck = MVCards.deck(cfg.get("mv_cpu_deck", "")) if cfg.has("mv_cpu_deck") else others[randi() % others.size()]
 	hotseat = bool(cfg.get("mv_hotseat", false))
+	if cfg.get("mv_online", null) is Dictionary:
+		online = cfg["mv_online"]
+		HUMAN = int(online["seat"])
+		CPU = 1 - HUMAN
+		my_deck = online["decks"][HUMAN]
+		cpu_deck = online["decks"][CPU]
 	human = MVHuman.new()
 	ai = MVAI.new({"easy": "BALANCED", "normal": "ADAPTIVE", "hard": "ADAPTIVE"}.get(difficulty, "ADAPTIVE"))
 	ai.reserve_block = difficulty != "easy"
@@ -99,14 +112,31 @@ func _ready() -> void:
 			cpu_deck["id"] = "custom2"
 	else:
 		agents = [human, null]
-	g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, agents[1] if hotseat else ai])
+	if not online.is_empty():
+		remote = MVHuman.new()
+		agents = [human, remote] if HUMAN == 0 else [remote, human]
+		var d0: Dictionary = online["decks"][0]
+		var d1: Dictionary = online["decks"][1]
+		g = MVGame.new([d0["cards"], d1["cards"]], [d0["leader"], d1["leader"]], agents, int(online["seed"]))
+		remote.request.connect(_on_remote_request)
+		var net := MVNet.get_session(get_tree())
+		net.relay.connect(_on_relay)
+		for m in net.backlog:
+			_on_relay(m)
+		net.backlog.clear()
+		net.chat.connect(_on_net_chat)
+		net.peer_left.connect(_on_net_peer_left)
+		net.room_closed.connect(_on_net_room_closed)
+		net.disconnected.connect(_on_net_disconnected)
+	else:
+		g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, agents[1] if hotseat else ai])
 	# arena ibrida (§3): Grand Arena + ambiente delle due Fazioni (in alto l'avversario, in basso tu)
 	var arena := MVArenaBG.new()
 	arena.top_faction = String(MVCards.leader(cpu_deck["leader"]).get("arch", ""))
 	arena.bottom_faction = String(MVCards.leader(my_deck["leader"]).get("arch", ""))
 	add_child(arena)
 	move_child(arena, 1)
-	human.request.connect(_on_request.bind(0))
+	human.request.connect(_on_request.bind(HUMAN))
 	if hotseat:
 		agents[1].request.connect(_on_request.bind(1))
 	g.changed.connect(func(): _dirty = true)
@@ -964,11 +994,18 @@ func _on_request(r: Dictionary, p: int = 0) -> void:
 
 
 func _answer(v) -> void:
+	var _k := String(req.get("kind", ""))
 	req = {}
 	sel_card = null
 	sel_attacker = null
 	picked = []
 	_dirty = true
+	if not online.is_empty():
+		# la mossa parte verso l'avversario prima di applicarla: le posizioni degli oggetti sono quelle di adesso
+		_my_seq += 1
+		MVNet.get_session(get_tree()).game({"t": "ans", "seq": _my_seq, "v": MVNetCodec.ref(g, v)})
+		if OS.has_environment("MV_NET_DEBUG"):
+			print("SEND ", _my_seq, " ", _k, " ", JSON.stringify(MVNetCodec.ref(g, v)), " t", g.turn)
 	(agents[HUMAN] if hotseat else human).answer(v)
 
 
@@ -1597,6 +1634,8 @@ func _on_over(result: Dictionary) -> void:
 	var res := "draw"
 	if result.has("win"):
 		res = "win" if int(result["win"]) == HUMAN else "loss"
+	if not online.is_empty():
+		MVNet.get_session(get_tree()).mark_started(false)
 	if hotseat:
 		_hotseat_over(result)
 		return
@@ -1625,7 +1664,10 @@ func _on_over(result: Dictionary) -> void:
 	vb.add_child(UIKit.label(st, 17, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_child(UIKit.button(tr("Play again"), func(): get_tree().reload_current_scene(), Vector2(180, 60)))
+	if online.is_empty():
+		hb.add_child(UIKit.button(tr("Play again"), func(): get_tree().reload_current_scene(), Vector2(180, 60)))
+	else:
+		hb.add_child(UIKit.button(tr("Online lobby"), func(): UIKit.go(get_tree(), "mv_online"), Vector2(220, 60)))
 	hb.add_child(UIKit.button("Menu", func(): UIKit.go(get_tree(), "menu"), Vector2(180, 60)))
 	vb.add_child(hb)
 
@@ -1848,6 +1890,8 @@ func _show_discard_list(p: int) -> void:
 # giocatore non tocca «Sono pronto»: così la mano dell'altro non si vede mai per sbaglio.
 
 func _who(p: int) -> String:
+	if not online.is_empty():
+		return tr("You") if p == HUMAN else String(online["names"][p])
 	if hotseat:
 		return tr("Player %d") % (p + 1)
 	return tr("You") if p == HUMAN else "CPU"
@@ -1922,5 +1966,107 @@ func _hotseat_over(result: Dictionary) -> void:
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	hb.add_child(UIKit.button(tr("Play again"), func(): get_tree().reload_current_scene(), Vector2(180, 60)))
+	hb.add_child(UIKit.button("Menu", func(): UIKit.go(get_tree(), "menu"), Vector2(180, 60)))
+	vb.add_child(hb)
+
+
+# ------------------------------------------------------------------ partita online (Closed Alpha M5)
+# Stesso motore e stesso seme sui due dispositivi; si scambiano solo le risposte, con un numero d'ordine.
+# Ogni risposta dell'avversario viene controllata con le regole prima di essere applicata.
+
+func _on_remote_request(r: Dictionary) -> void:
+	_remote_req = r
+	_dirty = true
+	call_deferred("_pump")   # differito: la richiesta deve essere già in attesa quando arriva la risposta
+
+
+func _on_relay(m: Dictionary) -> void:
+	match String(m.get("t", "")):
+		"ans":
+			var sq := int(m.get("seq", 0))
+			if sq <= _r_seq:
+				return            # doppione: già applicato
+			_rq.append(m)
+			call_deferred("_pump")
+		"resign":
+			_net_lost(tr("The opponent resigned."))
+
+
+func _pump() -> void:
+	if _net_dead or _remote_req.is_empty() or _rq.is_empty() or not g.result.is_empty():
+		return
+	_rq.sort_custom(func(a, b): return int(a["seq"]) < int(b["seq"]))
+	var m: Dictionary = _rq[0]
+	if int(m["seq"]) != _r_seq + 1:
+		return                # manca una risposta precedente: si aspetta
+	_rq.pop_front()
+	_r_seq += 1
+	var v = MVNetCodec.deref(g, m.get("v"))
+	if String(_remote_req.get("kind", "")) in ["defend", "redirect"]:
+		v = MVNetCodec.canonical(v, _remote_req.get("options", []))
+	elif String(_remote_req.get("kind", "")) == "order_top":
+		v = MVNetCodec.canonical(v, _remote_req.get("cards", []))
+	var err := MVNetCodec.validate(g, CPU, _remote_req, v)
+	if err != "":
+		g.glog("NET: invalid move from the opponent (%s)" % err)
+		_net_lost(tr("Invalid move received (%s): the match is stopped.") % err)
+		return
+	if OS.has_environment("MV_NET_DEBUG"):
+		print("RECV ", _r_seq, " ", _remote_req.get("kind", "?"), " ", JSON.stringify(m.get("v")), " t", g.turn)
+	_remote_req = {}
+	remote.answer(v)
+	_dirty = true
+
+
+func _on_net_peer_left(_id: String) -> void:
+	_net_lost(tr("The opponent left the match."))
+
+
+func _on_net_room_closed(_r: String) -> void:
+	_net_lost(tr("The room was closed."))
+
+
+func _on_net_disconnected(_r: String) -> void:
+	_net_lost(tr("Connection to the server lost."))
+
+
+## La sessione di rete sopravvive alla scena: qui si staccano i collegamenti verso la battaglia.
+func _exit_tree() -> void:
+	if online.is_empty() or MVNet.session == null or not is_instance_valid(MVNet.session):
+		return
+	var net := MVNet.session
+	for pair in [[net.relay, _on_relay], [net.chat, _on_net_chat], [net.peer_left, _on_net_peer_left], [net.room_closed, _on_net_room_closed], [net.disconnected, _on_net_disconnected]]:
+		if (pair[0] as Signal).is_connected(pair[1]):
+			(pair[0] as Signal).disconnect(pair[1])
+
+
+func _on_net_chat(from_name: String, text: String, mine: bool) -> void:
+	_toast("%s: %s" % [tr("You") if mine else from_name, text], UIKit.ACCENT)
+
+
+func _net_lost(reason: String) -> void:
+	if _net_dead or results_shown or not is_inside_tree():
+		return
+	_net_dead = true
+	print("MVNET lost: ", reason)
+	results_shown = true
+	var ov := ColorRect.new()
+	ov.color = Color(0.01, 0.01, 0.05, 0.9)
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(ov)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ov.add_child(cc)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 18)
+	cc.add_child(vb)
+	vb.add_child(UIKit.title(tr("MATCH INTERRUPTED"), 52))
+	var l := UIKit.label(reason, 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(minf(W() - 60, 700), 0)
+	vb.add_child(l)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(UIKit.button(tr("Online lobby"), func(): UIKit.go(get_tree(), "mv_online"), Vector2(220, 60)))
 	hb.add_child(UIKit.button("Menu", func(): UIKit.go(get_tree(), "menu"), Vector2(180, 60)))
 	vb.add_child(hb)
