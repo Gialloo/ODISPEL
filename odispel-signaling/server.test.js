@@ -421,3 +421,95 @@ test("chi non è in una stanza non può inviare segnali", async () => {
 
   assert.equal(error.code, "not_in_room");
 });
+// ---------------------------------------------------------------- aggiunte Multiverse TCG
+
+test("un host senza codice riceve un codice d'invito di 6 caratteri", async () => {
+  const host = await newClient();
+  const joinedPromise = waitForMessage(host, (m) => m.type === "joined");
+  send(host, { type: "join", role: "host", game: "mvtcg", name: "Prova", public: true, max_players: 2, display_name: "Gianni" });
+  const joined = await joinedPromise;
+  assert.match(joined.room_id, /^[A-HJ-NP-Z2-9]{6}$/);
+
+  // il client entra anche scrivendo il codice in minuscolo e conosce il nome dell'host
+  const client = await newClient();
+  const peerJoined = waitForMessage(host, (m) => m.type === "peer_joined");
+  const cj = waitForMessage(client, (m) => m.type === "joined");
+  send(client, { type: "join", role: "client", room_id: joined.room_id.toLowerCase(), game: "mvtcg", display_name: "Lia" });
+  const cjoined = await cj;
+  assert.equal(cjoined.host_name, "Gianni");
+  assert.equal((await peerJoined).display_name, "Lia");
+
+  // stanza da 2: il terzo non entra
+  const third = await newClient();
+  const err = await expectError(third, () => send(third, { type: "join", role: "client", room_id: joined.room_id }));
+  assert.equal(err.code, "room_full");
+});
+
+test("la lobby elenca solo le stanze pubbliche del gioco, non piene e non iniziate", async () => {
+  const pub = await newClient();
+  const pj = waitForMessage(pub, (m) => m.type === "joined");
+  send(pub, { type: "join", role: "host", game: "mvtcg", name: "Pubblica", public: true, max_players: 2 });
+  const pubRoom = (await pj).room_id;
+  const priv = await newClient();
+  const vj = waitForMessage(priv, (m) => m.type === "joined");
+  send(priv, { type: "join", role: "host", game: "mvtcg", name: "Privata", public: false });
+  await vj;
+  const other = await newClient();
+  await joinRoom(other, "altro-gioco", "host");
+
+  const viewer = await newClient();
+  const list = waitForMessage(viewer, (m) => m.type === "rooms");
+  send(viewer, { type: "list_rooms", game: "mvtcg" });
+  const rooms = (await list).rooms.map((r) => r.room_id);
+  assert.ok(rooms.includes(pubRoom));
+  assert.equal(rooms.filter((r) => r === "altro-gioco").length, 0);
+
+  // partita iniziata: sparisce dalla lobby
+  const upd = waitForMessage(pub, (m) => m.type === "room_updated");
+  send(pub, { type: "room_update", started: true });
+  await upd;
+  const list2 = waitForMessage(viewer, (m) => m.type === "rooms");
+  send(viewer, { type: "list_rooms", game: "mvtcg" });
+  assert.ok(!(await list2).rooms.map((r) => r.room_id).includes(pubRoom));
+});
+
+test("chat di stanza a tutti, con limite di frequenza", async () => {
+  const host = await newClient();
+  await joinRoom(host, "chat-room", "host");
+  const client = await newClient();
+  await joinRoom(client, "chat-room", "client");
+  const got = waitForMessage(host, (m) => m.type === "chat");
+  send(client, { type: "chat", text: "  ciao!  " });
+  const msg = await got;
+  assert.equal(msg.text, "ciao!");
+  assert.equal(msg.from_peer_id !== undefined, true);
+  for (let i = 0; i < 4; i += 1) send(client, { type: "chat", text: "spam " + i });
+  const err = await expectError(client, () => send(client, { type: "chat", text: "troppo" }));
+  assert.equal(err.code, "chat_rate_limited");
+});
+
+test("relay dei messaggi di gioco: client solo all'host, host ai client", async () => {
+  const host = await newClient();
+  await joinRoom(host, "game-relay-room", "host");
+  const client = await newClient();
+  await joinRoom(client, "game-relay-room", "client");
+  const atHost = waitForMessage(host, (m) => m.type === "relay");
+  send(client, { type: "relay", payload: { t: "answer", seq: 1 } });
+  assert.deepEqual((await atHost).payload, { t: "answer", seq: 1 });
+  const atClient = waitForMessage(client, (m) => m.type === "relay");
+  send(host, { type: "relay", payload: { t: "start", seed: 42 } });
+  assert.equal((await atClient).payload.seed, 42);
+  // un client non può cambiare lo stato della stanza
+  const err = await expectError(client, () => send(client, { type: "room_update", started: true }));
+  assert.equal(err.code, "not_host");
+});
+
+test("hello e ping", async () => {
+  const c = await newClient();
+  const h = waitForMessage(c, (m) => m.type === "hello_ok");
+  send(c, { type: "hello", display_name: "Ospite-42", guest_token: "abc" });
+  assert.equal((await h).protocol, "odispel-2");
+  const p = waitForMessage(c, (m) => m.type === "pong");
+  send(c, { type: "ping", t: 7 });
+  assert.equal((await p).t, 7);
+});
