@@ -33,6 +33,11 @@ func _ready() -> void:
 	net.disconnected.connect(func(_r): _quit("server lost"))
 	net.room_closed.connect(func(_r): _quit("room closed"))
 	net.open()
+	# nessuno avvia la partita entro 10 minuti: l'arbitro si spegne e libera il posto sul server
+	get_tree().create_timer(600.0).timeout.connect(func():
+		if g == null:
+			net.close()
+			_quit("idle"))
 
 
 func _quit(why: String) -> void:
@@ -197,6 +202,10 @@ func _on_left(peer: String) -> void:
 		return
 	if g == null:
 		players.erase(pl)
+		if players.is_empty():
+			net.close()
+			_quit("empty")      # chi aveva creato la stanza se n'è andato prima di iniziare
+			return
 		_lobby()
 		return
 	_forfeit(1 - int(pl["seat"]), "left")
