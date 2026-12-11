@@ -130,7 +130,7 @@ func _run(a: Array) -> void:
 			"defend": b._answer(driver.defender_response(g, me, r["combat"], r["options"]))
 			"order_top": b._answer(driver.order_top(g, me, r["cards"]))
 			"bottom_top": b._answer(driver.bottom_top(g, me, r["card"]))
-			"yes_no": b._answer(true)
+			"yes_no", "power": b._answer(true)
 	await create_timer(1.0).timeout
 	var g2 = b.g
 	var fp := "turn=%d result=%s seals=%d/%d hand=%d/%d field=%d/%d deck=%d/%d" % [g2.turn, str(g2.result), g2.players[0].leader.seals, g2.players[1].leader.seals,

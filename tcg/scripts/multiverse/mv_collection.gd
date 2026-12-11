@@ -44,38 +44,32 @@ func _build() -> void:
 	body.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(body)
 	var vs := get_viewport_rect().size
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(16, 10)
-	bar.size = Vector2(vs.x - 32, 56)
-	bar.add_child(UIKit.button(tr("Back"), func(): UIKit.go(get_tree(), "menu"), Vector2(150, 52)))
-	var t := UIKit.label(tr("COLLECTION") + "  %d/%d" % [MVEconomy.distinct_owned(), MVCards.cards.size()], 28, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(t)
-	bar.add_child(MVEconomy.wallet_bar())
-	body.add_child(bar)
-	# filtri
+	UIKit.page_header(body, tr("COLLECTION") + "  %d/%d" % [MVEconomy.distinct_owned(), MVCards.cards.size()], func(): UIKit.go(get_tree(), "menu"), MVEconomy.wallet_bar(), Color("8E7BFF"))
+	# filtri: riga 1 = Fazione + tipo, riga 2 = rarità + solo possedute + ricerca (nessuna chip finisce sotto il pannello)
 	var fl := HBoxContainer.new()
-	fl.position = Vector2(16, 72)
+	fl.position = Vector2(16, 76)
 	fl.add_theme_constant_override("separation", 4)
 	for a in [["", "All"], ["AS", "ASSAULT"], ["DO", "DOMINION"], ["DE", "DECEPTION"]]:
 		fl.add_child(_chip(tr(a[1]), arch_f == a[0], _set_f.bind("arch", a[0])))
-	fl.add_child(_chip(tr("All"), rar_f == "", _set_f.bind("rar", "")))
-	for r in MVEconomy.RARITIES:
-		fl.add_child(_chip(r, rar_f == r, _set_f.bind("rar", r)))
-	fl.add_child(_chip(tr("Owned only"), owned_only, _set_f.bind("owned", "")))
+	fl.add_child(Control.new())
+	for ty in [["", "All"], ["CH", "Character"], ["TC", "Technique"], ["EQ", "Equipment"]]:
+		fl.add_child(_chip(tr(ty[1]), type_f == ty[0], _set_f.bind("type", ty[0])))
 	body.add_child(fl)
 	var fl2 := HBoxContainer.new()
-	fl2.position = Vector2(16, 116)
+	fl2.position = Vector2(16, 122)
 	fl2.add_theme_constant_override("separation", 4)
-	for ty in [["", "All"], ["CH", "Character"], ["TC", "Technique"], ["EQ", "Equipment"]]:
-		fl2.add_child(_chip(tr(ty[1]), type_f == ty[0], _set_f.bind("type", ty[0])))
+	fl2.add_child(_chip(tr("All"), rar_f == "", _set_f.bind("rar", "")))
+	for r in MVEconomy.RARITIES:
+		fl2.add_child(_chip(r, rar_f == r, _set_f.bind("rar", r)))
+	fl2.add_child(_chip(tr("Owned only"), owned_only, _set_f.bind("owned", "")))
 	body.add_child(fl2)
-	search.position = Vector2(16 + 4 * 150, 116)
-	search.size = Vector2(maxf(220, vs.x - 380 - 16 - 4 * 150), 38)
+	var sx := 16.0 + fl2.get_combined_minimum_size().x + 10.0
+	search.position = Vector2(sx, 122)
+	search.size = Vector2(maxf(160, vs.x - 380 - 16 - sx + 16), 40)
 	# griglia
 	var sc := ScrollContainer.new()
-	sc.position = Vector2(16, 164)
-	sc.size = Vector2(vs.x - 380, vs.y - 174)
+	sc.position = Vector2(16, 172)
+	sc.size = Vector2(vs.x - 380, vs.y - 182)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(sc)
 	_sc = sc
@@ -84,7 +78,7 @@ func _build() -> void:
 	var grid := GridContainer.new()
 	grid.columns = int((vs.x - 400) / 122)
 	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 26)
+	grid.add_theme_constant_override("v_separation", 10)
 	sc.add_child(grid)
 	for id in _ids():
 		grid.add_child(_cell(id))
@@ -110,9 +104,9 @@ func _set_f(kind: String, v: String) -> void:
 
 
 func _chip(text: String, on: bool, cb: Callable) -> Button:
-	var b := UIKit.button(text, cb, Vector2(0, 38), 15)
+	var b := UIKit.button(text, cb, Vector2(0, 40), 16)
 	if on:
-		b.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), MVEconomy.GOLD_COL, 8, 2))
+		UIKit.select_style(b, MVEconomy.GOLD_COL, 10)
 	return b
 
 
@@ -151,12 +145,13 @@ func _wrap(vb: Control, l: Label) -> void:
 func _side(vs: Vector2) -> void:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.92), Color("AEB9C6", 0.4), 12, 2))
-	p.position = Vector2(vs.x - 350, 120)
-	p.size = Vector2(334, vs.y - 130)
+	p.position = Vector2(vs.x - 350, 78)
+	p.size = Vector2(334, vs.y - 88)
 	body.add_child(p)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	p.add_child(vb)
+	vb.add_child(UIKit.section_title(tr("CARD DETAILS"), Color("8E7BFF"), 18))
 	var ex := MVEconomy.excess_value()
 	var ball := UIKit.button(tr("Convert all extra copies (+%d SHARDS)") % ex, func():
 		MVEconomy.convert_all_excess()

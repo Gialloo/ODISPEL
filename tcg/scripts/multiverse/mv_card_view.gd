@@ -29,6 +29,8 @@ var cancel_click := false       # messo dalla battaglia quando il tocco è diven
 var cost_blocked := false       # costo più alto dell'Energia: il rombo del costo si spegne
 var variant := false            # variante premium (Full Art + foil): stesse regole, solo collezione (Art Bible §5)
 var _foil: ColorRect
+var _kw_rects: Array = []        # [Rect2, keyword]: chip delle parole chiave, per la spiegazione al passaggio del mouse
+var _text_rect := Rect2()        # riquadro del testo: col mouse sopra spiega tutte le parole chiave della carta
 
 
 ## Rarità come prestigio, non potenza (Art Bible §5): 0 C/UC pulita · 1 R metallo e foil leggero ·
@@ -57,6 +59,7 @@ func setup_unit(g: MVGame, u, size_px: Vector2 = BASE) -> MVCardView:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
+	tooltip_text = " "           # accende _get_tooltip: spiegazione delle parole chiave al passaggio del mouse
 	mouse_entered.connect(func(): _hover = true; queue_redraw())
 	mouse_exited.connect(func(): _hover = false; queue_redraw())
 	focus_entered.connect(queue_redraw)
@@ -177,6 +180,8 @@ func _fs(base: float, k: float, minimum: int = 10) -> int:
 
 
 func _draw() -> void:
+	_kw_rects.clear()
+	_text_rect = Rect2()
 	var k := size.x / BASE.x
 	var r := Rect2(Vector2.ZERO, size)
 	if has_focus():                            # cursore di tastiera e controller
@@ -236,6 +241,7 @@ func _draw() -> void:
 	var fs := _fs(14.0 if txt.length() < 90 else (12.5 if txt.length() < 140 else 11.5), k, 9)
 	var room := (240.0 - ty - 6.0) * k
 	draw_style_box(UIKit.box(Color(0.0, 0.0, 0.03, 0.72), Color(ac, 0.35), int(6 * k), 1), Rect2(Vector2(6, ty + 5) * k, Vector2(188 * k, room)))   # fondo scuro: effetto leggibile
+	_text_rect = Rect2(Vector2(6, ty + 5) * k, Vector2(188 * k, room))
 	if size.x >= 120:
 		draw_multiline_string(f, Vector2(10 * k, (ty + 8) * k + fs), txt, HORIZONTAL_ALIGNMENT_LEFT, 180 * k, fs, maxi(1, int(room / (fs * 1.15))), Color(0.96, 0.97, 1.0))
 	elif not kws.is_empty():
@@ -322,6 +328,7 @@ func _draw_compact_body(k: float, ac: Color) -> void:
 			x = 8.0 * k
 			y += fs + 8
 		draw_style_box(UIKit.box(Color(ac.darkened(0.6), 0.95), Color(ac.lightened(0.3), 0.9), 5, 1), Rect2(Vector2(x, y), Vector2(tw, fs + 5)))
+		_kw_rects.append([Rect2(Vector2(x, y), Vector2(tw, fs + 5)), String(kw0)])
 		draw_string(bold, Vector2(x + 5, y + fs), String(kw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.93, 0.7))
 		x += tw + 4
 	# ha un'abilità scritta: segno «i» nell'angolo dell'illustrazione (testo intero col mouse o pressione lunga)
@@ -387,7 +394,7 @@ func _draw_leader(k: float) -> void:
 			fs2 -= 1
 		draw_string(disp, Vector2(0, 194) * k, l1, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs2, Color.WHITE)
 		draw_string(disp, Vector2(0, 194) * k + Vector2(0, fs2 + 1), l2, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs2, Color.WHITE)
-	draw_string(UIKit.font("text"), Vector2(0, 228) * k, tr("LEADER · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(l["arch"]), ""))), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(11, k, 8), ac.lightened(0.4))
+	draw_string(UIKit.font("text"), Vector2(0, 228) * k, tr("CHAMPION · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(l["arch"]), ""))), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(11, k, 8), ac.lightened(0.4))
 	_badge(Vector2(32, 254) * k, 18 * k, str(int(l["atk"])), Color(0.85, 0.22, 0.2), Color.WHITE)
 	# seals
 	var n := int(unit.seals)
@@ -495,3 +502,53 @@ func _halo(r: Rect2, col: Color, a: float, k: float) -> void:
 func _process(_d: float) -> void:
 	if highlight.a > 0 or selected or (face_up and (tier() >= 3 or variant)):
 		queue_redraw()
+
+
+# ------------------------------------------------------------------ spiegazione delle parole chiave
+## Col mouse sopra una parola chiave (o sul testo della carta) compare un bannerino che spiega cosa fa
+## (richiesta dell'autore, 11/12/2026). Al telefono la stessa spiegazione è nell'ispettore (tocco lungo).
+const KW_HELP := ["INTERCEPT", "RUSH", "BREACH", "FORTIFY", "SPIKES", "MOMENTUM", "DISRUPT", "BLOCK", "REDIRECT", "REACTION"]
+
+func card_keywords() -> Array:
+	var out: Array = []
+	for k in card.get("keywords", []):
+		out.append(String(k))
+	if int(card.get("block", -1)) > 0 and not "BLOCK" in out:
+		out.append("BLOCK")
+	var txt := (str(card.get("text", "")) + " " + MVCards.text(card)).to_upper()
+	for k in KW_HELP:
+		if not k in out and (k in txt or MVCards.term(k).to_upper() in txt):
+			out.append(k)
+	if str(card.get("timing", "")) == "REACTION" and not "REACTION" in out:
+		out.append("REACTION")
+	return out
+
+
+func _get_tooltip(at: Vector2) -> String:
+	if not face_up or card.is_empty():
+		return ""
+	for kr in _kw_rects:
+		if (kr[0] as Rect2).has_point(at):
+			return _kw_line(String(kr[1]))
+	if (_text_rect.has_area() and _text_rect.has_point(at)) or size.x < 120:
+		var lines: Array = []
+		for k in card_keywords():
+			lines.append(_kw_line(k))
+		return "\n".join(lines)
+	return ""
+
+
+func _kw_line(k: String) -> String:
+	return "%s: %s" % [MVCards.term(k), tr("KW_" + k)]
+
+
+func _make_custom_tooltip(for_text: String) -> Object:
+	if for_text == "":
+		return null
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", UIKit.box(Color(0.04, 0.05, 0.1, 0.96), Color(UIKit.GOLD, 0.8), 8, 2))
+	var l := UIKit.label(for_text, 16, Color(1, 0.96, 0.85))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(340, 0)
+	pc.add_child(l)
+	return pc

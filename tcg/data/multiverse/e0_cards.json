@@ -522,10 +522,10 @@
    "block": null,
    "keywords": [],
    "timing": null,
-   "text": "Equipped Character gets +2 ATK and +1 DEF. When it attacks an opposing Leader, it gets an additional +1 ATK for that combat.",
+   "text": "Equipped Character gets +2 ATK and +1 DEF. When it attacks an opposing Champion, it gets an additional +1 ATK for that combat.",
    "text_v1_0": "Equipped Character gets +2 ATK and +1 DEF. When it attacks an opposing Leader, it gets an additional +1 ATK for that combat.",
    "name_it": "CORONA DI CENERE",
-   "text_it": "Il Personaggio equipaggiato ottiene +2 ATK e +1 DEF. Quando attacca un Leader avversario, ottiene un ulteriore +1 ATK per quel combattimento."
+   "text_it": "Il Personaggio equipaggiato ottiene +2 ATK e +1 DEF. Quando attacca un Champion avversario, ottiene un ulteriore +1 ATK per quel combattimento."
   },
   {
    "id": "E0-031",
@@ -789,10 +789,10 @@
     "INTERCEPT"
    ],
    "timing": null,
-   "text": "While this Character is Ready, your Leader cannot be chosen as the target of opposing effects.",
+   "text": "While this Character is Ready, your Champion cannot be chosen as the target of opposing effects.",
    "text_v1_0": "While this Character is Ready, your Leader cannot be chosen as the target of opposing effects.",
    "name_it": "L'ULTIMO BALUARDO",
-   "text_it": "Finché questo Personaggio è Pronto, il tuo Leader non può essere scelto come bersaglio di effetti avversari."
+   "text_it": "Finché questo Personaggio è Pronto, il tuo Champion non può essere scelto come bersaglio di effetti avversari."
   },
   {
    "id": "E0-046",

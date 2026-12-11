@@ -758,7 +758,7 @@ func _show_big() -> void:
 	vb.add_child(nm)
 	var tline := ""
 	if u != null and u.is_leader:
-		tline = "LEADER · " + MVCards.term(String(MVCards.ARCH_NAME.get(String(c["arch"]), "")))
+		tline = tr("CHAMPION · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(c["arch"]), "")))
 	else:
 		tline = tr(String(MVCards.TYPE_NAME.get(String(c.get("type", "")), "")))
 		if c.get("type") == "TC":
@@ -917,8 +917,7 @@ func _btn(text: String, cb: Callable, gold := false) -> Button:
 	b.clip_text = true
 	b.custom_minimum_size = Vector2(196, 58 if gold else 48)
 	if gold:
-		b.add_theme_stylebox_override("normal", UIKit.box(Color(0.35, 0.22, 0.05), UIKit.GOLD, 12, 3))
-		b.add_theme_stylebox_override("hover", UIKit.box(Color(0.5, 0.32, 0.08), UIKit.GOLD.lightened(0.3), 12, 3))
+		UIKit.select_style(b, UIKit.GOLD, 12)   # pulsante principale: oro pieno con alone, premuto = si abbassa
 		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(st, Color(1, 0.97, 0.88))   # pulsante principale: testo pieno, non attenuato
 	side.add_child(b)
@@ -1021,6 +1020,15 @@ func _build_side() -> void:
 			info.text = tr("%s: keep it on top or put it on the bottom?") % req["card"].card["name"]
 			_btn(tr("Keep on top"), func(): _answer(false), true)
 			_btn(tr("To the bottom"), func(): _answer(true))
+		"power":
+			# «Vuoi attivare l'abilità del Champion?» (alla One Piece TCG)
+			var src := String(req.get("src", ""))
+			var champ := src.begins_with("E0-L")
+			var cname := MVCards.name(MVCards.leader(src) if champ else MVCards.card(src))
+			banner.text = tr("CHAMPION ABILITY") if champ else cname
+			info.text = (tr("Activate %s's ability? %s gets +1 %s for this combat.") % [cname, req["unit"].name(), String(req.get("stat", "ATK"))])
+			_btn(tr("Activate"), func(): _answer(true), true)
+			_btn(tr("Not now"), func(): _answer(false))
 		"yes_no":
 			banner.text = "VEIL OF THE UNSEEN"
 			info.text = tr("%s would be destroyed. Return it to your hand instead?") % req["unit"].name()
@@ -1039,7 +1047,7 @@ func _combat_text(c) -> String:
 	var t = c.target
 	var s := tr("%s (ATK %d) attacks %s") % [a.name(), g.atk(a, c), t.name()]
 	if t.is_leader:
-		s += tr(" (Leader ATK %d)") % t.base_atk()
+		s += tr(" (Champion ATK %d)") % t.base_atk()
 	else:
 		s += tr(" (DEF %d)") % g.defense(t, c)
 	return s
@@ -1281,7 +1289,7 @@ func _show_events() -> void:
 				_toast(tr("%s destroyed") % e["unit"].name(), UIKit.DANGER)
 			"counter":
 				_anim_attack(g.players[e["p"]].leader, e["unit"])
-				_toast(tr("Leader counterattack!"), UIKit.DANGER)
+				_toast(tr("Champion counterattack!"), UIKit.DANGER)
 			"strike_back":
 				_toast(tr("%s strikes back") % e["unit"].name(), Color(1, 0.6, 0.4))
 			"redirect":
@@ -1600,7 +1608,7 @@ func _layout_viewer(left_w: float, bottom: float) -> void:
 	vb.add_child(nm)
 	var tline := ""
 	if u != null and u.is_leader:
-		tline = "LEADER · " + MVCards.term(String(MVCards.ARCH_NAME.get(String(cd["arch"]), "")))
+		tline = tr("CHAMPION · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(cd["arch"]), "")))
 	else:
 		tline = tr(String(MVCards.TYPE_NAME.get(String(cd.get("type", "")), "")))
 		if cd.get("type") == "TC":

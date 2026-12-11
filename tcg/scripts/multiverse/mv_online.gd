@@ -9,6 +9,7 @@ var status: Label
 var name_edit: LineEdit
 var code_edit: LineEdit
 var rooms_box: VBoxContainer
+var _rp: PanelContainer
 var room_panel: VBoxContainer
 var chat_log: RichTextLabel
 var chat_edit: LineEdit
@@ -78,27 +79,25 @@ func _exit_tree() -> void:
 
 func _build() -> void:
 	var vs := get_viewport_rect().size
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(16, 10)
-	bar.size = Vector2(vs.x - 32, 56)
-	bar.add_child(UIKit.button(tr("Back"), _back, Vector2(150, 52)))
-	var t := UIKit.label(tr("ONLINE") + " · 1 vs 1", 28, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(t)
-	bar.add_child(UIKit.label("Closed Alpha", 14, UIKit.MUTED))
-	add_child(bar)
+	UIKit.background(self, Color(0.3, 0.7, 0.9))
+	move_child(get_child(get_child_count() - 1), 1)
+	UIKit.page_header(self, tr("ONLINE") + " · 1 vs 1", _back, UIKit.label("Closed Alpha", 16, UIKit.MUTED), Color("3FD0E0"))
 	status = UIKit.label("", 15, UIKit.MUTED)
-	status.position = Vector2(20, 70)
+	status.position = Vector2(20, 76)
 	status.size = Vector2(vs.x - 40, 22)
 	status.clip_text = true
 	add_child(status)
 	# colonna sinistra: chi sei, mazzo, crea o entra
+	var lp := PanelContainer.new()
+	lp.position = Vector2(16, 104)
+	lp.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.94), Color("3FD0E0", 0.6), 14, 2))
+	add_child(lp)
 	var left := VBoxContainer.new()
-	left.position = Vector2(20, 100)
 	left.custom_minimum_size = Vector2(minf(560, vs.x * 0.5 - 40), 0)
 	left.size = left.custom_minimum_size
 	left.add_theme_constant_override("separation", 10)
-	add_child(left)
+	lp.add_child(left)
+	left.add_child(UIKit.section_title(tr("LOBBY"), Color("3FD0E0"), 18))
 	left.add_child(UIKit.label(tr("Your name (guest)"), 16, UIKit.MUTED))
 	name_edit = LineEdit.new()
 	name_edit.text = net.display_name if net.display_name != "Guest" else MVNet.guest_identity()["name"]
@@ -132,17 +131,23 @@ func _build() -> void:
 	lb.add_child(lan_tip)
 	left.add_child(lb)
 	var lh := HBoxContainer.new()
-	lh.add_child(UIKit.label(tr("Public rooms"), 18, UIKit.GOLD))
+	lh.add_theme_constant_override("separation", 14)
+	lh.add_child(UIKit.label(tr("Public rooms"), 20, UIKit.GOLD))
 	lh.add_child(UIKit.button(tr("Refresh"), func(): net.list_rooms(), Vector2(150, 40), 15))
 	left.add_child(lh)
 	rooms_box = VBoxContainer.new()
 	left.add_child(rooms_box)
 	# colonna destra: la stanza
+	var rp := PanelContainer.new()
+	rp.position = Vector2(vs.x * 0.5 + 10, 104)
+	rp.size = Vector2(vs.x * 0.5 - 26, 10)
+	_rp = rp
+	rp.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.94), Color("FFD479", 0.55), 14, 2))
+	add_child(rp)
 	room_panel = VBoxContainer.new()
-	room_panel.position = Vector2(vs.x * 0.5 + 10, 100)
-	room_panel.custom_minimum_size = Vector2(vs.x * 0.5 - 30, vs.y - 120)
+	room_panel.custom_minimum_size = Vector2(vs.x * 0.5 - 60, 0)
 	room_panel.add_theme_constant_override("separation", 8)
-	add_child(room_panel)
+	rp.add_child(room_panel)
 	_room_view()
 
 
@@ -151,9 +156,13 @@ func _room_view() -> void:
 		c.queue_free()
 	start_btn = null
 	opp_label = null
+	room_panel.add_child(UIKit.section_title(tr("ROOM"), Color("FFD479"), 18))
+	if _rp != null:   # senza stanza il pannello è corto; in stanza si allunga per la chat
+		_rp.custom_minimum_size.y = 0.0 if net.role == "" else minf(get_viewport_rect().size.y - 120, 560)
+		_rp.size.y = 10
 	if net.role == "":
 		room_panel.add_child(UIKit.label(tr("Create a room and send the code to a friend, or join one from the list."), 17, UIKit.MUTED))
-		(room_panel.get_child(0) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		(room_panel.get_child(1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		return
 	room_panel.add_child(UIKit.label(tr("Room code"), 16, UIKit.MUTED))
 	var code := UIKit.title(net.code, 54)
@@ -165,8 +174,9 @@ func _room_view() -> void:
 	room_panel.add_child(opp_label)
 	_show_opp()
 	if net.role == "host" or (auth and auth_creator):
-		start_btn = UIKit.button(tr("START MATCH"), _start, Vector2(300, 60), 24)
+		start_btn = UIKit.button(tr("START MATCH"), _start, Vector2(300, 64), 26)
 		start_btn.disabled = opp.is_empty()
+		UIKit.select_style(start_btn, UIKit.GOLD, 14)
 		room_panel.add_child(start_btn)
 	room_panel.add_child(UIKit.button(tr("Leave room"), _leave, Vector2(220, 44), 16))
 	chat_log = RichTextLabel.new()
@@ -306,11 +316,11 @@ func _show_opp() -> void:
 	if opp_label == null:
 		return
 	if auth:
-		opp_label.text = (tr("Waiting for an opponent...") if opp.is_empty() else tr("Opponent: %s · Leader %s") % [opp["name"], MVCards.name(MVCards.leader(opp["deck"]["leader"]))]) + "\n" + tr("Rules checked by the server.") + ("" if auth_creator else "\n" + tr("Waiting for the host to start."))
+		opp_label.text = (tr("Waiting for an opponent...") if opp.is_empty() else tr("Opponent: %s · Champion %s") % [opp["name"], MVCards.name(MVCards.leader(opp["deck"]["leader"]))]) + "\n" + tr("Rules checked by the server.") + ("" if auth_creator else "\n" + tr("Waiting for the host to start."))
 	elif net.role == "host":
-		opp_label.text = tr("Waiting for an opponent...") if opp.is_empty() else tr("Opponent: %s · Leader %s") % [opp["name"], MVCards.name(MVCards.leader(opp["deck"]["leader"]))]
+		opp_label.text = tr("Waiting for an opponent...") if opp.is_empty() else tr("Opponent: %s · Champion %s") % [opp["name"], MVCards.name(MVCards.leader(opp["deck"]["leader"]))]
 	else:
-		opp_label.text = tr("Host: %s · Leader %s\nWaiting for the host to start.") % [host_info.get("name", "?"), MVCards.name(MVCards.leader(host_info.get("leader", "")))] if not host_info.is_empty() else tr("Joined. Waiting for the host...")
+		opp_label.text = tr("Host: %s · Champion %s\nWaiting for the host to start.") % [host_info.get("name", "?"), MVCards.name(MVCards.leader(host_info.get("leader", "")))] if not host_info.is_empty() else tr("Joined. Waiting for the host...")
 	if start_btn != null:
 		start_btn.disabled = opp.is_empty()
 
@@ -448,7 +458,12 @@ func _on_relay(m: Dictionary) -> void:
 			host_info = {"name": String(m.get("name", "?")).left(24), "leader": String(m.get("leader", ""))}
 			_show_opp()
 		"reject":
-			_set_status(tr("The host refused: %s") % (tr("different game version") if m.get("reason") == "version" else tr("deck not valid")))
+			# l'arbitro del server scrive «why», la stanza diretta «reason»: una build vecchia deve dire di aggiornare
+			var why := String(m.get("reason", m.get("why", "")))
+			if why == "version":
+				_set_status(tr("Your game is a different version from the server's (rules %s). Download the latest build from the site.") % MVGame.RULES_VERSION)
+			else:
+				_set_status(tr("The host refused: %s") % (why if why.begins_with("deck") or why == "full" else tr("deck not valid")))
 		"start":
 			if net.role != "client":
 				return

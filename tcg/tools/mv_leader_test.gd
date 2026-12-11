@@ -36,6 +36,7 @@ func _run() -> void:
 	var me = b.g.players[0].leader
 	var zoom_checked := false
 	var attacks := 0
+	var powers := 0
 	var tried_turns := {}
 	for step in 600:
 		await create_timer(0.05).timeout
@@ -47,6 +48,9 @@ func _run() -> void:
 				b._answer(false); continue
 			"dp":
 				b._answer("2E"); continue
+			"power":
+				powers += 1
+				b._answer(true); continue
 			"main":
 				pass
 			_:
@@ -112,6 +116,7 @@ func _run() -> void:
 			break
 		if b.req.get("kind") == "main":
 			b._answer({"type": "end"})
+	print("MVLEADER richieste «attivare l'abilità?»: %d (Champion %s)" % [powers, b.g.players[0].leader.cid()])
 	print("MVLEADER attacchi riusciti: %d su %d turni" % [attacks, tried_turns.size()])
 	for f in fails:
 		print("MVLEADER FAIL ", f)

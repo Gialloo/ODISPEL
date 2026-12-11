@@ -9,6 +9,8 @@ var wallet: Control
 var overlay: Control
 
 
+var _tab := "structure"   # sezione aperta: «booster» o «structure»
+
 func _ready() -> void:
 	theme = UIKit.theme()
 	rng.randomize()
@@ -23,42 +25,156 @@ func _build() -> void:
 	body = Control.new()
 	body.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(body)
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(16, 10)
-	bar.size = Vector2(size.x - 32, 56)
-	bar.add_child(UIKit.button(tr("Back"), func(): UIKit.go(get_tree(), "menu"), Vector2(150, 52)))
-	var t := UIKit.label(tr("SHOP"), 32, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(t)
-	bar.add_child(MVEconomy.wallet_bar())
-	body.add_child(bar)
-	# colonna sinistra: i due Booster
-	var left := VBoxContainer.new()
-	left.position = Vector2(24, 84)
-	left.custom_minimum_size = Vector2(420, 0)
-	left.add_theme_constant_override("separation", 12)
-	body.add_child(left)
-	left.add_child(_booster_panel("standard"))
-	left.add_child(_booster_panel("premium"))
+	UIKit.page_header(body, tr("SHOP"), func(): UIKit.go(get_tree(), "menu"), MVEconomy.wallet_bar(), MVEconomy.GOLD_COL)
+	# due sezioni, come negli store di Shadowverse e Yu-Gi-Oh: Booster e Structure Deck (richiesta dell'autore, 11/12/2026)
+	var tabs := HBoxContainer.new()
+	tabs.position = Vector2(24, 78)
+	tabs.add_theme_constant_override("separation", 10)
+	body.add_child(tabs)
+	for tb in [["booster", tr("BOOSTER")], ["structure", tr("STRUCTURE DECKS")]]:
+		var key: String = tb[0]
+		var b := UIKit.button(tb[1], func(): _tab = key; _build(), Vector2(260, 48), 20)
+		if _tab == key:
+			UIKit.select_style(b, MVEconomy.GOLD_COL, 10)
+		tabs.add_child(b)
+	if _tab == "booster":
+		_build_boosters()
+	else:
+		_build_structures()
+
+
+func _build_boosters() -> void:
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	row.offset_top = 136
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	body.add_child(row)
+	row.add_child(_booster_panel("standard"))
+	row.add_child(_booster_panel("premium"))
 	var odds := UIKit.label(_odds_text(), 14, UIKit.MUTED)
 	odds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	odds.custom_minimum_size = Vector2(420, 0)
-	left.add_child(odds)
-	# colonna destra: Structure Deck
-	var right := VBoxContainer.new()
-	right.position = Vector2(470, 84)
-	right.add_theme_constant_override("separation", 6)
-	body.add_child(right)
-	right.add_child(UIKit.label(tr("STRUCTURE DECKS"), 22, MVEconomy.GOLD_COL))
+	odds.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	odds.offset_left = 40
+	odds.offset_right = -40
+	odds.offset_top = -70
+	body.add_child(odds)
+
+
+## Scaffale degli Structure Deck: una fila per linea, ogni mazzo è una scatola fisica con la carta più rara
+## in copertina; sotto, copie possedute, acquisto e lista delle carte.
+func _build_structures() -> void:
+	var sc := ScrollContainer.new()
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.offset_top = 132
+	sc.offset_left = 16
+	sc.offset_right = -16
+	sc.offset_bottom = -8
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(sc)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 10)
+	sc.add_child(vb)
 	for line in ["Starter", "Thematic", "Competitive"]:
-		right.add_child(UIKit.label(tr(line), 16, UIKit.ACCENT))
+		vb.add_child(UIKit.section_title(tr(line).to_upper(), {"Starter": UIKit.ACCENT, "Thematic": Color("B07CFF"), "Competitive": Color("FF6A5C")}.get(line, UIKit.ACCENT), 20))
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 30)
+		vb.add_child(row)
 		for d in MVCards.decks:
 			if MVEconomy.LINE.get(d["id"], "") == line:
-				right.add_child(_structure_row(d))
+				row.add_child(_structure_cell(d))
 	var note := UIKit.label(tr("First copy with GOLD, second and third with GEMS. Every card can also be obtained by playing and crafting. No real-money purchases in this build."), 14, UIKit.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(780, 0)
-	right.add_child(note)
+	note.custom_minimum_size = Vector2(700, 0)
+	vb.add_child(note)
+
+
+func _structure_cell(d: Dictionary) -> VBoxContainer:
+	var cell := VBoxContainer.new()
+	cell.add_theme_constant_override("separation", 6)
+	var bx := MVDeckBox.new().setup(d)
+	bx.custom_minimum_size = Vector2(250, 300)
+	var did: String = d["id"]
+	bx.gui_input.connect(func(e): if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed: _show_list(did))
+	cell.add_child(bx)
+	var info := HBoxContainer.new()
+	info.add_theme_constant_override("separation", 8)
+	cell.add_child(info)
+	info.add_child(UIKit.label(tr("Copies %d/%d") % [MVEconomy.structure_copies(did), MVEconomy.STRUCTURE_MAX], 16, UIKit.TEXT))
+	var pr := MVEconomy.structure_price(did)
+	if pr.is_empty():
+		info.add_child(UIKit.label(tr("Complete"), 16, UIKit.MUTED))
+	else:
+		var b := UIKit.button("%d %s" % [pr[1], String(pr[0]).to_upper()], func(): _buy_structure(did), Vector2(130, 40), 16)
+		b.disabled = (MVEconomy.gold() if pr[0] == "gold" else MVEconomy.gems()) < int(pr[1])
+		info.add_child(b)
+	cell.add_child(UIKit.button(tr("Card list"), func(): _show_list(did), Vector2(250, 40), 16))
+	return cell
+
+
+## Lista consultabile delle carte del mazzo: miniature con il numero di copie, raggruppate per tipo.
+func _show_list(did: String) -> void:
+	var d := MVCards.deck(did)
+	var ov := ColorRect.new()
+	ov.color = Color(0, 0, 0, 0.82)
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(ov)
+	var panel := PanelContainer.new()
+	var ld := MVCards.leader(String(d["leader"]))
+	var col: Color = MVCardView.ARCH_COLORS.get(String(ld["arch"]), UIKit.ACCENT)
+	panel.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.97), col, 14, 2))
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.offset_left = 30
+	panel.offset_right = -30
+	panel.offset_top = 20
+	panel.offset_bottom = -20
+	ov.add_child(panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	panel.add_child(vb)
+	var head := HBoxContainer.new()
+	vb.add_child(head)
+	var title := UIKit.label("%s · %s" % [did, MVCards.localize(String(d["name"]))], 24, col.lightened(0.3))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(UIKit.button(tr("Close"), func(): ov.queue_free(), Vector2(140, 44), 18))
+	vb.add_child(UIKit.label(tr("Champion: %s · 40 cards") % MVCards.name(ld) + "   ·   " + tr("Cover: %s") % MVCards.name(MVCards.card(MVDeckBox.top_card(d))), 16, UIKit.MUTED))
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+	var inner := VBoxContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(inner)
+	var counts := {}
+	for id in d["cards"]:
+		counts[id] = int(counts.get(id, 0)) + 1
+	for t in ["CH", "EQ", "TC"]:
+		var ids: Array = counts.keys().filter(func(x): return String(MVCards.card(x).get("type", "")) == t)
+		if ids.is_empty():
+			continue
+		ids.sort_custom(func(a, b): return int(MVCards.card(a).get("cost", 0)) < int(MVCards.card(b).get("cost", 0)))
+		var n := 0
+		for x in ids:
+			n += int(counts[x])
+		inner.add_child(UIKit.label("%s (%d)" % [tr(String(MVCards.TYPE_NAME.get(t, t))), n], 19, UIKit.GOLD))
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 10)
+		flow.add_theme_constant_override("v_separation", 10)
+		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		inner.add_child(flow)
+		for x in ids:
+			var holder := Control.new()
+			holder.custom_minimum_size = Vector2(120, 186)
+			var cv := MVCardView.new().setup_card(MVCards.card(x), Vector2(120, 168))
+			holder.add_child(cv)
+			var cnt := UIKit.label("×%d" % int(counts[x]), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+			cnt.position = Vector2(0, 166)
+			cnt.size = Vector2(120, 20)
+			holder.add_child(cnt)
+			flow.add_child(holder)
 
 
 func _booster_panel(kind: String) -> PanelContainer:
@@ -88,7 +204,7 @@ func _odds_text() -> String:
 	return s
 
 
-func _structure_row(d: Dictionary) -> HBoxContainer:
+func _structure_row_old(d: Dictionary) -> HBoxContainer:   # vecchia riga di testo, tenuta per riferimento
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
 	var ld := MVCards.leader(d["leader"])

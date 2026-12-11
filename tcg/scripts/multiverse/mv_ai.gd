@@ -225,11 +225,11 @@ func want_veil(g: MVGame, u) -> bool:
 	return true
 
 
-func want_bonus(g: MVGame, p: int, c) -> bool:
+func want_bonus(g: MVGame, p: int, c, _src := "") -> bool:
 	return true
 
 
-func want_def_bonus(g: MVGame, p: int, c) -> bool:
+func want_def_bonus(g: MVGame, p: int, c, _src := "") -> bool:
 	return true
 
 

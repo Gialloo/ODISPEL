@@ -84,12 +84,14 @@ func want_veil(g: MVGame, u) -> bool:
 	return bool(await ask({"kind": "yes_no", "key": "veil", "unit": u}))
 
 
-func want_bonus(g: MVGame, p: int, c) -> bool:
-	return true          # a free +1 ATK on your own attack: always taken, no extra click
+## Abilità facoltative (Champion e REDLINE COMMANDER): il gioco chiede conferma, alla One Piece TCG
+## (richiesta dell'autore, 11/12/2026: prima si attivavano da sole e il giocatore non se ne accorgeva).
+func want_bonus(g: MVGame, p: int, c, src := "") -> bool:
+	return bool(await ask({"kind": "power", "src": src, "stat": "ATK", "unit": c.attacker}))
 
 
-func want_def_bonus(g: MVGame, p: int, c) -> bool:
-	return true          # a free +1 DEF on your own defence: always taken
+func want_def_bonus(g: MVGame, p: int, c, src := "") -> bool:
+	return bool(await ask({"kind": "power", "src": src, "stat": "DEF", "unit": c.target}))
 
 
 func choose_redirect(g: MVGame, d: int, c, opts: Array, forced: bool):

@@ -47,57 +47,60 @@ func _build() -> void:
 	body.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(body)
 	var vs := get_viewport_rect().size
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(16, 10)
-	bar.size = Vector2(vs.x - 32, 56)
-	bar.add_theme_constant_override("separation", 8)
-	bar.add_child(UIKit.button(tr("Back"), func(): UIKit.go(get_tree(), "menu"), Vector2(130, 50)))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
 	for i in MVEconomy.decks().size():
 		var di := i
-		var b := UIKit.button(String(MVEconomy.decks()[i]["name"]).left(14), _pick.bind(di), Vector2(0, 50), 15)
+		var b := UIKit.button(String(MVEconomy.decks()[i]["name"]).left(10), _pick.bind(di), Vector2(0, 50), 16)
 		if i == index:
-			b.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), MVEconomy.GOLD_COL, 10, 2))
-		bar.add_child(b)
-	bar.add_child(UIKit.button(tr("New deck"), _new_deck, Vector2(0, 50), 15))
-	body.add_child(bar)
+			UIKit.select_style(b, MVEconomy.GOLD_COL, 10)
+		tabs.add_child(b)
+	tabs.add_child(UIKit.button("+ " + tr("New deck"), _new_deck, Vector2(0, 50), 16))
+	UIKit.page_header(body, tr("DECK BUILDER"), func(): UIKit.go(get_tree(), "menu"), tabs, Color("5CA8FF"))
 	# Leader e filtri
 	var row := HBoxContainer.new()
-	row.position = Vector2(16, 72)
+	row.position = Vector2(16, 76)
 	row.add_theme_constant_override("separation", 6)
 	for lid in ["E0-L01", "E0-L02", "E0-L03"]:
 		var ld := MVCards.leader(lid)
 		var l2: String = lid
 		var b := UIKit.button(MVCards.name(ld), _set_leader.bind(l2), Vector2(0, 40), 15)
 		var col: Color = MVCardView.ARCH_COLORS.get(String(ld["arch"]), UIKit.ACCENT)
-		b.add_theme_stylebox_override("normal", UIKit.box(col.darkened(0.35) if lid == deck["leader"] else col.darkened(0.75), col, 10, 3 if lid == deck["leader"] else 1))
-		row.add_child(b)
-	row.add_child(UIKit.label("   " + tr("Cards:"), 15, UIKit.MUTED))
-	for a in [["", "All"], ["AS", "ASSAULT"], ["DO", "DOMINION"], ["DE", "DECEPTION"]]:
-		var av: String = a[0]
-		var b := UIKit.button(tr(a[1]), _set_arch.bind(av), Vector2(0, 40), 14)
-		if arch_f == av:
-			b.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), MVEconomy.GOLD_COL, 8, 2))
+		if lid == deck["leader"]:
+			UIKit.select_style(b, col.lightened(0.2), 10)
+		else:
+			b.add_theme_stylebox_override("normal", UIKit.box(col.darkened(0.75), col.darkened(0.15), 10, 2))
 		row.add_child(b)
 	body.add_child(row)
-	var row2 := HBoxContainer.new()
-	row2.position = Vector2(16, 116)
-	row2.add_theme_constant_override("separation", 4)
+	var rowa := HBoxContainer.new()
+	rowa.position = Vector2(16, 122)
+	rowa.add_theme_constant_override("separation", 4)
+	rowa.add_child(UIKit.label(tr("Cards:") + " ", 16, UIKit.MUTED))
+	for a in [["", "All"], ["AS", "ASSAULT"], ["DO", "DOMINION"], ["DE", "DECEPTION"]]:
+		var av: String = a[0]
+		var b := UIKit.button(tr(a[1]), _set_arch.bind(av), Vector2(0, 40), 15)
+		if arch_f == av:
+			UIKit.select_style(b, MVEconomy.GOLD_COL, 10)
+		rowa.add_child(b)
+	rowa.add_child(Control.new())
+	var row2 := rowa
 	for ty in [["", "All"], ["CH", "Character"], ["TC", "Technique"], ["EQ", "Equipment"]]:
 		var tv: String = ty[0]
-		var tb := UIKit.button(tr(ty[1]), _set_type.bind(tv), Vector2(0, 38), 14)
+		var tb := UIKit.button(tr(ty[1]), _set_type.bind(tv), Vector2(0, 38), 15)
 		if type_f == tv:
-			tb.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), MVEconomy.GOLD_COL, 8, 2))
+			UIKit.select_style(tb, MVEconomy.GOLD_COL, 10)
 		row2.add_child(tb)
-	body.add_child(row2)
+	body.add_child(rowa)
 	if search.get_parent() == null:
 		add_child(search)
 	move_child(search, get_child_count() - 1)
-	search.position = Vector2(16 + 4 * 150, 116)
-	search.size = Vector2(maxf(220, vs.x - 380 - 16 - 4 * 150), 38)
+	var sx := 16.0 + row.get_combined_minimum_size().x + 10.0
+	search.position = Vector2(sx, 76)
+	search.size = Vector2(maxf(160, vs.x - 364 - sx), 40)
 	# carte possedute: un clic aggiunge
 	var sc := ScrollContainer.new()
-	sc.position = Vector2(16, 164)
-	sc.size = Vector2(vs.x - 380, vs.y - 174)
+	sc.position = Vector2(16, 172)
+	sc.size = Vector2(vs.x - 380, vs.y - 182)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(sc)
 	_sc = sc
@@ -106,7 +109,7 @@ func _build() -> void:
 	var grid := GridContainer.new()
 	grid.columns = int((vs.x - 400) / 112)
 	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 24)
+	grid.add_theme_constant_override("v_separation", 10)
 	sc.add_child(grid)
 	var ids: Array = MVCards.cards.keys()
 	ids.sort()
@@ -117,8 +120,21 @@ func _build() -> void:
 			continue
 		grid.add_child(_cell(id))
 	if grid.get_child_count() == 0:
-		var e := UIKit.label(tr("No cards yet: buy a Structure Deck or a Booster in the Shop."), 18, UIKit.MUTED)
-		grid.add_child(e)
+		grid.columns = 1
+		var ep := PanelContainer.new()
+		ep.custom_minimum_size = Vector2(vs.x - 420, 170)
+		var ev := VBoxContainer.new()
+		ev.alignment = BoxContainer.ALIGNMENT_CENTER
+		ev.add_theme_constant_override("separation", 14)
+		var e := UIKit.label(tr("No cards yet: buy a Structure Deck or a Booster in the Shop."), 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ev.add_child(e)
+		var eb := UIKit.button(tr("Go to the Shop"), func(): UIKit.go(get_tree(), "mv_shop"), Vector2(260, 52), 20)
+		eb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		UIKit.select_style(eb, MVEconomy.GOLD_COL, 12)
+		ev.add_child(eb)
+		ep.add_child(ev)
+		grid.add_child(ep)
 	_side(vs)
 
 
@@ -184,12 +200,13 @@ func _new_deck() -> void:
 func _side(vs: Vector2) -> void:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.92), Color("AEB9C6", 0.4), 12, 2))
-	p.position = Vector2(vs.x - 350, 120)
-	p.size = Vector2(334, vs.y - 130)
+	p.position = Vector2(vs.x - 350, 78)
+	p.size = Vector2(334, vs.y - 88)
 	body.add_child(p)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
 	p.add_child(vb)
+	vb.add_child(UIKit.section_title(tr("YOUR DECK"), Color("5CA8FF"), 18))
 	var name_e := LineEdit.new()
 	name_e.text = deck["name"]
 	name_e.max_length = 24
@@ -197,8 +214,20 @@ func _side(vs: Vector2) -> void:
 	vb.add_child(name_e)
 	var n: int = deck["cards"].size()
 	vb.add_child(UIKit.label(tr("%d cards (40-60) · max 3 per name") % n, 16, Color("5FD49A") if n >= MVGame.DECK_MIN else UIKit.TEXT))
+	var pb := ProgressBar.new()
+	pb.max_value = MVGame.DECK_MAX
+	pb.value = n
+	pb.show_percentage = false
+	pb.custom_minimum_size = Vector2(310, 12)
+	var okc := Color("5FD49A") if n >= MVGame.DECK_MIN else Color("5CA8FF")
+	pb.add_theme_stylebox_override("background", UIKit.box(Color(0.04, 0.05, 0.1), Color(okc, 0.5), 6, 2))
+	var fillb := UIKit.box(okc, Color(0, 0, 0, 0), 6, 0)
+	fillb.shadow_color = Color(okc, 0.5)
+	fillb.shadow_size = 6
+	pb.add_theme_stylebox_override("fill", fillb)
+	vb.add_child(pb)
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(310, vs.y - 380)
+	sc.custom_minimum_size = Vector2(310, vs.y - 400)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(sc)
 	var list := VBoxContainer.new()
@@ -208,10 +237,15 @@ func _side(vs: Vector2) -> void:
 		if not uniq.has(id):
 			uniq.append(id)
 	uniq.sort_custom(func(a, b): return int(MVCards.card(a)["cost"]) < int(MVCards.card(b)["cost"]) or (int(MVCards.card(a)["cost"]) == int(MVCards.card(b)["cost"]) and a < b))
+	if uniq.is_empty():
+		var hint := UIKit.label(tr("Click a card in the collection to add it here."), 16, UIKit.MUTED)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.custom_minimum_size = Vector2(300, 0)
+		list.add_child(hint)
 	for id in uniq:
 		var c := MVCards.card(id)
 		var cid: String = id
-		var b := UIKit.button("%d  %s  x%d" % [int(c["cost"]), MVCards.name(c), _count(id)], func(): _remove(cid), Vector2(300, 32), 14)
+		var b := UIKit.button("%d  %s  x%d" % [int(c["cost"]), MVCards.name(c), _count(id)], func(): _remove(cid), Vector2(300, 36), 16)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_color_override("font_color", MVCardView.ARCH_COLORS.get(String(c["arch"]), UIKit.TEXT))
 		list.add_child(b)

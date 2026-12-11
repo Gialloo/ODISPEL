@@ -74,7 +74,7 @@ func _run(a: Array) -> void:
 			"defend": b._answer(driver.defender_response(g, p, r["combat"], r["options"]))
 			"order_top": b._answer(driver.order_top(g, p, r["cards"]))
 			"bottom_top": b._answer(driver.bottom_top(g, p, r["card"]))
-			"yes_no": b._answer(true)
+			"yes_no", "power": b._answer(true)
 	await create_timer(1.2).timeout
 	await _shot("99_risultato")
 	if b.g.result.is_empty():
