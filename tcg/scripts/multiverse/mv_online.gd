@@ -19,6 +19,10 @@ var deck_choices: Array = []     # [{id, name, leader, cards}]
 var deck_idx := 0
 var opp: Dictionary = {}         # {name, deck, ver}
 var host_info: Dictionary = {}   # visto dal client: {name, leader}
+var finder: MVLanFinder
+var lan_games: Array = []
+var online_rooms: Array = []
+var _lan_pending := ""           # "host" oppure il codice/LAN da usare appena connessi al server LAN
 
 
 func _ready() -> void:
@@ -44,7 +48,13 @@ func _ready() -> void:
 	net.relay.connect(_on_relay)
 	net.error.connect(_on_error)
 	_build()
-	if net.is_open():
+	finder = MVLanFinder.new()
+	finder.found.connect(func(gs): lan_games = gs; _show_rooms())
+	add_child(finder)
+	if MVLanServer.running() and net.role == "":
+		MVLanServer.stop()   # di ritorno da una partita LAN: si torna all'online
+		net.close()
+	if net.is_open() and not net.url.begins_with("ws://127.0.0.1:%d" % MVLanServer.PORT):
 		_on_connected()
 		if net.role != "":
 			net.close()          # di ritorno da una partita: si riparte puliti
@@ -110,6 +120,13 @@ func _build() -> void:
 	jb.add_child(code_edit)
 	jb.add_child(UIKit.button(tr("Join"), _join_code, Vector2(160, 52), 18))
 	left.add_child(jb)
+	var lb := HBoxContainer.new()
+	lb.add_child(UIKit.button(tr("Create LAN game"), _host_lan, Vector2(bw, 48), 15))
+	var lan_tip := UIKit.label(tr("Same Wi-Fi, no internet needed. Games nearby appear below; or type the host's IP above."), 12, UIKit.MUTED)
+	lan_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lan_tip.custom_minimum_size = Vector2(bw, 0)
+	lb.add_child(lan_tip)
+	left.add_child(lb)
 	var lh := HBoxContainer.new()
 	lh.add_child(UIKit.label(tr("Public rooms"), 18, UIKit.GOLD))
 	lh.add_child(UIKit.button(tr("Refresh"), func(): net.list_rooms(), Vector2(150, 40), 15))
@@ -204,9 +221,38 @@ func _host(public: bool) -> void:
 
 func _join_code() -> void:
 	var c := code_edit.text.strip_edges()
+	if c.count(".") == 3:
+		_join_lan(c, "LAN")   # un indirizzo IP: partita in rete locale
+		return
 	if c == "" or not net.is_open() or net.role != "":
 		return
 	net.join_room(c)
+
+
+## Crea una partita LAN: questo dispositivo fa da server e da host.
+func _host_lan() -> void:
+	if net.role != "":
+		return
+	var s := MVLanServer.start(get_tree(), "%s · %s" % [net.display_name, MVCards.name(MVCards.leader(_deck()["leader"]))])
+	if s == null:
+		_set_status(tr("Could not open the LAN port %d (already in use?).") % MVLanServer.PORT)
+		return
+	_lan_pending = "host"
+	if finder != null and is_instance_valid(finder):
+		finder.queue_free()   # chi ospita non cerca: libera la porta degli annunci per gli altri sullo stesso dispositivo
+		finder = null
+		lan_games = []
+	net.open("ws://127.0.0.1:%d" % MVLanServer.PORT)
+	_set_status(tr("LAN game: others on the same Wi-Fi can join. Your IP: %s") % ", ".join(MVLanServer.local_ips()))
+
+
+func _join_lan(ip: String, code: String) -> void:
+	if net.role != "":
+		return
+	_lan_pending = code
+	net.close()
+	net.open("ws://%s:%d" % [ip, MVLanServer.PORT])
+	_set_status(tr("Connecting to the LAN game at %s ...") % ip)
 
 
 func _join_listed(c: String) -> void:
@@ -216,6 +262,7 @@ func _join_listed(c: String) -> void:
 
 func _leave() -> void:
 	net.close()
+	MVLanServer.stop()
 	opp = {}
 	host_info = {}
 	net.open()
@@ -225,6 +272,7 @@ func _leave() -> void:
 func _back() -> void:
 	if net.role != "":
 		net.close()
+	MVLanServer.stop()
 	UIKit.go(get_tree(), "menu")
 
 
@@ -254,12 +302,23 @@ func _deck_payload() -> Dictionary:
 # ------------------------------------------------------------------ eventi di rete
 
 func _on_connected() -> void:
+	if _lan_pending != "":
+		var what := _lan_pending
+		_lan_pending = ""
+		if what == "host":
+			net.host_room(false, "LAN")
+		else:
+			net.join_room(what)
+		return
 	_set_status(tr("Connected to %s as %s") % [net.url, net.display_name])
 	net.list_rooms()
 
 
 func _on_disconnected(reason: String) -> void:
 	_set_status(tr("Disconnected from the server (%s). Retrying in 3 s...") % reason)
+	_lan_pending = ""
+	if MVLanServer.running() and net.role == "":
+		MVLanServer.stop()
 	opp = {}
 	_room_view()
 	get_tree().create_timer(3.0).timeout.connect(func():
@@ -292,11 +351,22 @@ func _on_room_closed(_r: String) -> void:
 
 
 func _on_rooms(list: Array) -> void:
+	online_rooms = list
+	_show_rooms()
+
+
+func _show_rooms() -> void:
+	if rooms_box == null:
+		return
 	for c in rooms_box.get_children():
 		c.queue_free()
-	if list.is_empty():
+	# prima le partite nella stessa rete (LAN), poi le stanze pubbliche online
+	for gm in lan_games:
+		var ip := String(gm["ip"])
+		rooms_box.add_child(UIKit.button("LAN · %s   (%s)" % [String(gm.get("name", "")).left(30), ip], _join_lan.bind(ip, String(gm["code"])), Vector2(0, 46), 16))
+	if online_rooms.is_empty() and lan_games.is_empty():
 		rooms_box.add_child(UIKit.label(tr("No public rooms right now."), 16, UIKit.MUTED))
-	for r in list:
+	for r in online_rooms:
 		var code := String(r["room_id"])
 		rooms_box.add_child(UIKit.button("%s   (%s)" % [String(r.get("name", code)).left(36), code], _join_listed.bind(code), Vector2(0, 46), 16))
 

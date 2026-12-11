@@ -2,7 +2,8 @@ extends SceneTree
 ## Closed Alpha M5: partita online vera tra due processi Godot attraverso il server ODISPEL (odispel-signaling).
 ## Uno fa l'host, l'altro entra con il codice; entrambi giocano da soli (risposte come quelle della UI).
 ## Alla fine ognuno stampa un'impronta dello stato: le due impronte devono coincidere (nessuna desincronizzazione).
-## godot --headless -s tools/mv_online_test.gd -- host|client ws://127.0.0.1:19090 <file_codice> [mazzo]
+## godot --headless -s tools/mv_online_test.gd -- host|client ws://127.0.0.1:19090 <file_codice> [mazzo] [drop]
+## Con "lan" al posto dell'indirizzo prova la partita LAN: l'host fa da server, il client lo trova con l'annuncio UDP.
 
 func _init() -> void:
 	_run.call_deferred(OS.get_cmdline_user_args())
@@ -26,7 +27,34 @@ func _run(a: Array) -> void:
 		for i in lobby.deck_choices.size():
 			if lobby.deck_choices[i]["id"] == a[3]:
 				lobby.deck_idx = i
-	if role == "host":
+	var lan := url == "lan"
+	if lan and role == "host":
+		lobby._host_lan()
+		while MVNet.session.code == "" and Time.get_ticks_msec() - t0 < 15000:
+			await process_frame
+		var fl := FileAccess.open(code_file, FileAccess.WRITE)
+		fl.store_string(MVNet.session.code)
+		fl.close()
+		while lobby.opp.is_empty() and Time.get_ticks_msec() - t0 < 30000:
+			await process_frame
+		if lobby.opp.is_empty():
+			print("MVONLINE FAIL no opponent")
+			quit(1)
+			return
+		await create_timer(0.5).timeout
+		lobby._start()
+	elif lan:
+		while not FileAccess.file_exists(code_file) and Time.get_ticks_msec() - t0 < 20000:
+			await process_frame
+		var t1 := Time.get_ticks_msec()
+		while lobby.lan_games.is_empty() and Time.get_ticks_msec() - t1 < 6000:
+			await process_frame
+		print("MVONLINE lan discovery=", not lobby.lan_games.is_empty(), " ", lobby.lan_games)
+		if lobby.lan_games.is_empty():
+			lobby._join_lan("127.0.0.1", "LAN")   # come chi scrive l'IP a mano
+		else:
+			lobby._join_lan(String(lobby.lan_games[0]["ip"]), String(lobby.lan_games[0]["code"]))
+	elif role == "host":
 		lobby._host(false)
 		while MVNet.session.code == "" and Time.get_ticks_msec() - t0 < 15000:
 			await process_frame
