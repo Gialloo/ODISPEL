@@ -69,5 +69,14 @@
  "Vittorie": "Wins",
  "AVVERSARIO": "OPPONENT",
  "TU": "YOU",
- "SCHIERA QUI": "DEPLOY HERE"
+ "SCHIERA QUI": "DEPLOY HERE",
+ "KW_INTERCEPT": "While Ready, if it can be attacked, opposing Characters cannot attack your Leader.",
+ "KW_RUSH": "Enters Ready: it can attack the turn you play it.",
+ "KW_BREACH": "Can attack opposing Characters even when they are Ready.",
+ "KW_FORTIFY": "+1 DEF while Ready.",
+ "KW_SPIKES": "A Character that attacks it gets -1 ATK for that combat.",
+ "KW_MOMENTUM": "When it destroys a Character in combat, it gets +1 ATK until end of turn.",
+ "KW_DISRUPT": "On Enter: an opposing Character gets -1 ATK until end of turn.",
+ "KW_BLOCK": "Reaction: the attacking Character gets -N ATK for that combat (N is the BLOCK value).",
+ "YOUR MAIN PHASE": "YOUR TURN"
 }

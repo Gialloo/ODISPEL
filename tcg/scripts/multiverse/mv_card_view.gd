@@ -181,9 +181,9 @@ func _draw() -> void:
 	var txt := MVCards.text(card)
 	if not kws.is_empty():
 		txt = " ".join(kws.map(func(x): return MVCards.term(String(x)))) + ("\n" + txt if txt != "" else "")
-	var fs := _fs(12.5 if txt.length() < 110 else 11.0, k, 9)
+	var fs := _fs(14.0 if txt.length() < 90 else (12.5 if txt.length() < 140 else 11.5), k, 9)
 	var room := (240.0 - ty - 6.0) * k
-	draw_rect(Rect2(Vector2(6, ty + 5) * k, Vector2(188 * k, room)), Color(0, 0, 0, 0.3))
+	draw_style_box(UIKit.box(Color(0.0, 0.0, 0.03, 0.72), Color(ac, 0.35), int(6 * k), 1), Rect2(Vector2(6, ty + 5) * k, Vector2(188 * k, room)))   # fondo scuro: effetto leggibile
 	if size.x >= 120:
 		draw_multiline_string(f, Vector2(10 * k, (ty + 8) * k + fs), txt, HORIZONTAL_ALIGNMENT_LEFT, 180 * k, fs, maxi(1, int(room / (fs * 1.15))), Color(0.96, 0.97, 1.0))
 	elif not kws.is_empty():

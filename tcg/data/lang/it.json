@@ -152,5 +152,19 @@
  "DOMINION Control/Advance": "DOMINIO Controllo/Avanzata",
  "DECEPTION Redirect/Tempo": "INGANNO Deviazione/Ritmo",
  "DECEPTION Disruption/Hand": "INGANNO Disturbo/Mano",
- "DECEPTION Bounce/Control": "INGANNO Rimbalzo/Controllo"
+ "DECEPTION Bounce/Control": "INGANNO Rimbalzo/Controllo",
+ "KW_INTERCEPT": "Finché è Pronto, se può essere attaccato, i Personaggi avversari non possono attaccare il tuo Leader.",
+ "KW_RUSH": "Entra Pronto: può attaccare nel turno in cui lo giochi.",
+ "KW_BREACH": "Può attaccare i Personaggi avversari anche quando sono Pronti.",
+ "KW_FORTIFY": "+1 DEF finché è Pronto.",
+ "KW_SPIKES": "Il Personaggio che lo attacca ottiene -1 ATK per quel combattimento.",
+ "KW_MOMENTUM": "Quando distrugge un Personaggio in combattimento, ottiene +1 ATK fino alla fine del turno.",
+ "KW_DISRUPT": "All'ingresso: un Personaggio avversario ottiene -1 ATK fino alla fine del turno.",
+ "KW_BLOCK": "Reazione: il Personaggio che attacca ottiene -N ATK per quel combattimento (N è il valore di BLOCCO).",
+ "Cost %d": "Costo %d",
+ "ATK %d · Seals %d/%d": "ATK %d · Sigilli %d/%d",
+ "(printed %d/%d)": "(stampati %d/%d)",
+ "Equipped: %s": "Equipaggiato: %s",
+ "YOUR TURN": "IL TUO TURNO",
+ "Point at or long-press a card to zoom it.": "Passa sopra una carta o tienila premuta per ingrandirla."
 }

@@ -35,7 +35,11 @@ var cnt_me: MVHud
 var cnt_op: MVHud
 var name_me: Label
 var name_op: Label
-var detail: Control             # colonna sinistra: carta in grande
+var big_ov: Control             # zoom grande della carta (mouse / tocco)
+var log_bg: Panel
+var info_bg: Panel
+var name_bgs: Array = []
+var hint_lbl: Label
 var _detail_unit = null
 var _detail_card = null
 var turn_lbl: Label
@@ -116,19 +120,41 @@ func _build_ui() -> void:
 	name_me = UIKit.label("", 15, UIKit.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 	name_me.add_theme_font_override("font", UIKit.font("bold"))
 	add_child(name_me)
-	detail = Control.new()
-	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(detail)
+	big_ov = Control.new()
+	big_ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	big_ov.visible = false
+	add_child(big_ov)
 	turn_lbl = UIKit.label("", 20, UIKit.GOLD)
 	turn_lbl.add_theme_font_override("font", UIKit.font("display"))
 	add_child(turn_lbl)
 	banner = UIKit.label("", 19, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	banner.add_theme_font_override("font", UIKit.font("bold"))
 	add_child(banner)
-	info = UIKit.label("", 17, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	info = UIKit.label("", 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(info)
-	log_box = UIKit.label("", 15, UIKit.MUTED)
+	# fondi scuri dietro ai testi (richiesta dell'autore: testi leggibili sopra qualsiasi sfondo)
+	log_bg = Panel.new()
+	log_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	log_bg.add_theme_stylebox_override("panel", UIKit.box(Color(0.01, 0.01, 0.05, 0.8), Color(1, 1, 1, 0.08), 12, 1))
+	add_child(log_bg)
+	info_bg = Panel.new()
+	info_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_bg.add_theme_stylebox_override("panel", UIKit.box(Color(0.01, 0.01, 0.05, 0.85), Color(UIKit.GOLD, 0.35), 12, 2))
+	add_child(info_bg)
+	for i in 2:
+		var nb := Panel.new()
+		nb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nb.add_theme_stylebox_override("panel", UIKit.box(Color(0.01, 0.01, 0.05, 0.78), Color(1, 1, 1, 0.1), 10, 1))
+		add_child(nb)
+		name_bgs.append(nb)
+	move_child(info_bg, mini(turn_lbl.get_index(), banner.get_index()))   # dietro a turno e istruzioni, non sopra
+	for nb2 in name_bgs:
+		move_child(nb2, name_op.get_index())
+	hint_lbl = UIKit.label("", 14, UIKit.ACCENT)
+	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(hint_lbl)
+	log_box = UIKit.label("", 14, UIKit.MUTED)
 	log_box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	log_box.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	add_child(log_box)
@@ -206,7 +232,7 @@ func refresh() -> void:
 	elif _hover_inst != null and req.get("kind") == "main":
 		cost = int(_hover_inst.card["cost"])
 	hud_op.position = Vector2(w - right_w, 6)
-	hud_op.size = Vector2(right_w - 8, 92)
+	hud_op.size = Vector2(right_w - 8, 78)
 	hud_op.set_state(op, "CPU", op_col, g.active == CPU and g.result.is_empty(), -1)
 	hud_me.position = Vector2(w - right_w, h - 108)
 	hud_me.size = Vector2(right_w - 8, 100)
@@ -219,13 +245,13 @@ func refresh() -> void:
 	cnt_me.size = Vector2(262, 52)
 	cnt_me.set_state(me, "", my_col, false, -1)
 	name_op.text = "CPU · " + MVCards.localize(String(cpu_deck["name"]))
-	name_op.position = Vector2(cx - lw * 0.5 - 330, y_op_l + 4)
-	name_op.size = Vector2(316, 22)
+	name_op.position = Vector2(cx - lw * 0.5 - 400, y_op_l + 4)
+	name_op.size = Vector2(386, 22)
 	name_me.text = tr("You") + " · " + MVCards.localize(String(my_deck["name"]))
-	name_me.position = Vector2(cx - lw * 0.5 - 330, y_me_l + lh - 26)
-	name_me.size = Vector2(316, 22)
+	name_me.position = Vector2(cx - lw * 0.5 - 400, y_me_l + lh - 26)
+	name_me.size = Vector2(386, 22)
 	turn_lbl.text = tr("TURN %d") % g.turn if g.turn > 0 else ""
-	turn_lbl.position = Vector2(w - right_w, 104)
+	turn_lbl.position = Vector2(w - right_w, 102)
 	turn_lbl.size = Vector2(right_w - 8, 28)
 	# tavolo
 	var trect := Rect2(fx0 - 6, y_op - 8, fw + 12, y_me + ch_ + 8 - (y_op - 8))
@@ -293,7 +319,7 @@ func refresh() -> void:
 		elif req.get("kind") == "main":
 			cv.dim = true
 		cv.clicked.connect(_on_hand_click)
-		cv.long_pressed.connect(_show_zoom)
+		cv.long_pressed.connect(func(vv): _set_detail(vv.unit, vv.card if vv.unit == null else null))
 		cv.mouse_entered.connect(_on_hover.bind(cv, true))
 		cv.mouse_exited.connect(_on_hover.bind(cv, false))
 		hand_box.add_child(cv)
@@ -314,10 +340,15 @@ func refresh() -> void:
 		hand_box.move_child(sel_view, -1)
 	# colonna sinistra: dettaglio della carta (scelta, sotto il mouse o toccata) e registro
 	_layout_detail(left_w, h)
-	log_box.position = Vector2(8, h * 0.56)
-	log_box.size = Vector2(left_w - 12, h * 0.44 - 8)
+	hint_lbl.text = tr("Point at or long-press a card to zoom it.")
+	hint_lbl.position = Vector2(14, 58)
+	hint_lbl.size = Vector2(left_w - 24, 40)
+	log_bg.position = Vector2(6, 104)
+	log_bg.size = Vector2(left_w - 8, h - 112)
+	log_box.position = Vector2(14, 112)
+	log_box.size = Vector2(left_w - 24, h - 128)
 	log_box.clip_text = true
-	var lines: Array = g.log_lines.slice(maxi(0, g.log_lines.size() - 7))
+	var lines: Array = g.log_lines.slice(maxi(0, g.log_lines.size() - 14))
 	log_box.text = MVCards.localize("\n".join(lines)).replace("P0 ", tr("You: ")).replace("P1 ", tr("CPU: ")).replace("P0:", tr("You:")).replace("P1:", tr("CPU:")).replace("P0", tr("You")).replace("P1", "CPU")
 	# colonna destra: istruzioni e pulsanti, con Fine turno a metà del lato
 	banner.position = Vector2(w - right_w, 136)
@@ -326,6 +357,19 @@ func refresh() -> void:
 	info.position = Vector2(w - right_w, 166)
 	info.size = Vector2(right_w - 8, 150)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	info_bg.position = Vector2(w - right_w - 6, 100)
+	info_bg.size = Vector2(right_w, maxf(320.0, h * 0.5 - 30) - 108)
+	banner.position.x += 6
+	info.position.x += 6
+	banner.size.x -= 12
+	info.size.x -= 12
+	var nbs := [[name_op, name_bgs[0]], [name_me, name_bgs[1]]]
+	for pair in nbs:
+		var lbl: Label = pair[0]
+		var nbp: Panel = pair[1]
+		var tw_ := lbl.get_theme_font("font").get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 20
+		nbp.position = Vector2(lbl.position.x + lbl.size.x - tw_ + 8, lbl.position.y - 2)
+		nbp.size = Vector2(tw_, 26)
 	side.position = Vector2(w - right_w, maxf(320.0, h * 0.5 - 30))
 	side.size = Vector2(right_w - 8, h - 120 - maxf(320.0, h * 0.5 - 30))
 	_build_side()
@@ -334,38 +378,112 @@ func refresh() -> void:
 	_show_events()
 
 
-## Dettaglio a sinistra: la carta scelta in mano, altrimenti quella sotto il mouse, altrimenti l'ultima toccata.
-func _layout_detail(left_w: float, h: float) -> void:
-	for ch in detail.get_children():
-		ch.queue_free()
-	var c = null
-	var u = null
-	if sel_card != null:
-		c = sel_card.card
-	elif _detail_unit != null and (_views.has(_detail_unit)):
-		u = _detail_unit
-	elif _detail_card != null:
-		c = _detail_card
-	var dw := left_w - 16
-	var dh := minf(dw * 1.4, h * 0.56 - 60)
-	dw = dh / 1.4
-	detail.position = Vector2(8 + (left_w - 16 - dw) * 0.5, 54)
-	if c == null and u == null:
-		var hint := UIKit.label(tr("Tap or point at a card to read it here."), 15, UIKit.MUTED)
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		hint.size = Vector2(left_w - 16, 80)
-		hint.position = Vector2(-(left_w - 16 - dw) * 0.5, 20)
-		detail.add_child(hint)
+## Zoom della carta alla Shadowverse: al passaggio del mouse o al tocco la carta appare grande a sinistra,
+## con accanto un pannello scuro che riporta nome, tipo, statistiche attuali, parole chiave spiegate ed effetto
+## in caratteri grandi. Non blocca il gioco: sparisce quando il mouse esce o tocchi altrove.
+func _layout_detail(_left_w: float, _h: float) -> void:
+	if _detail_unit != null and not _views.has(_detail_unit):
+		_detail_unit = null
+	if _detail_unit == null and _detail_card == null:
+		big_ov.visible = false
 		return
-	var big: MVCardView = MVCardView.new().setup_unit(g, u, Vector2(dw, dh)) if u != null else MVCardView.new().setup_card(c, Vector2(dw, dh))
+	_show_big()
+
+
+func _show_big() -> void:
+	for ch in big_ov.get_children():
+		ch.queue_free()
+	var u = _detail_unit
+	var c: Dictionary = u.card() if u != null else _detail_card
+	if c.is_empty():
+		big_ov.visible = false
+		return
+	var h := H()
+	var ch_ := minf(h - 70, 470.0)
+	var cw := ch_ / 1.4
+	var pw := 330.0
+	var pad := 14.0
+	var bg := Panel.new()
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.add_theme_stylebox_override("panel", UIKit.box(Color(0.01, 0.01, 0.04, 0.93), Color(MVCardView.ARCH_COLORS.get(String(c.get("arch", "")), UIKit.ACCENT), 0.9), 18, 3))
+	bg.size = Vector2(cw + pw + pad * 3, ch_ + pad * 2)
+	big_ov.add_child(bg)
+	var big: MVCardView = MVCardView.new().setup_unit(g, u, Vector2(cw, ch_)) if u != null else MVCardView.new().setup_card(c, Vector2(cw, ch_))
 	big.interactive = false
-	detail.add_child(big)
+	big.position = Vector2(pad, pad)
+	big_ov.add_child(big)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	vb.position = Vector2(cw + pad * 2, pad + 4)
+	vb.size = Vector2(pw, ch_ - 8)
+	big_ov.add_child(vb)
+	var ac: Color = MVCardView.ARCH_COLORS.get(String(c.get("arch", "")), UIKit.ACCENT)
+	var nm := UIKit.label(MVCards.name(c), 25, Color.WHITE)
+	nm.add_theme_font_override("font", UIKit.font("display"))
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.custom_minimum_size = Vector2(pw, 0)
+	vb.add_child(nm)
+	var tline := ""
 	if u != null and u.is_leader:
-		var t := UIKit.label(MVCards.text(u.card()), 14, UIKit.TEXT)
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.position = Vector2(-(left_w - 16 - dw) * 0.5, dh + 4)
-		t.size = Vector2(left_w - 16, 90)
-		detail.add_child(t)
+		tline = "LEADER · " + MVCards.term(String(MVCards.ARCH_NAME.get(String(c["arch"]), "")))
+	else:
+		tline = tr(String(MVCards.TYPE_NAME.get(String(c.get("type", "")), "")))
+		if c.get("type") == "TC":
+			tline += " · " + MVCards.term(String(c.get("timing", "MAIN")))
+		tline += " · " + MVCards.term(String(MVCards.ARCH_NAME.get(String(c.get("arch", "")), ""))) + " · " + tr("Cost %d") % int(c.get("cost", 0))
+	vb.add_child(UIKit.label(tline, 17, ac.lightened(0.45)))
+	# statistiche attuali (in campo contano i potenziamenti)
+	var stats := ""
+	if u != null and u.is_leader:
+		stats = tr("ATK %d · Seals %d/%d") % [u.base_atk(), u.seals, int(c.get("seals", 5))]
+	elif c.get("type") == "CH":
+		var a := g.atk(u) if u != null else int(c["atk"])
+		var d := g.defense(u) if u != null else int(c["def"])
+		stats = "ATK %d · DEF %d" % [a, d]
+		if u != null and (a != int(c["atk"]) or d != int(c["def"])):
+			stats += "   " + tr("(printed %d/%d)") % [int(c["atk"]), int(c["def"])]
+	if stats != "":
+		var sl := UIKit.label(stats, 21, UIKit.GOLD)
+		sl.add_theme_font_override("font", UIKit.font("bold"))
+		vb.add_child(sl)
+	# parole chiave con spiegazione
+	var kws: Array = c.get("keywords", []).duplicate()
+	if int(c.get("block", -1)) > 0:
+		kws.append("BLOCK")
+	for kw in kws:
+		var box := PanelContainer.new()
+		box.add_theme_stylebox_override("panel", UIKit.box(Color(ac.darkened(0.75), 0.95), Color(ac, 0.7), 8, 1))
+		var kl := UIKit.label("%s — %s" % [MVCards.term(String(kw)), tr("KW_" + String(kw))], 17, Color(1, 0.95, 0.8))
+		kl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		kl.custom_minimum_size = Vector2(pw - 16, 0)
+		box.add_child(kl)
+		vb.add_child(box)
+	# effetto
+	var txt := MVCards.text(c)
+	if txt != "":
+		var eb := PanelContainer.new()
+		eb.add_theme_stylebox_override("panel", UIKit.box(Color(0.0, 0.0, 0.0, 0.6), Color(1, 1, 1, 0.12), 8, 1))
+		var el := UIKit.label(txt, 20, Color.WHITE)
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		el.custom_minimum_size = Vector2(pw - 16, 0)
+		eb.add_child(el)
+		vb.add_child(eb)
+	if u != null and not u.is_leader and u.equip != null:
+		vb.add_child(UIKit.label(tr("Equipped: %s") % MVCards.name(u.equip.card), 17, UIKit.GOLD))
+	if u != null and not u.ready:
+		vb.add_child(UIKit.label(tr("EXHAUSTED"), 17, Color(1, 0.65, 0.55)))
+	big_ov.position = Vector2(10, (h - bg.size.y) * 0.5)
+	if not big_ov.visible:
+		big_ov.visible = true
+		big_ov.modulate.a = 0.0
+		big_ov.create_tween().tween_property(big_ov, "modulate:a", 1.0, 0.1)
+	move_child(big_ov, -1)
+
+
+func _hide_big() -> void:
+	_detail_unit = null
+	_detail_card = null
+	big_ov.visible = false
 
 
 ## Durata di un'animazione secondo la velocità scelta nelle Impostazioni.
@@ -416,7 +534,7 @@ func _unit_view(u, sz: Vector2) -> MVCardView:
 		v.highlight = Color(0.4, 0.9, 1.0, 1.0)
 		v.selected = u in picked
 	v.clicked.connect(_on_unit_click)
-	v.long_pressed.connect(_show_zoom)
+	v.long_pressed.connect(func(vv): _set_detail(vv.unit, vv.card if vv.unit == null else null))
 	return v
 
 
@@ -437,6 +555,9 @@ func _btn(text: String, cb: Callable, gold := false) -> Button:
 	b.custom_minimum_size = Vector2(196, 58 if gold else 48)
 	if gold:
 		b.add_theme_stylebox_override("normal", UIKit.box(Color(0.35, 0.22, 0.05), UIKit.GOLD, 12, 3))
+		b.add_theme_stylebox_override("hover", UIKit.box(Color(0.5, 0.32, 0.08), UIKit.GOLD.lightened(0.3), 12, 3))
+		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(st, Color(1, 0.97, 0.88))   # pulsante principale: testo pieno, non attenuato
 	side.add_child(b)
 	return b
 
@@ -485,7 +606,22 @@ func _build_side() -> void:
 				_btn(tr("Cancel"), _clear_sel)
 			else:
 				info.text = tr("Tap a green card to look at it, tap again to play it. Gold outline: it can attack.") if g.turn > MVGame.NO_ATTACK_GLOBAL_TURNS else tr("Tap a green card to play it. No attacks in the first two turns.")
-				_btn(tr("End turn"), func(): _answer({"type": "end"}), true)
+				var eb := _btn(tr("End turn"), func(): _answer({"type": "end"}), true)
+				eb.custom_minimum_size = Vector2(196, 76)
+				eb.add_theme_font_size_override("font_size", 23)
+				eb.pivot_offset = Vector2(98, 38)
+				var nothing_left := true
+				for inst in g.players[HUMAN].hand:
+					if g.can_play(HUMAN, inst):
+						nothing_left = false
+				for uu in g.players[HUMAN].field + [g.players[HUMAN].leader]:
+					if not g.attack_targets(HUMAN, uu).is_empty():
+						nothing_left = false
+				if nothing_left:
+					# niente altro da fare: il pulsante pulsa per invitarti a passare il turno
+					var tw := eb.create_tween().set_loops()
+					tw.tween_property(eb, "scale", Vector2(1.05, 1.05), 0.5).set_trans(Tween.TRANS_SINE)
+					tw.tween_property(eb, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
 		"targets":
 			banner.text = _key_title(String(req.get("key", "")))
 			info.text = tr("Choose up to %d (tap to select).") % int(req["n"])
@@ -589,6 +725,10 @@ func _on_hand_click(v: MVCardView) -> void:
 	sel_attacker = null
 	picked = []
 	_hide_preview()
+	if String(inst.card["type"]) == "CH" or (String(inst.card["type"]) == "TC" and g.technique_max_targets(inst.card) == 0):
+		_set_detail(null, inst.card)
+	else:
+		_hide_big()
 	UIKit.sfx("click")
 	_dirty = true
 
@@ -654,6 +794,8 @@ func _on_unit_click(v: MVCardView) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if big_ov.visible and ((e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)):
+		_hide_big()
 	if zoom.visible and ((e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)):
 		zoom.visible = false
 
@@ -694,6 +836,9 @@ func _show_events() -> void:
 		match String(e["t"]):
 			"attack":
 				_anim_attack(e["attacker"], e["target"])
+			"turn":
+				if e["p"] == HUMAN:
+					_splash(tr("YOUR TURN"), UIKit.GOLD)
 			"technique", "equip":
 				if e["p"] == CPU:
 					_show_played(e["card"].card)
@@ -825,6 +970,38 @@ func _anim_destroy(u) -> void:
 	tw.tween_callback(ghost.queue_free)
 
 
+## Scritta grande al centro (inizio del tuo turno), come in Hearthstone e Shadowverse.
+func _splash(text: String, col: Color) -> void:
+	var l := UIKit.label(text, 64, col, HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_font_override("font", UIKit.font("display"))
+	l.add_theme_constant_override("outline_size", 12)
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.95))
+	var band := ColorRect.new()
+	band.color = Color(0, 0, 0, 0.55)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.size = Vector2(W(), 110)
+	band.position = Vector2(0, H() * 0.5 - 55)
+	fx.add_child(band)
+	l.size = Vector2(W(), 90)
+	l.position = Vector2(0, H() * 0.5 - 45)
+	l.pivot_offset = l.size * 0.5
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx.add_child(l)
+	l.scale = Vector2(1.4, 1.4)
+	l.modulate.a = 0.0
+	band.modulate.a = 0.0
+	var tw := l.create_tween()
+	tw.tween_interval(_anim_delay)
+	tw.tween_property(l, "scale", Vector2.ONE, _t(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "modulate:a", 1.0, _t(0.15))
+	tw.parallel().tween_property(band, "modulate:a", 1.0, _t(0.15))
+	tw.tween_interval(_t(0.7))
+	tw.tween_property(l, "modulate:a", 0.0, _t(0.3))
+	tw.parallel().tween_property(band, "modulate:a", 0.0, _t(0.3))
+	tw.tween_callback(l.queue_free)
+	tw.tween_callback(band.queue_free)
+
+
 ## Sigillo spezzato: lampo dorato e scintille sul Leader.
 func _anim_seal(p: int) -> void:
 	var l = g.players[p].leader
@@ -913,7 +1090,7 @@ func _show_played(c: Dictionary) -> void:
 func _set_detail(u, c) -> void:
 	_detail_unit = u
 	_detail_card = c
-	_layout_detail(214.0, H())
+	_show_big()
 
 
 func _on_hover(v: MVCardView, entered: bool) -> void:
@@ -933,6 +1110,8 @@ func _on_hover(v: MVCardView, entered: bool) -> void:
 			if sel_card == null:
 				hud_me.preview_cost = -1
 		_hide_preview()
+		if not DisplayServer.is_touchscreen_available():
+			_hide_big()
 
 
 func _show_preview(v: MVCardView) -> void:

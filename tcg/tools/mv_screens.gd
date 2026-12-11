@@ -60,12 +60,20 @@ func _run(a: Array) -> void:
 					for inst in g.players[0].hand:
 						if g.can_play(0, inst):
 							b.sel_card = inst
+							b._set_detail(null, inst.card)
 							b._dirty = true
 							await create_timer(0.3).timeout
 							shots["card_select"] = true
 							await _shot("%02d_card_select_t%d" % [shots.size(), g.turn])
 							b._clear_sel()
+							b._hide_big()
 							break
+				if b.g.turn >= 7 and not shots.has("zoom_unit") and not g.players[1].field.is_empty():
+					b._set_detail(g.players[1].field[0], null)
+					await create_timer(0.3).timeout
+					shots["zoom_unit"] = true
+					await _shot("%02d_zoom_unit_t%d" % [shots.size(), g.turn])
+					b._hide_big()
 				b.req = {}
 				var did: bool = await driver._one_action(g, 0)
 				if b.req.is_empty():
