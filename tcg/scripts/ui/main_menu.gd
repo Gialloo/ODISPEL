@@ -6,6 +6,7 @@ var sel_leader := ""
 var sel_deck := -1
 var sel_diff := "normal"
 var sel_mv_deck := ""
+var sel_custom := -1            # mazzo del giocatore scelto in «Gioca» (-1 = mazzo di prova)
 
 
 func _ready() -> void:
@@ -20,11 +21,8 @@ func _ready() -> void:
 	sub.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	sub.offset_top = 130
 	add_child(sub)
-	var cr = UIKit.label(tr("Crediti: %d") % UIKit.profile().pd.credits(), 24, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	cr.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	cr.offset_left = -300
-	cr.offset_right = -24
-	cr.offset_top = 20
+	var cr := MVEconomy.wallet_bar()   # GOLD, GEMS, SHARDS (Art Bible §10): sostituiscono i crediti del Digital TCG 1.x
+	cr.position = Vector2(get_viewport_rect().size.x - 520, 20)
 	add_child(cr)
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -32,8 +30,8 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 14)
 	grid.set_anchors_preset(Control.PRESET_CENTER)
 	var items := [
-		["Play", _open_play], ["Collection", func(): UIKit.go(get_tree(), "collection")],
-		["Deck Builder", func(): UIKit.go(get_tree(), "deck_builder")], ["Shop", func(): UIKit.go(get_tree(), "shop")],
+		["Play", _open_play], ["Collection", func(): UIKit.go(get_tree(), "mv_collection")],
+		["Deck Builder", func(): UIKit.go(get_tree(), "mv_deck_builder")], ["Shop", func(): UIKit.go(get_tree(), "mv_shop")],
 		["Profile", func(): UIKit.go(get_tree(), "profile")], ["Tutorial", func(): UIKit.go(get_tree(), "tutorial")],
 		["Settings", func(): UIKit.go(get_tree(), "settings")], ["Exit", func(): get_tree().quit()],
 	]
@@ -117,20 +115,36 @@ func _build_play() -> void:
 		var ld := MVCards.leader(d["leader"])
 		var b := UIKit.button("%s · %s\n%s" % [did, MVCards.localize(String(d["name"])), MVCards.name(ld)], func():
 			sel_mv_deck = did
+			sel_custom = -1
 			UIKit.sfx("click")
 			_build_play(), Vector2(260, 70), 16)
 		var col: Color = MVCardView.ARCH_COLORS.get(String(ld["arch"]), UIKit.ACCENT)
-		b.add_theme_stylebox_override("normal", UIKit.box(col.darkened(0.7) if did != sel_mv_deck else col.darkened(0.35), col if did == sel_mv_deck else col.darkened(0.3), 12, 3 if did == sel_mv_deck else 2))
+		var on := did == sel_mv_deck and sel_custom < 0
+		b.add_theme_stylebox_override("normal", UIKit.box(col.darkened(0.7) if not on else col.darkened(0.35), col if on else col.darkened(0.3), 12, 3 if on else 2))
 		grid.add_child(b)
 	play_panel.add_child(grid)
-	var ld2 := MVCards.leader(MVCards.deck(sel_mv_deck)["leader"])
+	var mine := MVEconomy.decks()
+	var mrow := HBoxContainer.new()
+	mrow.add_theme_constant_override("separation", 8)
+	mrow.position = Vector2(w * 0.5 - 3 * 270 * 0.5, 318)
+	mrow.add_child(UIKit.label(tr("My decks:") if mine.size() > 0 else tr("My decks: build one in the Deck Builder"), 16, UIKit.MUTED))
+	for i in mine.size():
+		var di := i
+		var mb := UIKit.button(String(mine[i]["name"]).left(16), _pick_custom.bind(di), Vector2(0, 40), 15)
+		if i == sel_custom:
+			mb.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), MVEconomy.GOLD_COL, 10, 3))
+		mrow.add_child(mb)
+	play_panel.add_child(mrow)
+	if sel_custom >= mine.size():
+		sel_custom = -1
+	var ld2 := MVCards.leader(MVCards.deck(sel_mv_deck)["leader"] if sel_custom < 0 else String(mine[sel_custom]["leader"]))
 	var desc := UIKit.label(tr("Leader %s · ATK %d · %d Seals\n%s") % [MVCards.name(ld2), int(ld2["atk"]), int(ld2["seals"]), MVCards.text(ld2)], 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.size = Vector2(minf(w - 40, 900), 70)
-	desc.position = Vector2(w * 0.5 - desc.size.x * 0.5, 340)
+	desc.position = Vector2(w * 0.5 - desc.size.x * 0.5, 368)
 	play_panel.add_child(desc)
 	var fh := HBoxContainer.new()
-	fh.position = Vector2(w * 0.5 - 330, 430)
+	fh.position = Vector2(w * 0.5 - 330, 452)
 	for dkey in ["easy", "normal", "hard"]:
 		var dk: String = dkey
 		var b2 := UIKit.button({"easy": "Easy", "normal": "Normal", "hard": "Hard"}[dk], func():
@@ -151,6 +165,15 @@ func _build_play() -> void:
 	play_panel.add_child(go)
 
 
+func _pick_custom(i: int) -> void:
+	sel_custom = i
+	UIKit.sfx("click")
+	_build_play()
+
+
 func _start() -> void:
 	UIKit.profile().match_config = {"mv_deck": sel_mv_deck, "difficulty": sel_diff}
+	var mine := MVEconomy.decks()
+	if sel_custom >= 0 and sel_custom < mine.size() and MVEconomy.check_owned(mine[sel_custom]["cards"]) == "":
+		UIKit.profile().match_config["mv_custom"] = mine[sel_custom]
 	UIKit.go(get_tree(), "mv_battle")

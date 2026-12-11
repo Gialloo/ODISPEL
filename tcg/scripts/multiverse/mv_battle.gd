@@ -73,6 +73,9 @@ func _ready() -> void:
 	var cfg: Dictionary = UIKit.profile().match_config if UIKit.profile().match_config != null else {}
 	difficulty = cfg.get("difficulty", "normal")
 	my_deck = MVCards.deck(cfg.get("mv_deck", "A1"))
+	if cfg.get("mv_custom", null) is Dictionary:   # mazzo costruito dal giocatore (Deck Builder Multiverse)
+		my_deck = cfg["mv_custom"].duplicate(true)
+		my_deck["id"] = "custom"
 	if my_deck.is_empty():
 		my_deck = MVCards.decks[0]
 	var others := MVCards.decks.filter(func(d): return d["id"] != my_deck["id"])
@@ -1509,6 +1512,7 @@ func _on_over(result: Dictionary) -> void:
 	if result.has("win"):
 		res = "win" if int(result["win"]) == HUMAN else "loss"
 	var rew = UIKit.profile().pd.finish_match(res, difficulty, String(my_deck["leader"]))
+	var mv_rew := MVEconomy.reward(res)
 	UIKit.sfx("win" if res == "win" else "lose")
 	var ov := ColorRect.new()
 	ov.color = Color(0.01, 0.01, 0.05, 0.0)
@@ -1522,7 +1526,7 @@ func _on_over(result: Dictionary) -> void:
 	var tl := UIKit.title({"win": tr("VICTORY"), "loss": tr("DEFEAT"), "draw": tr("DRAW")}[res], 72)
 	tl.add_theme_color_override("font_color", UIKit.GOLD if res == "win" else (Color(1, 0.45, 0.4) if res == "loss" else UIKit.ACCENT))
 	vb.add_child(tl)
-	vb.add_child(UIKit.label(tr("Credits: +%d%s") % [rew["credits"], (tr("   First win bonus: +%d") % rew["bonus"]) if rew["bonus"] > 0 else ""], 26, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(UIKit.label("GOLD +%d%s" % [mv_rew["gold"], ("    GEMS +%d" % mv_rew["gems"]) if mv_rew["gems"] > 0 else ""], 26, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER))
 	var secs := (Time.get_ticks_msec() - start_msec) / 1000
 	var st := tr("Time %d:%02d · Turns %d\nSeals broken %d · Characters destroyed %d · Blocks %d · Redirects %d") % [secs / 60, secs % 60, g.turn,
 		g.stats["seals_broken"], g.stats["destroyed"], g.stats["blocks"], g.stats["redirects"]]

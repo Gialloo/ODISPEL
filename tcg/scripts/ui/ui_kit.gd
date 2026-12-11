@@ -21,6 +21,10 @@ const SCENES := {
 	"profile": "res://scenes/profile/profile.tscn",
 	"tutorial": "res://scenes/tutorial/tutorial.tscn",
 	"settings": "res://scenes/main_menu/settings.tscn",
+	# Multiverse (11/12/2026): economia dell'Art Bible §10. Le schermate del Digital TCG 1.x restano qui sopra.
+	"mv_shop": "res://scenes/mv_shop/mv_shop.tscn",
+	"mv_collection": "res://scenes/mv_collection/mv_collection.tscn",
+	"mv_deck_builder": "res://scenes/mv_deck_builder/mv_deck_builder.tscn",
 }
 
 static var _theme: Theme
