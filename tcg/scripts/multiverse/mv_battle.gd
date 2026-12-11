@@ -946,7 +946,8 @@ func _build_side() -> void:
 			_btn(tr("Mulligan"), func(): _answer(true))
 		"dp":
 			banner.text = tr("DEVELOP · turn %d") % g.turn
-			info.text = tr("Spend 2 Development Points.")
+			var base_next := clampi(g.players[HUMAN].own_turns, 1, MVGame.MAX_ENERGY)   # own_turns already counts this turn
+			info.text = tr("Base Energy this turn: %d. Spend 2 Development Points: extra Energy lasts only this turn.") % base_next
 			_btn(tr("2 Energy"), func(): _answer("2E"), true)
 			_btn(tr("1 Energy + 1 Draw"), func(): _answer("1E1D"))
 			_btn(tr("2 Draw"), func(): _answer("2D"))
@@ -1147,6 +1148,10 @@ func _on_unit_click(v: MVCardView) -> void:
 	if k != "main":
 		_set_detail(v.unit, null)
 		return
+	# una carta della mano selezionata non blocca più il Leader e i Personaggi (segnalazione dell'autore, 11/12/2026):
+	# se il tocco non è un bersaglio della carta, la carta torna giù e il tocco vale come al solito
+	if sel_card != null and not ((sel_card.card["type"] == "EQ" and u in g.players[HUMAN].field) or (sel_card.card["type"] == "TC" and u in _card_targets(sel_card))):
+		_clear_sel()
 	if sel_card != null:
 		if sel_card.card["type"] == "EQ" and u in g.players[HUMAN].field:
 			_answer({"type": "equip", "card": sel_card, "unit": u})
@@ -1172,6 +1177,24 @@ func _on_unit_click(v: MVCardView) -> void:
 		_dirty = true
 		return
 	_set_detail(v.unit, null)
+
+
+## Lo zoom grande si chiude con qualunque tocco (segnalazione dell'autore, 11/12/2026: toccando non si chiudeva,
+## perché i pannelli dello zoom e le carte del campo si prendevano il tocco). Se tocchi fuori dallo zoom il tocco
+## passa anche a quello che c'è sotto, così il Leader si seleziona per attaccare al primo tocco.
+func _close_big_on_press(e: InputEvent) -> void:
+	if big_ov == null or not big_ov.visible:
+		return
+	var press: bool = (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)
+	if not press:
+		return
+	var inside := false
+	for ch in big_ov.get_children():
+		if ch is Control and (ch as Control).get_global_rect().has_point(e.position):
+			inside = true
+	_hide_big()
+	if inside:
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -1796,6 +1819,7 @@ func _press_view_live() -> MVCardView:
 
 
 func _input(e: InputEvent) -> void:
+	_close_big_on_press(e)
 	if e is InputEventMouseMotion and _press_view_live() != null:
 		var pos: Vector2 = e.position
 		if _drag_kind == "" and pos.distance_to(_press_pos) > DRAG_DEADZONE and (e.button_mask & MOUSE_BUTTON_MASK_LEFT):

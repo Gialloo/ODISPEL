@@ -26,10 +26,11 @@ class Fixed extends MVAI:
 	var dp := "2E"
 	var mull := false
 	var mull_calls := 0
+	var main_energy := -1   # Energia vista nella Main Phase (base + temporanea)
 	func choose_dp(_g, _p) -> String:
 		return dp
-	func main_phase(_g, _p) -> void:
-		pass
+	func main_phase(g, p) -> void:
+		main_energy = g.players[p].energy()
 	func want_mulligan(_g, _p) -> bool:
 		mull_calls += 1
 		return mull
@@ -330,11 +331,12 @@ func _turn(g: MVGame, p: int, dp: String) -> void:
 	await g.take_turn(p)
 
 
-func test_01_energy_kept_between_turns() -> void:
+func test_01_energy_refills_not_accumulates() -> void:
+	# il punto 01 (Energia che si accumula) è sostituito dalla regola dell'autore dell'11/12/2026
 	var g := new_game()
 	await _turn(g, 0, "2E")
 	await _turn(g, 0, "2E")
-	ok(g.players[0].energy() == 4, "l'Energia non usata resta (2+2)")
+	ok(g.players[0].energy() == 2, "dopo 2 turni la base è 2, l'Energia dei DP non si accumula")
 
 
 func test_dp_conversions() -> void:
@@ -343,9 +345,10 @@ func test_dp_conversions() -> void:
 		var g := new_game()
 		var pl: MVGame.Player = g.players[0]
 		var h := pl.hand.size()
-		var en := pl.energy()
 		await _turn(g, 0, dp)
-		ok(pl.energy() - en == want[dp][0] and pl.hand.size() - h == want[dp][1], "conversione " + dp)
+		var a: Fixed = g.agents[0]
+		# nella Main Phase: base 1 (primo turno) + Energia dei DP
+		ok(a.main_energy == 1 + want[dp][0] and pl.hand.size() - h == want[dp][1], "conversione " + dp)
 
 
 func test_03_no_automatic_energy() -> void:
@@ -354,7 +357,7 @@ func test_03_no_automatic_energy() -> void:
 	var deck := pl.deck.size()
 	for i in 4:
 		await _turn(g, 0, "2D")
-	ok(pl.energy() == 0, "nessuna Energia automatica")
+	ok(pl.energy() == 4 and pl.bonus_energy == 0, "solo la base (4 al quarto turno), nessuna Energia in più senza DP")
 	ok(pl.deck.size() == deck - 8, "solo le 8 pescate lasciano il mazzo (niente pescata automatica)")
 
 
@@ -371,7 +374,20 @@ func test_ember_energy_expires_dp_energy_stays() -> void:
 	var pl: MVGame.Player = g.players[0]
 	pl.bonus_energy = 1
 	await _turn(g, 0, "2E")
-	ok(pl.bonus_energy == 0 and pl.temp_energy == 2, "l'Energia temporanea scade, quella dei DP resta")
+	ok(pl.bonus_energy == 0 and pl.temp_energy == 1, "l'Energia temporanea (carte e DP) scade, la base si ricarica")
+
+
+func test_energy_ramp_and_dp_extra() -> void:
+	# regola dell'autore (11/12/2026): base 1, +1 ogni proprio turno fino a 10; i DP danno 1 o 2 in più solo per il turno
+	var g := new_game()
+	var pl: MVGame.Player = g.players[0]
+	var seen := []
+	for k in 12:
+		await _turn(g, 0, "2E")
+		seen.append(pl.max_energy)
+	ok(seen.slice(0, 3) == [1, 2, 3], "la base sale di 1 a turno")
+	ok(seen[11] == 10 and seen[9] == 10, "la base si ferma a 10")
+	ok(pl.temp_energy == 10 and pl.bonus_energy == 0, "a fine turno resta la base, i 2 dei DP scadono")
 
 
 func test_14_single_full_mulligan() -> void:

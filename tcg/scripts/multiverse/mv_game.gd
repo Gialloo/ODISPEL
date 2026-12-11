@@ -16,8 +16,9 @@ const DECK_MIN := 40
 const DECK_MAX := 60
 const MAX_COPIES := 3
 const TURN_LIMIT := 80
+const MAX_ENERGY := 10            # author, 11/12/2026: base Energy ramps 1..10
 ## Versione delle regole implementate (tcg/docs/CONTRADDIZIONI.md): i dispositivi in rete devono avere la stessa.
-const RULES_VERSION := "0.4"
+const RULES_VERSION := "0.5"
 
 static var _iid := 0
 
@@ -93,7 +94,8 @@ class Player extends RefCounted:
 	var discard: Array = []
 	var exile: Array = []
 	var seal_cards: Array = []
-	var temp_energy := 0          # Energy from DP: carries over between turns (point 01)
+	var temp_energy := 0          # base Energy of the turn: refilled to max_energy at RECHARGE (author, 11/12/2026)
+	var max_energy := 0           # 1 on your first turn, +1 each own turn, at most MAX_ENERGY
 	var bonus_energy := 0         # "temporary Energy" from card text (E0-028): expires at END
 	var field: Array = []         # Unit
 	var own_turns := 0
@@ -263,7 +265,11 @@ func take_turn(p: int) -> void:
 	draw(p, d)
 	if check_end():
 		return
-	pl.temp_energy += e                       # B. RECHARGE
+	# B. RECHARGE (author's rule, 11/12/2026): max Energy grows by 1 each own turn up to
+	# MAX_ENERGY and refills; the DP Energy (1 or 2) is extra and lasts only this turn.
+	pl.max_energy = mini(pl.own_turns, MAX_ENERGY)
+	pl.temp_energy = pl.max_energy
+	pl.bonus_energy += e
 	for u in pl.field:                        # C. RESTAND
 		if u.skip_ready > 0:
 			u.skip_ready -= 1
@@ -276,7 +282,7 @@ func take_turn(p: int) -> void:
 	await agents[p].main_phase(self, p)
 	if not result.is_empty():
 		return
-	# END PHASE: unused DP Energy stays (point 01); card "temporary Energy" expires
+	# END PHASE: temporary Energy (DP and cards) expires; base Energy refills next turn
 	phase = "end"
 	pl.bonus_energy = 0
 	for u in all_units():
