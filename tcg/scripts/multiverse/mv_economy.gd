@@ -281,9 +281,8 @@ const SHARDS_COL := Color("B07CFF")
 
 static func wallet_bar() -> HBoxContainer:
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 18)
+	hb.add_theme_constant_override("separation", 8)
 	for it in [["GOLD", gold(), GOLD_COL], ["GEMS", gems(), GEMS_COL], ["SHARDS", shards(), SHARDS_COL]]:
-		var l := UIKit.label("%s %d" % [it[0], it[1]], 20, it[2])
-		hb.add_child(l)
+		hb.add_child(UIKit.currency_chip(it[0], it[1], it[2]))
 	hb.name = "Wallet"
 	return hb

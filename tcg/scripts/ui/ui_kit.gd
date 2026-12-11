@@ -100,7 +100,51 @@ static func box(bg: Color, border: Color = Color(0, 0, 0, 0), radius: int = 10, 
 	s.content_margin_top = 8
 	s.content_margin_bottom = 8
 	s.anti_aliasing = true
+	# bordo luminoso (Shadowverse / Master Duel): alone dello stesso colore del bordo, solo su fondi pieni
+	if border.a > 0 and bw >= 2 and bg.a >= 0.05:
+		s.shadow_color = Color(border.r, border.g, border.b, minf(border.a, 1.0) * 0.30)
+		s.shadow_size = 7
 	return s
+
+
+## Pulsante a strati: fondo, bordo, ombra che lo solleva. Hover = alone azzurro, premuto = si abbassa e diventa oro.
+static func btn_box(state: String, radius: int = 12) -> StyleBoxFlat:
+	var s: StyleBoxFlat
+	match state:
+		"hover":
+			s = box(Color(0.20, 0.27, 0.52), Color(0.55, 0.85, 1.0), radius, 3)
+			s.shadow_color = Color(ACCENT, 0.55)
+			s.shadow_size = 10
+		"pressed":
+			s = box(Color(0.09, 0.1, 0.22), GOLD, radius, 3)
+			s.shadow_color = Color(GOLD, 0.45)
+			s.shadow_size = 6
+			s.content_margin_top += 3
+			s.content_margin_bottom -= 3
+		"disabled":
+			s = box(Color(0.09, 0.1, 0.16, 0.85), Color(0.25, 0.27, 0.36, 0.7), radius, 2)
+			s.shadow_size = 0
+		_:
+			s = box(Color(0.13, 0.17, 0.35, 0.97), Color(0.34, 0.55, 0.92, 0.95), radius, 2)
+			s.shadow_color = Color(0, 0, 0, 0.55)
+			s.shadow_size = 5
+			s.shadow_offset = Vector2(0, 3)
+	return s
+
+
+## Stato «scelto» di un pulsante/chip (filtro attivo, tab corrente, mazzo selezionato): oro pieno con alone.
+static func select_style(b: Control, col: Color = GOLD, radius: int = 10) -> void:
+	var n := box(Color(col.r * 0.32, col.g * 0.26, col.b * 0.12, 0.98), col, radius, 3)
+	n.shadow_color = Color(col, 0.45)
+	n.shadow_size = 9
+	var h := box(Color(col.r * 0.42, col.g * 0.34, col.b * 0.16, 1.0), col.lightened(0.3), radius, 3)
+	h.shadow_color = Color(col, 0.6)
+	h.shadow_size = 11
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_stylebox_override("hover", h)
+	b.add_theme_stylebox_override("pressed", h)
+	b.add_theme_color_override("font_color", col.lightened(0.35))
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
 
 
 static func theme() -> Theme:
@@ -119,19 +163,20 @@ static func theme() -> Theme:
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_pressed_color", "Button", GOLD)
 	t.set_color("font_disabled_color", "Button", Color(0.5, 0.52, 0.6))
-	t.set_stylebox("normal", "Button", box(Color(0.12, 0.15, 0.3, 0.95), Color(0.3, 0.55, 0.9, 0.8), 12))
-	t.set_stylebox("hover", "Button", box(Color(0.16, 0.22, 0.42, 1.0), ACCENT, 12))
-	t.set_stylebox("pressed", "Button", box(Color(0.1, 0.12, 0.25, 1.0), GOLD, 12))
-	t.set_stylebox("disabled", "Button", box(Color(0.1, 0.1, 0.16, 0.8), Color(0.25, 0.25, 0.35, 0.6), 12))
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		t.set_stylebox(st, "Button", btn_box(st, 12))
 	t.set_stylebox("focus", "Button", box(Color(0, 0, 0, 0), Color(ACCENT, 0.6), 12))
-	t.set_stylebox("panel", "PanelContainer", box(PANEL, Color(0.3, 0.45, 0.8, 0.5), 14))
-	t.set_stylebox("panel", "Panel", box(PANEL, Color(0.3, 0.45, 0.8, 0.5), 14))
+	t.set_stylebox("panel", "PanelContainer", box(PANEL, Color(0.36, 0.52, 0.9, 0.6), 14))
+	t.set_stylebox("panel", "Panel", box(PANEL, Color(0.36, 0.52, 0.9, 0.6), 14))
 	t.set_color("font_color", "CheckButton", TEXT)
 	t.set_color("font_color", "OptionButton", TEXT)
-	t.set_stylebox("normal", "OptionButton", box(Color(0.12, 0.15, 0.3, 0.95), Color(0.3, 0.55, 0.9, 0.8), 10))
-	t.set_stylebox("hover", "OptionButton", box(Color(0.16, 0.22, 0.42, 1.0), ACCENT, 10))
-	t.set_stylebox("pressed", "OptionButton", box(Color(0.1, 0.12, 0.25, 1.0), GOLD, 10))
-	t.set_stylebox("normal", "LineEdit", box(Color(0.08, 0.09, 0.18), Color(0.3, 0.55, 0.9, 0.8), 8))
+	for st2 in ["normal", "hover", "pressed"]:
+		t.set_stylebox(st2, "OptionButton", btn_box(st2, 10))
+	var le := box(Color(0.06, 0.07, 0.15), Color(0.34, 0.55, 0.92, 0.85), 10, 2)
+	le.shadow_size = 0
+	t.set_stylebox("normal", "LineEdit", le)
+	var lef := box(Color(0.07, 0.09, 0.19), ACCENT, 10, 3)
+	t.set_stylebox("focus", "LineEdit", lef)
 	t.set_color("font_color", "LineEdit", TEXT)
 	t.set_stylebox("slider", "HSlider", box(Color(0.15, 0.18, 0.32), Color(0, 0, 0, 0), 6))
 	t.set_stylebox("grabber_area", "HSlider", box(ACCENT * Color(1, 1, 1, 0.8), Color(0, 0, 0, 0), 6))
@@ -169,7 +214,219 @@ static func button(text: String, cb: Callable, min_size: Vector2 = Vector2(220, 
 	b.pressed.connect(func():
 		sfx("click")
 		cb.call())
+	_juice(b)
 	return b
+
+
+## Riflesso lucido sulla metà alta + piccolo «rimbalzo» in hover e alla pressione (Master Duel: ogni tocco risponde subito).
+static func _juice(b: Button) -> void:
+	var sh := TextureRect.new()
+	sh.texture = _grad([[0.0, Color(1, 1, 1, 0.16)], [1.0, Color(1, 1, 1, 0.0)]], false)
+	sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sh.stretch_mode = TextureRect.STRETCH_SCALE
+	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sh.anchor_right = 1.0
+	sh.offset_bottom = 24
+	sh.offset_left = 7
+	sh.offset_right = -7
+	sh.offset_top = 4
+	b.add_child(sh)
+	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
+	var pop := func(sc: float, t: float):
+		if b.has_meta("pulse") or not b.is_inside_tree():
+			return
+		b.create_tween().tween_property(b, "scale", Vector2(sc, sc), t).set_trans(Tween.TRANS_QUAD)
+	b.mouse_entered.connect(func(): if not b.disabled: pop.call(1.035, 0.08))
+	b.mouse_exited.connect(func(): pop.call(1.0, 0.1))
+	b.button_down.connect(func(): pop.call(0.96, 0.05))
+	b.button_up.connect(func(): pop.call(1.035 if b.is_hovered() else 1.0, 0.08))
+
+
+## Voce di menu principale: pulsante largo con barretta colorata a sinistra e testo allineato a sinistra.
+static func menu_button(text: String, cb: Callable, accent: Color, min_size: Vector2 = Vector2(250, 58), font_size: int = 22) -> Button:
+	var b := button(text, cb, min_size, font_size)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for st in ["normal", "hover", "pressed"]:
+		var sb := btn_box(st, 12)
+		sb.content_margin_left = 30
+		if st == "hover":
+			sb.border_color = accent.lightened(0.35)
+			sb.shadow_color = Color(accent, 0.55)
+		b.add_theme_stylebox_override(st, sb)
+	var bar := ColorRect.new()
+	bar.color = accent
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.anchor_bottom = 1.0
+	bar.offset_left = 11
+	bar.offset_right = 17
+	bar.offset_top = 11
+	bar.offset_bottom = -11
+	b.add_child(bar)
+	return b
+
+
+static var _grads := {}
+
+
+## Sfumatura a 2 o più colori, in cache. stops = [[posizione 0..1, colore], ...]
+static func _grad(stops: Array, horizontal: bool = true) -> GradientTexture2D:
+	var key := str(stops) + str(horizontal)
+	if _grads.has(key):
+		return _grads[key]
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array(stops.map(func(x): return float(x[0])))
+	g.colors = PackedColorArray(stops.map(func(x): return x[1]))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 128 if horizontal else 4
+	t.height = 4 if horizontal else 64
+	t.fill_from = Vector2(0, 0)
+	t.fill_to = Vector2(1, 0) if horizontal else Vector2(0, 1)
+	_grads[key] = t
+	return t
+
+
+## Fascia sfumata a tutta larghezza dietro l'intestazione di una pagina, con filo luminoso sotto.
+static func header_band(parent: Control, accent: Color = GOLD, height: float = 68.0) -> Control:
+	var band := Control.new()
+	band.name = "HeaderBand"
+	band.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	band.offset_bottom = height
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := TextureRect.new()
+	bg.texture = _grad([[0.0, Color(0.22, 0.15, 0.44, 0.97)], [0.45, Color(0.08, 0.1, 0.22, 0.96)], [1.0, Color(0.05, 0.06, 0.14, 0.9)]])
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_child(bg)
+	# taglio diagonale luminoso sulla sinistra
+	var dg := Polygon2D.new()
+	dg.polygon = PackedVector2Array([Vector2(190, 0), Vector2(250, 0), Vector2(226, height), Vector2(166, height)])
+	dg.color = Color(accent, 0.07)
+	band.add_child(dg)
+	var line := TextureRect.new()
+	line.texture = _grad([[0.0, Color(accent, 1.0)], [0.6, Color(accent, 0.55)], [1.0, Color(accent, 0.05)]])
+	line.anchor_right = 1.0
+	line.anchor_top = 1.0
+	line.anchor_bottom = 1.0
+	line.offset_top = -3
+	line.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	line.stretch_mode = TextureRect.STRETCH_SCALE
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_child(line)
+	var glow := TextureRect.new()
+	glow.texture = _grad([[0.0, Color(accent, 0.22)], [1.0, Color(accent, 0.0)]], false)
+	glow.anchor_right = 1.0
+	glow.anchor_top = 1.0
+	glow.anchor_bottom = 1.0
+	glow.offset_bottom = 12
+	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_child(glow)
+	parent.add_child(band)
+	return band
+
+
+## Intestazione di pagina: fascia sfumata, Indietro a sinistra, titolo al centro, a destra le valute o un altro controllo.
+static func page_header(parent: Control, title_text: String, back: Callable, right: Control = null, accent: Color = GOLD) -> HBoxContainer:
+	header_band(parent, accent)
+	var bar := HBoxContainer.new()
+	bar.name = "HeaderBar"
+	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_left = 16
+	bar.offset_right = -16
+	bar.offset_top = 8
+	bar.offset_bottom = 62
+	bar.add_theme_constant_override("separation", 12)
+	var bk := button("<  " + TranslationServer.translate("Back"), back, Vector2(150, 52), 22)
+	bar.add_child(bk)
+	var t := label(title_text, 30, accent.lightened(0.1), HORIZONTAL_ALIGNMENT_CENTER)
+	t.add_theme_font_override("font", font("display"))
+	t.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.12))
+	t.add_theme_constant_override("outline_size", 6)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t.clip_text = true
+	bar.add_child(t)
+	if right != null:
+		bar.add_child(right)
+	parent.add_child(bar)
+	return bar
+
+
+## Intestazione di sezione: fascia sfumata col colore della sezione e barretta a sinistra.
+static func section_title(text: String, col: Color = ACCENT, size: int = 20) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(200, 38)
+	var bg := TextureRect.new()
+	bg.texture = _grad([[0.0, Color(col.r * 0.5, col.g * 0.5, col.b * 0.5, 0.75)], [1.0, Color(col, 0.0)]])
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(bg)
+	var st := ColorRect.new()
+	st.color = col
+	st.anchor_bottom = 1.0
+	st.offset_right = 5
+	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(st)
+	var l := label(text, size, col.lightened(0.25))
+	l.add_theme_font_override("font", font("bold"))
+	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	l.offset_left = 18
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(l)
+	return c
+
+
+## Chip di valuta: pastiglia scura col bordo del colore della valuta e un'icona disegnata (moneta, gemma, scheggia).
+static func currency_chip(kind: String, amount: int, col: Color) -> PanelContainer:
+	var pc := PanelContainer.new()
+	var sb := box(Color(0.03, 0.04, 0.1, 0.9), Color(col, 0.75), 18, 2)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 14
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 7)
+	var ic := Control.new()
+	ic.custom_minimum_size = Vector2(22, 22)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var poly := Polygon2D.new()
+	var pts := PackedVector2Array()
+	match kind:
+		"GEMS":
+			pts = PackedVector2Array([Vector2(11, 1), Vector2(21, 9), Vector2(11, 21), Vector2(1, 9)])
+		"SHARDS":
+			pts = PackedVector2Array([Vector2(4, 1), Vector2(17, 4), Vector2(21, 14), Vector2(9, 21), Vector2(2, 11)])
+		_:
+			for i in 16:
+				pts.append(Vector2(11, 11) + Vector2(10, 0).rotated(TAU * i / 16.0))
+	poly.polygon = pts
+	poly.color = col
+	ic.add_child(poly)
+	var inner := Polygon2D.new()
+	var c2 := PackedVector2Array()
+	var cen := Vector2(11, 11)
+	for v in pts:
+		c2.append(cen + (v - cen) * 0.5)
+	inner.polygon = c2
+	inner.color = col.lightened(0.55)
+	ic.add_child(inner)
+	hb.add_child(ic)
+	var l := label(str(amount), 20, col.lightened(0.2))
+	l.add_theme_font_override("font", font("bold"))
+	l.name = "Amount"
+	hb.add_child(l)
+	pc.add_child(hb)
+	pc.tooltip_text = kind
+	return pc
 
 
 ## Testo regolabile (Impostazioni, accessibilità §4): 1.0 normale, 1.15 grande, 1.3 molto grande.
@@ -196,26 +453,13 @@ static func title(text: String, size: int = 44) -> Label:
 	return l
 
 
-## Barra superiore comune: titolo, crediti, pulsante Indietro.
+## Barra superiore comune: titolo, crediti, pulsante Indietro (stessa fascia delle pagine Multiverse).
 static func top_bar(parent: Control, title_text: String, back: Callable) -> HBoxContainer:
-	var bar := HBoxContainer.new()
-	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	bar.offset_left = 16
-	bar.offset_right = -16
-	bar.offset_top = 10
-	bar.custom_minimum_size.y = 60
-	bar.add_child(button("Indietro", back, Vector2(170, 52)))
-	var t := label(title_text, 32, GOLD)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bar.add_child(t)
 	var cr := label("", 24, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	cr.name = "Credits"
 	cr.custom_minimum_size.x = 210
 	cr.text = TranslationServer.translate("Crediti: %d") % profile().pd.credits()
-	bar.add_child(cr)
-	parent.add_child(bar)
-	return bar
+	return page_header(parent, title_text, back, cr)
 
 
 static func fade_in(node: CanvasItem, t: float = 0.25) -> void:

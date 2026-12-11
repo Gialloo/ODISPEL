@@ -33,42 +33,37 @@ func _ready() -> void:
 	sub.position = Vector2(0, 204)
 	add_child(sub)
 	var cr := MVEconomy.wallet_bar()   # GOLD, GEMS, SHARDS (Art Bible §10): sostituiscono i crediti del Digital TCG 1.x
-	cr.position = Vector2(vs.x - 470, 14)
+	cr.position = Vector2(vs.x - 384, 12)
 	add_child(cr)
 	_showcase(vs)
 	UIKit.music("play", "menu")
-	var duel := UIKit.button(tr("DUEL"), _open_play, Vector2(320, 78), 34)
+	var oy := maxf(0.0, (vs.y - 720.0) * 0.5)   # schermi più alti (4:3): il blocco centrale si sposta verso il centro
+	var duel := UIKit.button(tr("DUEL"), _open_play, Vector2(340, 84), 36)
 	duel.add_theme_font_override("font", UIKit.font("display"))
-	duel.add_theme_stylebox_override("normal", UIKit.box(Color(0.35, 0.24, 0.07), Color("C6A15B"), 16, 3))
-	duel.add_theme_stylebox_override("hover", UIKit.box(Color(0.45, 0.31, 0.09), Color("E8C77E"), 16, 3))
-	duel.position = Vector2(vs.x * 0.5 - 160, vs.y - 112)
+	UIKit.select_style(duel, Color("E8C77E"), 18)
+	duel.add_theme_color_override("font_color", Color.WHITE)
+	duel.set_meta("pulse", true)
+	duel.position = Vector2(vs.x * 0.5 - 170, vs.y - 120 - oy * 0.3)
 	add_child(duel)
 	var pulse := duel.create_tween().set_loops()
-	duel.pivot_offset = Vector2(160, 39)
-	pulse.tween_property(duel, "scale", Vector2(1.03, 1.03), 0.9).set_trans(Tween.TRANS_SINE)
+	duel.pivot_offset = Vector2(170, 42)
+	pulse.tween_property(duel, "scale", Vector2(1.04, 1.04), 0.9).set_trans(Tween.TRANS_SINE)
 	pulse.tween_property(duel, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 10)
-	left.position = Vector2(36, 214)
-	for it in [["Online", "mv_online"], ["Collection", "mv_collection"], ["Deck Builder", "mv_deck_builder"], ["Shop", "mv_shop"], ["Season", "mv_season"]]:
-		var key: String = it[1]
-		left.add_child(UIKit.button(it[0], func(): UIKit.go(get_tree(), key), Vector2(250, 58), 22))
+	var left := _menu_panel(tr("PLAY AND BUILD"), UIKit.ACCENT, [
+		["Online", "mv_online", Color("3FD0E0")], ["Collection", "mv_collection", Color("8E7BFF")],
+		["Deck Builder", "mv_deck_builder", Color("5CA8FF")], ["Shop", "mv_shop", Color("E8C77E")], ["Season", "mv_season", Color("FFB347")]])
+	left.position = Vector2(28, 196 + oy * 0.6)
 	add_child(left)
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 10)
-	right.position = Vector2(vs.x - 286, 214)
-	for it in [["Story", "mv_story"], ["Leaders", "mv_leaders"], ["Profile", "profile"], ["Tutorial", "tutorial"], ["Settings", "settings"]]:
-		var key2: String = it[1]
-		right.add_child(UIKit.button(it[0], func(): UIKit.go(get_tree(), key2), Vector2(250, 58), 22))
-	right.add_child(UIKit.button("Exit", func(): get_tree().quit(), Vector2(250, 50), 18))
+	var right := _menu_panel(tr("EXPLORE"), Color("FF7A8A"), [
+		["Story", "mv_story", Color("FF7A8A")], ["Leaders", "mv_leaders", Color("E8C77E")], ["Profile", "profile", Color("5FD49A")],
+		["Tutorial", "tutorial", Color("9BE15D")], ["Settings", "settings", Color("AEB9C6")], ["Exit", "", Color("FF5C5C")]])
+	right.position = Vector2(vs.x - 28 - 290, 196 + oy * 0.6)
 	add_child(right)
 	if not UIKit.profile().pd.data["tutorial"].get("done", false):
 		var tip := UIKit.label("Prima partita? Apri il Tutorial: 7 pagine brevi.", 16, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 		tip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		tip.offset_top = -32
 		add_child(tip)
-	UIKit.fade_in(left)
-	UIKit.fade_in(right)
 	if not _splash_done:
 		_splash_done = true
 		var st: Dictionary = UIKit.profile().pd.data["settings"]
@@ -76,6 +71,27 @@ func _ready() -> void:
 		st["mv_logo_seen"] = true
 		UIKit.profile().pd.save()
 		MVLogo.splash(self, first)
+
+
+## Pannello di menu: intestazione sfumata e voci con barretta colorata (stile store Shadowverse / Master Duel).
+func _menu_panel(title: String, col: Color, items: Array) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := UIKit.box(Color(0.04, 0.05, 0.12, 0.88), Color(col, 0.65), 16, 2)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 12
+	p.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 9)
+	p.add_child(v)
+	v.add_child(UIKit.section_title(title, col, 18))
+	for it in items:
+		var key: String = it[1]
+		var cb: Callable = (func(): get_tree().quit()) if key == "" else (func(): UIKit.go(get_tree(), key))
+		v.add_child(UIKit.menu_button(it[0], cb, it[2], Vector2(266, 56), 22))
+	UIKit.fade_in(p)
+	return p
 
 
 var _show_i := 0
@@ -86,7 +102,7 @@ var _show_box: Control
 func _showcase(vs: Vector2) -> void:
 	MVCards.load_all()
 	_show_box = Control.new()
-	_show_box.position = Vector2(vs.x * 0.5 - 95, 236)
+	_show_box.position = Vector2(vs.x * 0.5 - 95, 236 + maxf(0.0, (vs.y - 720.0) * 0.3))
 	_show_box.size = Vector2(190, 300)
 	add_child(_show_box)
 	_show_leader()
@@ -177,15 +193,20 @@ func _build_play() -> void:
 	var h := get_viewport_rect().size.y
 	if sel_mv_deck == "":
 		sel_mv_deck = "A1"
+	(play_panel as ColorRect).color = Color(0.03, 0.03, 0.09, 1.0)
+	UIKit.background(play_panel, Color(0.5, 0.35, 0.9))
+	UIKit.header_band(play_panel, UIKit.GOLD, 66)
 	var t := UIKit.title("CHOOSE YOUR DECK", 36)
 	t.size = Vector2(w, 50)
-	t.position = Vector2(0, 14)
+	t.position = Vector2(0, 8)
 	play_panel.add_child(t)
+	var bw := minf(360.0, (w - 80.0) / 3.0 - 12.0)
+	var gx := w * 0.5 - (3 * bw + 2 * 12) * 0.5
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 10)
-	grid.position = Vector2(w * 0.5 - 3 * 270 * 0.5, 80)
+	grid.position = Vector2(gx, 84)
 	for d in MVCards.decks:
 		var did: String = d["id"]
 		var ld := MVCards.leader(d["leader"])
@@ -193,22 +214,25 @@ func _build_play() -> void:
 			sel_mv_deck = did
 			sel_custom = -1
 			UIKit.sfx("click")
-			_build_play(), Vector2(260, 70), 16)
+			_build_play(), Vector2(bw, 70), 16)
 		var col: Color = MVCardView.ARCH_COLORS.get(String(ld["arch"]), UIKit.ACCENT)
 		var on := did == sel_mv_deck and sel_custom < 0
-		b.add_theme_stylebox_override("normal", UIKit.box(col.darkened(0.7) if not on else col.darkened(0.35), col if on else col.darkened(0.3), 12, 3 if on else 2))
+		if on:
+			UIKit.select_style(b, col.lightened(0.15), 12)
+		else:
+			b.add_theme_stylebox_override("normal", UIKit.box(col.darkened(0.72), col.darkened(0.2), 12, 2))
 		grid.add_child(b)
 	play_panel.add_child(grid)
 	var mine := MVEconomy.decks()
 	var mrow := HBoxContainer.new()
 	mrow.add_theme_constant_override("separation", 8)
-	mrow.position = Vector2(w * 0.5 - 3 * 270 * 0.5, 318)
+	mrow.position = Vector2(gx, 324)
 	mrow.add_child(UIKit.label(tr("My decks:") if mine.size() > 0 else tr("My decks: build one in the Deck Builder"), 16, UIKit.MUTED))
 	for i in mine.size():
 		var di := i
 		var mb := UIKit.button(String(mine[i]["name"]).left(16), _pick_custom.bind(di), Vector2(0, 40), 15)
 		if i == sel_custom:
-			mb.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), MVEconomy.GOLD_COL, 10, 3))
+			UIKit.select_style(mb, MVEconomy.GOLD_COL, 10)
 		mrow.add_child(mb)
 	play_panel.add_child(mrow)
 	if sel_custom >= mine.size():
@@ -220,7 +244,7 @@ func _build_play() -> void:
 	desc.position = Vector2(w * 0.5 - desc.size.x * 0.5, 368)
 	play_panel.add_child(desc)
 	var fh := HBoxContainer.new()
-	fh.position = Vector2(w * 0.5 - 330, 452)
+	fh.position = Vector2(w * 0.5 - 330, 456)
 	if sel_hotseat:
 		# in Hotseat la difficoltà non serve: si sceglie il mazzo del Giocatore 2
 		var ids: Array = MVCards.decks.map(func(d): return String(d["id"]))
@@ -234,7 +258,7 @@ func _build_play() -> void:
 			sel_diff = dk
 			_build_play(), Vector2(200, 52), 18)
 		if dk == sel_diff:
-			b2.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), UIKit.GOLD, 12, 3))
+			UIKit.select_style(b2, UIKit.GOLD, 12)
 		fh.add_child(b2)
 	play_panel.add_child(fh)
 	var mh := HBoxContainer.new()
@@ -243,7 +267,7 @@ func _build_play() -> void:
 		var hs: bool = m
 		var mb2 := UIKit.button(tr("Hotseat: 2 players, 1 device") if hs else tr("Versus CPU"), _set_hotseat.bind(hs), Vector2(330, 52), 18)
 		if hs == sel_hotseat:
-			mb2.add_theme_stylebox_override("normal", UIKit.box(Color(0.3, 0.25, 0.08), UIKit.GOLD, 12, 3))
+			UIKit.select_style(mb2, UIKit.GOLD, 12)
 		mh.add_child(mb2)
 	play_panel.add_child(mh)
 	var go := HBoxContainer.new()
@@ -251,8 +275,9 @@ func _build_play() -> void:
 	go.add_child(UIKit.button("Back", func():
 		play_panel.queue_free()
 		play_panel = null, Vector2(200, 64)))
-	var start := UIKit.button("PLAY", _start, Vector2(280, 64), 28)
-	start.add_theme_stylebox_override("normal", UIKit.box(Color(0.35, 0.22, 0.05), UIKit.GOLD, 14, 3))
+	var start := UIKit.button("PLAY", _start, Vector2(280, 68), 30)
+	UIKit.select_style(start, Color("E8C77E"), 14)
+	start.add_theme_color_override("font_color", Color.WHITE)
 	go.add_child(start)
 	play_panel.add_child(go)
 

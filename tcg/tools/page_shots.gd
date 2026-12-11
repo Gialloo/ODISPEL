@@ -12,7 +12,7 @@ func _run(a: Array) -> void:
 	await create_timer(0.3).timeout
 	Lang.apply("it")
 	DirAccess.make_dir_recursive_absolute(out)
-	var pages: Array = a.slice(2) if a.size() > 2 else ["main_menu", "settings", "mv_online", "mv_shop", "mv_collection", "mv_deck_builder", "mv_season", "mv_leaders", "mv_story"]
+	var pages: Array = a.slice(2) if a.size() > 2 else ["menu", "settings", "mv_online", "mv_shop", "mv_collection", "mv_deck_builder", "mv_season", "mv_leaders", "mv_story"]
 	for pg in pages:
 		if not UIKit.SCENES.has(pg):
 			print("PAGESHOT manca ", pg); continue

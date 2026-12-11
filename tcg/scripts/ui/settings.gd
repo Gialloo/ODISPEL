@@ -9,7 +9,7 @@ var _row: HBoxContainer
 func _ready() -> void:
 	var P = UIKit.profile()
 	theme = UIKit.theme()
-	UIKit.background(self, Color(0.6, 0.6, 0.9), false)
+	UIKit.background(self, Color(0.45, 0.4, 0.9), true)
 	UIKit.top_bar(self, "SETTINGS", func(): UIKit.go(get_tree(), "menu"))
 	var s: Dictionary = P.settings()
 	var vb := VBoxContainer.new()
@@ -18,12 +18,12 @@ func _ready() -> void:
 	# prima la colonna di destra usciva dallo schermo su tablet e telefoni (segnalazione dell'autore, 11/12/2026)
 	_row = HBoxContainer.new()
 	_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_row.offset_top = 92
+	_row.offset_top = 88
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_row.add_theme_constant_override("separation", 28)
 	add_child(_row)
 	vb.add_theme_constant_override("separation", 14)
-	_row.add_child(vb)
+	_row.add_child(_panel(vb, tr("AUDIO AND SCREEN"), UIKit.ACCENT))
 	var lh := HBoxContainer.new()
 	lh.add_child(_lab("Lingua"))
 	var lo := OptionButton.new()
@@ -99,6 +99,16 @@ func _ready() -> void:
 	vb.add_child(UIKit.label("Le impostazioni si salvano da sole. Il gioco funziona completamente offline.", 16, UIKit.MUTED))
 
 
+## Pannello a strati con intestazione sfumata che racchiude una colonna di impostazioni.
+func _panel(content: VBoxContainer, title: String, col: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.94), Color(col, 0.6), 14, 2))
+	content.add_child(UIKit.section_title(title, col, 18))
+	content.move_child(content.get_child(content.get_child_count() - 1), 0)
+	p.add_child(content)
+	return p
+
+
 func _lab(t: String) -> Label:
 	var l := UIKit.label(t, 22, UIKit.TEXT)
 	l.custom_minimum_size = Vector2(280, 0)
@@ -128,7 +138,7 @@ func _mv_column(P, s: Dictionary) -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	col.custom_minimum_size = Vector2(300, 0)
-	_row.add_child(col)
+	_row.add_child(_panel(col, tr("GAME AND ACCESSIBILITY"), UIKit.GOLD))
 	col.add_child(_lab("Effetti di battaglia"))
 	var ao := OptionButton.new()
 	var akeys := ["full", "balanced", "competitive"]

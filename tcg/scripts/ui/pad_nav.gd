@@ -85,7 +85,7 @@ func _first_focusable(n: Node) -> Control:
 
 
 func _find_button(n: Node, text: String) -> BaseButton:
-	if n is Button and (n as Button).text == text and (n as Control).is_visible_in_tree():
+	if n is Button and ((n as Button).text == text or (n as Button).text == "<  " + text) and (n as Control).is_visible_in_tree():
 		return n
 	for c in n.get_children():
 		var r := _find_button(c, text)

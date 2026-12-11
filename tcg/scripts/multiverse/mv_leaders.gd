@@ -10,18 +10,10 @@ func _ready() -> void:
 	add_child(arena)
 	MVCards.load_all()
 	var vs := get_viewport_rect().size
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(16, 10)
-	bar.size = Vector2(vs.x - 32, 56)
-	bar.add_child(UIKit.button(tr("Back"), func(): UIKit.go(get_tree(), "menu"), Vector2(150, 52)))
-	var t := UIKit.label(tr("CHAMPIONS"), 30, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(t)
-	bar.add_child(Control.new())
-	add_child(bar)
+	UIKit.page_header(self, tr("CHAMPIONS"), func(): UIKit.go(get_tree(), "menu"), null, MVEconomy.GOLD_COL)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
-	row.position = Vector2(24, 78)
+	row.position = Vector2(24, 80)
 	add_child(row)
 	var colw := (vs.x - 48 - 40) / 3.0
 	var stats: Dictionary = UIKit.profile().pd.data.get("stats", {}).get("per_leader", {})
@@ -29,26 +21,41 @@ func _ready() -> void:
 		var ld := MVCards.leader(lid)
 		var sig: Color = MVFx.LEADER_SIGNATURE[lid]["col"]
 		var p := PanelContainer.new()
-		p.custom_minimum_size = Vector2(colw, vs.y - 96)
+		p.custom_minimum_size = Vector2(colw, vs.y - 92)
 		p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.9), Color(sig, 0.6), 14, 2))
 		row.add_child(p)
 		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 6)
+		v.add_theme_constant_override("separation", 5)
 		p.add_child(v)
 		var holder := CenterContainer.new()
-		holder.custom_minimum_size = Vector2(colw - 20, 204)
+		holder.custom_minimum_size = Vector2(colw - 20, 176)
 		v.add_child(holder)
 		var u := MVGame.Leader.new()
 		u.card_data = ld
 		u.seals = int(ld["seals"])
 		var cv := MVCardView.new()
 		cv.interactive = false
-		cv.setup_unit(null, u, Vector2(140, 196))
+		cv.setup_unit(null, u, Vector2(120, 168))
 		holder.add_child(cv)
 		MVFx.attach_aura(cv, lid).boost = 0.4
-		v.add_child(_wrap(UIKit.label(MVCards.name(ld), 20, sig), colw))
-		v.add_child(UIKit.label("%s · ATK %d · %d %s" % [MVCards.term(String(MVCards.ARCH_NAME.get(String(ld["arch"]), ""))), int(ld["atk"]), int(ld["seals"]), tr("Seals")], 16, UIKit.TEXT))
-		v.add_child(_wrap(UIKit.label(MVCards.text(ld), 15, Color("AEB9C6")), colw))
+		var nm := UIKit.section_title(MVCards.name(ld), sig, 18)
+		nm.get_child(2).clip_text = true
+		v.add_child(nm)
+		var chips := HBoxContainer.new()
+		chips.add_theme_constant_override("separation", 6)
+		for ct in [MVCards.term(String(MVCards.ARCH_NAME.get(String(ld["arch"]), ""))), "ATK %d" % int(ld["atk"]), "%d %s" % [int(ld["seals"]), tr("Seals")]]:
+			var cp := PanelContainer.new()
+			var csb := UIKit.box(Color(sig.r * 0.25, sig.g * 0.25, sig.b * 0.25, 0.9), Color(sig, 0.8), 14, 2)
+			csb.content_margin_top = 3
+			csb.content_margin_bottom = 3
+			cp.add_theme_stylebox_override("panel", csb)
+			cp.add_child(UIKit.label(String(ct), 16, UIKit.TEXT))
+			chips.add_child(cp)
+		v.add_child(chips)
+		var ab := PanelContainer.new()
+		ab.add_theme_stylebox_override("panel", UIKit.box(Color(0.03, 0.04, 0.09, 0.8), Color(sig, 0.35), 10, 2))
+		ab.add_child(_wrap(UIKit.label(MVCards.text(ld), 15, Color("D5DCE6")), colw - 24))
+		v.add_child(ab)
 		var info := MVStory.leader(lid)
 		if not info.is_empty():   # bozza demo: personalità e battuta di presentazione
 			v.add_child(_wrap(UIKit.label(MVStory.loc(info.get("personality", "")), 14, UIKit.TEXT), colw))

@@ -25,26 +25,17 @@ func _build() -> void:
 	body = Control.new()
 	body.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(body)
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(16, 10)
-	bar.size = Vector2(size.x - 32, 56)
-	bar.add_child(UIKit.button(tr("Back"), func(): UIKit.go(get_tree(), "menu"), Vector2(150, 52)))
-	var t := UIKit.label(tr("SHOP"), 32, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(t)
-	bar.add_child(MVEconomy.wallet_bar())
-	body.add_child(bar)
+	UIKit.page_header(body, tr("SHOP"), func(): UIKit.go(get_tree(), "menu"), MVEconomy.wallet_bar(), MVEconomy.GOLD_COL)
 	# due sezioni, come negli store di Shadowverse e Yu-Gi-Oh: Booster e Structure Deck (richiesta dell'autore, 11/12/2026)
 	var tabs := HBoxContainer.new()
-	tabs.position = Vector2(24, 76)
+	tabs.position = Vector2(24, 78)
 	tabs.add_theme_constant_override("separation", 10)
 	body.add_child(tabs)
 	for tb in [["booster", tr("BOOSTER")], ["structure", tr("STRUCTURE DECKS")]]:
 		var key: String = tb[0]
-		var b := UIKit.button(tb[1], func(): _tab = key; _build(), Vector2(240, 46), 19)
+		var b := UIKit.button(tb[1], func(): _tab = key; _build(), Vector2(260, 48), 20)
 		if _tab == key:
-			b.add_theme_stylebox_override("normal", UIKit.box(Color(MVEconomy.GOLD_COL, 0.28), MVEconomy.GOLD_COL, 10, 2))
-			b.add_theme_color_override("font_color", MVEconomy.GOLD_COL)
+			UIKit.select_style(b, MVEconomy.GOLD_COL, 10)
 		tabs.add_child(b)
 	if _tab == "booster":
 		_build_boosters()
@@ -86,7 +77,7 @@ func _build_structures() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	sc.add_child(vb)
 	for line in ["Starter", "Thematic", "Competitive"]:
-		vb.add_child(UIKit.label(tr(line).to_upper(), 20, UIKit.ACCENT))
+		vb.add_child(UIKit.section_title(tr(line).to_upper(), {"Starter": UIKit.ACCENT, "Thematic": Color("B07CFF"), "Competitive": Color("FF6A5C")}.get(line, UIKit.ACCENT), 20))
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 30)

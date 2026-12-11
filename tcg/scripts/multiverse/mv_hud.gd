@@ -43,6 +43,8 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
 	draw_style_box(UIKit.box(Color(Color("11151B"), 0.9), Color(arch, 0.55 + (0.4 * pulse if active else 0.0)), 14, 3 if active else 2), r)
+	# filo luminoso del colore del Champion lungo il bordo alto: dà identità a ogni pannello
+	draw_rect(Rect2(16, 3, maxf(0.0, size.x - 32), 2), Color(arch, 0.85 if active else 0.5))
 	if mode == "energy":
 		_draw_energy(pulse)
 	elif mode == "counters":

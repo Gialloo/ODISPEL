@@ -358,5 +358,17 @@
  "Card list": "Lista delle carte",
  "Close": "Chiudi",
  "Champion: %s · 40 cards": "Champion: %s · 40 carte",
- "Cover: %s": "Copertina: %s"
+ "Cover: %s": "Copertina: %s",
+ "CARD DETAILS": "DETTAGLI CARTA",
+ "YOUR DECK": "IL TUO MAZZO",
+ "DECK BUILDER": "DECK BUILDER",
+ "Go to the Shop": "Vai al Negozio",
+ "Click a card in the collection to add it here.": "Tocca una carta della collezione per aggiungerla qui.",
+ "PREMIUM PASS": "PASS PREMIUM",
+ "LOBBY": "LOBBY",
+ "ROOM": "STANZA",
+ "AUDIO AND SCREEN": "AUDIO E SCHERMO",
+ "GAME AND ACCESSIBILITY": "GIOCO E ACCESSIBILITÀ",
+ "PLAY AND BUILD": "GIOCA E COSTRUISCI",
+ "EXPLORE": "ESPLORA"
 }

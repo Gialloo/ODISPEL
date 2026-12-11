@@ -917,8 +917,7 @@ func _btn(text: String, cb: Callable, gold := false) -> Button:
 	b.clip_text = true
 	b.custom_minimum_size = Vector2(196, 58 if gold else 48)
 	if gold:
-		b.add_theme_stylebox_override("normal", UIKit.box(Color(0.35, 0.22, 0.05), UIKit.GOLD, 12, 3))
-		b.add_theme_stylebox_override("hover", UIKit.box(Color(0.5, 0.32, 0.08), UIKit.GOLD.lightened(0.3), 12, 3))
+		UIKit.select_style(b, UIKit.GOLD, 12)   # pulsante principale: oro pieno con alone, premuto = si abbassa
 		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(st, Color(1, 0.97, 0.88))   # pulsante principale: testo pieno, non attenuato
 	side.add_child(b)
