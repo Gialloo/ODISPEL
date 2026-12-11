@@ -14,7 +14,7 @@ func _ready() -> void:
 	bar.position = Vector2(16, 10)
 	bar.size = Vector2(vs.x - 32, 56)
 	bar.add_child(UIKit.button(tr("Back"), func(): UIKit.go(get_tree(), "menu"), Vector2(150, 52)))
-	var t := UIKit.label(tr("LEADERS"), 30, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER)
+	var t := UIKit.label(tr("CHAMPIONS"), 30, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(t)
 	bar.add_child(Control.new())

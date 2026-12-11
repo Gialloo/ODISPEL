@@ -758,7 +758,7 @@ func _show_big() -> void:
 	vb.add_child(nm)
 	var tline := ""
 	if u != null and u.is_leader:
-		tline = "LEADER · " + MVCards.term(String(MVCards.ARCH_NAME.get(String(c["arch"]), "")))
+		tline = tr("CHAMPION · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(c["arch"]), "")))
 	else:
 		tline = tr(String(MVCards.TYPE_NAME.get(String(c.get("type", "")), "")))
 		if c.get("type") == "TC":
@@ -1039,7 +1039,7 @@ func _combat_text(c) -> String:
 	var t = c.target
 	var s := tr("%s (ATK %d) attacks %s") % [a.name(), g.atk(a, c), t.name()]
 	if t.is_leader:
-		s += tr(" (Leader ATK %d)") % t.base_atk()
+		s += tr(" (Champion ATK %d)") % t.base_atk()
 	else:
 		s += tr(" (DEF %d)") % g.defense(t, c)
 	return s
@@ -1281,7 +1281,7 @@ func _show_events() -> void:
 				_toast(tr("%s destroyed") % e["unit"].name(), UIKit.DANGER)
 			"counter":
 				_anim_attack(g.players[e["p"]].leader, e["unit"])
-				_toast(tr("Leader counterattack!"), UIKit.DANGER)
+				_toast(tr("Champion counterattack!"), UIKit.DANGER)
 			"strike_back":
 				_toast(tr("%s strikes back") % e["unit"].name(), Color(1, 0.6, 0.4))
 			"redirect":
@@ -1600,7 +1600,7 @@ func _layout_viewer(left_w: float, bottom: float) -> void:
 	vb.add_child(nm)
 	var tline := ""
 	if u != null and u.is_leader:
-		tline = "LEADER · " + MVCards.term(String(MVCards.ARCH_NAME.get(String(cd["arch"]), "")))
+		tline = tr("CHAMPION · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(cd["arch"]), "")))
 	else:
 		tline = tr(String(MVCards.TYPE_NAME.get(String(cd.get("type", "")), "")))
 		if cd.get("type") == "TC":

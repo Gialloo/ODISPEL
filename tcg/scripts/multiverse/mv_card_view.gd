@@ -387,7 +387,7 @@ func _draw_leader(k: float) -> void:
 			fs2 -= 1
 		draw_string(disp, Vector2(0, 194) * k, l1, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs2, Color.WHITE)
 		draw_string(disp, Vector2(0, 194) * k + Vector2(0, fs2 + 1), l2, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs2, Color.WHITE)
-	draw_string(UIKit.font("text"), Vector2(0, 228) * k, tr("LEADER · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(l["arch"]), ""))), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(11, k, 8), ac.lightened(0.4))
+	draw_string(UIKit.font("text"), Vector2(0, 228) * k, tr("CHAMPION · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(l["arch"]), ""))), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(11, k, 8), ac.lightened(0.4))
 	_badge(Vector2(32, 254) * k, 18 * k, str(int(l["atk"])), Color(0.85, 0.22, 0.2), Color.WHITE)
 	# seals
 	var n := int(unit.seals)

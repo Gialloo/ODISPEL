@@ -214,7 +214,7 @@ func _build_play() -> void:
 	if sel_custom >= mine.size():
 		sel_custom = -1
 	var ld2 := MVCards.leader(MVCards.deck(sel_mv_deck)["leader"] if sel_custom < 0 else String(mine[sel_custom]["leader"]))
-	var desc := UIKit.label(tr("Leader %s · ATK %d · %d Seals\n%s") % [MVCards.name(ld2), int(ld2["atk"]), int(ld2["seals"]), MVCards.text(ld2)], 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var desc := UIKit.label(tr("Champion %s · ATK %d · %d Seals\n%s") % [MVCards.name(ld2), int(ld2["atk"]), int(ld2["seals"]), MVCards.text(ld2)], 16, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.size = Vector2(minf(w - 40, 900), 70)
 	desc.position = Vector2(w * 0.5 - desc.size.x * 0.5, 368)

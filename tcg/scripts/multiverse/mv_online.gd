@@ -306,11 +306,11 @@ func _show_opp() -> void:
 	if opp_label == null:
 		return
 	if auth:
-		opp_label.text = (tr("Waiting for an opponent...") if opp.is_empty() else tr("Opponent: %s · Leader %s") % [opp["name"], MVCards.name(MVCards.leader(opp["deck"]["leader"]))]) + "\n" + tr("Rules checked by the server.") + ("" if auth_creator else "\n" + tr("Waiting for the host to start."))
+		opp_label.text = (tr("Waiting for an opponent...") if opp.is_empty() else tr("Opponent: %s · Champion %s") % [opp["name"], MVCards.name(MVCards.leader(opp["deck"]["leader"]))]) + "\n" + tr("Rules checked by the server.") + ("" if auth_creator else "\n" + tr("Waiting for the host to start."))
 	elif net.role == "host":
-		opp_label.text = tr("Waiting for an opponent...") if opp.is_empty() else tr("Opponent: %s · Leader %s") % [opp["name"], MVCards.name(MVCards.leader(opp["deck"]["leader"]))]
+		opp_label.text = tr("Waiting for an opponent...") if opp.is_empty() else tr("Opponent: %s · Champion %s") % [opp["name"], MVCards.name(MVCards.leader(opp["deck"]["leader"]))]
 	else:
-		opp_label.text = tr("Host: %s · Leader %s\nWaiting for the host to start.") % [host_info.get("name", "?"), MVCards.name(MVCards.leader(host_info.get("leader", "")))] if not host_info.is_empty() else tr("Joined. Waiting for the host...")
+		opp_label.text = tr("Host: %s · Champion %s\nWaiting for the host to start.") % [host_info.get("name", "?"), MVCards.name(MVCards.leader(host_info.get("leader", "")))] if not host_info.is_empty() else tr("Joined. Waiting for the host...")
 	if start_btn != null:
 		start_btn.disabled = opp.is_empty()
 
