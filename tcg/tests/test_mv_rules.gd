@@ -154,12 +154,48 @@ func test_block_reduces_atk() -> void:
 	ok(t in g.players[1].field, "BLOCK riduce l'ATK e salva il difensore")
 
 
+# COUNTER e SPIKES (regola dell'autore, 12/12/2026): contrattacca solo chi ha una delle due keyword.
 func test_mutual_destruction() -> void:
 	var g := new_game()
 	var a := put(g, 0, "E0-009")                 # 4/3
-	var t := put(g, 1, "E0-037", false)          # 3/4
+	var t := put(g, 1, "E0-033", false)          # 2/3 SPIKES: DEF 3 >= DEF 3 dell'attaccante
 	await g.declare_attack(0, a, t)
 	ok(not a in g.players[0].field and not t in g.players[1].field, "distruzione simultanea")
+
+
+func test_no_keyword_no_strike_back() -> void:
+	var g := new_game()
+	var a := put(g, 0, "E0-009")                 # 4/3
+	var t := put(g, 1, "E0-037", false)          # 3/4 senza COUNTER né SPIKES
+	await g.declare_attack(0, a, t)
+	ok(a in g.players[0].field and not t in g.players[1].field, "senza keyword nessun contrattacco")
+
+
+func test_counter_vs_spikes_author_example() -> void:
+	# esempio dell'autore: difensore ATK 3 / DEF 5, attaccante con DEF 4
+	var g := new_game()
+	var a := put(g, 0, "E0-037")                 # 3/4: non distrugge la DEF 5
+	var t := put(g, 1, "E0-040", false)          # 4/5 COUNTER
+	t.inst.card = t.inst.card.duplicate()
+	t.inst.card["atk"] = 3
+	await g.declare_attack(0, a, t)
+	ok(a in g.players[0].field, "COUNTER con ATK 3 non distrugge la DEF 4")
+	var g2 := new_game()
+	var a2 := put(g2, 0, "E0-037")
+	var t2 := put(g2, 1, "E0-038", false)        # 2/5 SPIKES
+	await g2.declare_attack(0, a2, t2)
+	ok(not a2 in g2.players[0].field and t2 in g2.players[1].field, "SPIKES con DEF 5 distrugge la DEF 4")
+
+
+func test_both_keywords_defender_chooses_not_summed() -> void:
+	var g := new_game()
+	var a := put(g, 0, "E0-037")                 # 3/4
+	var t := put(g, 1, "E0-038", false)          # 2/5
+	t.inst.card = t.inst.card.duplicate()
+	t.inst.card["keywords"] = ["COUNTER", "SPIKES"]
+	ok(g.counter_value(t, a, "COUNTER") == 2 and g.counter_value(t, a, "SPIKES") == 5, "valori separati, non sommati")
+	await g.declare_attack(0, a, t)
+	ok(not a in g.players[0].field, "l'IA difensore sceglie SPIKES (DEF 5) e distrugge")
 
 
 # ------------------------------------------------------------------ Leader e Sigilli
@@ -188,10 +224,18 @@ func test_defeat_after_last_seal() -> void:
 
 
 func test_counterattack_kills_low_def_attacker() -> void:
-	var g := new_game()
-	var a := put(g, 0, "E0-009")                 # DEF 3 <= Arbiter ATK 4
-	await g.declare_attack(0, a, g.players[1].leader)
-	ok(not a in g.players[0].field, "il contrattacco del Leader distrugge")
+	var g := new_game("D1", "A1")                # Champion avversario: WARLORD (COUNTER, ATK 5)
+	var a := put(g, 0, "E0-042")                 # 5/6: ATK 5 rompe il Sigillo, DEF 6 > 5 sopravvive
+	var b := put(g, 0, "E0-040")                 # 4/5: DEF 5 <= 5, distrutto
+	b.inst.card = b.inst.card.duplicate()
+	b.inst.card["atk"] = 5
+	await g.declare_attack(0, b, g.players[1].leader)
+	ok(not b in g.players[0].field, "il Champion con COUNTER distrugge")
+	ok(a in g.players[0].field, "chi non attacca resta")
+	var g2 := new_game()                         # Champion avversario: ARBITER, senza COUNTER
+	var c := put(g2, 0, "E0-009")
+	await g2.declare_attack(0, c, g2.players[1].leader)
+	ok(c in g2.players[0].field, "un Champion senza COUNTER non contrattacca")
 
 
 func test_intercept_protects_leader_from_breach() -> void:
@@ -216,13 +260,13 @@ func test_04_intercept_exhausted_does_not_protect() -> void:
 
 
 func test_07_counterattack_scenarios() -> void:
-	var g := new_game()
-	var lo := put(g, 0, "E0-009")                # DEF 3 <= 4
+	var g := new_game("D1", "A1")
+	var lo := put(g, 0, "E0-009")                # DEF 3 <= 5
 	await g.declare_attack(0, lo, g.players[1].leader)
 	ok(not lo in g.players[0].field, "DEF bassa: distrutto dal contrattacco")
 	var hi := put(g, 0, "E0-042")                # 5/6
 	await g.declare_attack(0, hi, g.players[1].leader)
-	ok(hi in g.players[0].field, "DEF 6 > 4: sopravvive")
+	ok(hi in g.players[0].field, "DEF 6 > 5: sopravvive")
 
 
 func test_07_leader_attacking_character_takes_no_counter() -> void:

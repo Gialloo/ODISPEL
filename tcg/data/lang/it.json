@@ -157,7 +157,7 @@
  "KW_RUSH": "Entra Pronto: può attaccare nel turno in cui lo giochi.",
  "KW_BREACH": "Può attaccare i Personaggi avversari anche quando sono Pronti.",
  "KW_FORTIFY": "+1 DEF finché è Pronto.",
- "KW_SPIKES": "Il Personaggio che lo attacca ottiene -1 ATK per quel combattimento.",
+ "KW_SPIKES": "Quando viene attaccato, contrattacca con la sua DEF: se la DEF è uguale o più alta della DEF dell'attaccante, l'attaccante è distrutto.",
  "KW_MOMENTUM": "Quando distrugge un Personaggio in combattimento, ottiene +1 ATK fino alla fine del turno.",
  "KW_DISRUPT": "All'ingresso: un Personaggio avversario ottiene -1 ATK fino alla fine del turno.",
  "KW_BLOCK": "Reazione: il Personaggio che attacca ottiene -N ATK per quel combattimento (N è il valore di BLOCCO).",
@@ -370,5 +370,11 @@
  "AUDIO AND SCREEN": "AUDIO E SCHERMO",
  "GAME AND ACCESSIBILITY": "GIOCO E ACCESSIBILITÀ",
  "PLAY AND BUILD": "GIOCA E COSTRUISCI",
- "EXPLORE": "ESPLORA"
+ "EXPLORE": "ESPLORA",
+ "COUNTERATTACK": "CONTRATTACCO",
+ "%s has COUNTER and SPIKES. Which one does it use against %s (DEF %d)?": "%s ha CONTRATTACCO e SPINE. Quale usa contro %s (DEF %d)?",
+ "COUNTER · ATK %d": "CONTRATTACCO · ATK %d",
+ "SPIKES · DEF %d": "SPINE · DEF %d",
+ "COUNTER": "CONTRATTACCO",
+ "KW_COUNTER": "Quando viene attaccato, contrattacca con il suo ATK: se l'ATK è uguale o più alto della DEF dell'attaccante, l'attaccante è distrutto."
 }
