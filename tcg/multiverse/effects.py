@@ -347,13 +347,19 @@ def resolve_attack(g: Game, c: Combat):
     atk = g.atk(a, c)
     if atk <= 0:
         g.log(f"final ATK {atk}: the attack fails")
+        if (isinstance(t, Unit) and isinstance(a, Unit) and g.R["defender_strikes_back"]
+                and g.atk(t) >= g.defense(a)):
+            g.destroy(a, "combat")          # the defender's check is independent (handoff v1.1 §5)
         _survived(g, c)
         return
     attacker_dies = False
     if isinstance(t, Leader):
         hit = atk >= t.atk
         # Leader counterattack (v1.1 §9.6): only against an attacking Character
-        if g.R["leader_counterattack"] and isinstance(a, Unit) and t.atk >= g.defense(a):
+        # point 07 APPROVED (handoff v1.1): Leader must be Ready, does not exhaust, ATK >= attacker DEF;
+        # Seal removal and the counterattack are independent
+        if (g.R["leader_counterattack"] and isinstance(a, Unit) and t.atk >= g.defense(a)
+                and (t.ready or not g.R["counter_requires_ready"])):
             attacker_dies = True
         if hit:
             if t.seals > 0:
@@ -374,6 +380,13 @@ def resolve_attack(g: Game, c: Combat):
             g.destroy(a, "combat")
         return
     df = g.defense(t, c)
+    # Character vs Character (handoff v1.1 §5): the defender checks its ATK against the attacker's DEF
+    # at the same time; both can be destroyed. A Leader attacking a Character takes no counter.
+    back = (g.R["defender_strikes_back"] and isinstance(a, Unit)
+            and g.atk(t) >= g.defense(a))
+    if back:
+        g.log(f"{t} strikes back: ATK {g.atk(t)} >= DEF {g.defense(a)}")
+        g.destroy(a, "combat")
     if atk >= df:
         if g.destroy(t, "combat"):
             if isinstance(a, Unit) and a in g.players[p].field:

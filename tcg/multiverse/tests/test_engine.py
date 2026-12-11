@@ -53,7 +53,7 @@ class Combat(unittest.TestCase):
         t = put(g, 1, "E0-033", ready=False)   # 2/3
         g.declare_attack(0, a, t)
         self.assertIn(t, g.players[1].field)
-        self.assertFalse(a.ready)              # exhausted on declaration
+        self.assertNotIn(a, g.players[0].field)   # defender ATK 2 >= attacker DEF 1 (handoff v1.1 §5)
 
     def test_ready_target_needs_breach(self):
         g = new_game()
@@ -283,11 +283,51 @@ class Reconciliation(unittest.TestCase):
         u = put(g, 1, "E0-031", ready=True, equip="E0-056")
         self.assertTrue(g.protected_from(u, 0, "technique"))
 
-    def test_11_once_per_turn_follows_physical_card(self):
+    def test_11_new_object_after_zone_change(self):
         g = new_game()
-        inst = CardInst(CARDS["E0-057"], 1)
-        g.use_once(inst, "mantle")
-        self.assertTrue(g.once_used(inst, "mantle"))     # current behaviour (point 11 still OPEN)
+        u = put(g, 1, "E0-067", ready=False, equip="E0-057")
+        g.use_once(u.inst, "misdirect")
+        g.use_once(u.equip, "mantle")
+        g.bounce(u)                                      # back to hand: new object
+        self.assertFalse(g.once_used(u.inst, "misdirect"))
+
+    def test_11_once_per_turn_same_object(self):
+        g = new_game()
+        u = put(g, 1, "E0-067", ready=False)
+        g.use_once(u.inst, "misdirect")
+        self.assertTrue(g.once_used(u.inst, "misdirect"))
+
+    def test_mutual_destruction(self):
+        g = new_game()
+        a = put(g, 0, "E0-009")                          # 4/3
+        t = put(g, 1, "E0-037", ready=False)             # 3/4: 4>=4 and 3>=3
+        g.declare_attack(0, a, t)
+        self.assertNotIn(a, g.players[0].field)
+        self.assertNotIn(t, g.players[1].field)
+
+    def test_leader_attack_takes_no_strike_back(self):
+        g = new_game()
+        t = put(g, 1, "E0-044", ready=False)             # 5/7
+        lead = g.players[0].leader
+        g.declare_attack(0, lead, t)
+        self.assertFalse(lead.defeated)
+        self.assertEqual(lead.seals, 5)
+
+    def test_07_exhausted_leader_cannot_counter(self):
+        g = new_game()
+        g.players[1].leader.ready = False
+        a = put(g, 0, "E0-009")                          # DEF 3 <= Arbiter 4, but Leader Exhausted
+        g.declare_attack(0, a, g.players[1].leader)
+        self.assertIn(a, g.players[0].field)
+        self.assertEqual(g.players[1].leader.seals, 4)
+
+    def test_07_counter_and_seal_are_independent(self):
+        g = new_game("D1", "A1")                         # defender Warlord ATK 5, Ready
+        a = put(g, 0, "E0-042")                          # 5/6: hits (5>=5), DEF 6 > 5 survives
+        g.add_mod(a, "atk", 1)
+        g.declare_attack(0, a, g.players[1].leader)
+        self.assertEqual(g.players[1].leader.seals, 4)
+        self.assertTrue(g.players[1].leader.ready)       # the counter does not exhaust
 
     def test_12_leader_vs_leader(self):
         g = new_game()

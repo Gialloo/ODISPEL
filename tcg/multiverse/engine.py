@@ -25,7 +25,10 @@ RULES = {
     "no_attack_global_turns": 2,   # v1.1 §5.3 (APPROVED) — conflicts with STEP 1.6, see doc
     "intercept_mode": "literal",   # literal (v1.1 §9.11) | ready_blocks (any Ready INTERCEPT protects)
     "redirect_rule": "legal",      # point 06 APPROVED: new target must be legally attackable (only value)
-    "leader_counterattack": True,  # point 07 APPROVED 11/12: always (also Exhausted, no exhaust) if Leader ATK >= attacker DEF
+    "counter_requires_ready": True,  # handoff v1.1 point 07: the Leader counterattacks only if Ready
+    "defender_strikes_back": True,   # handoff v1.1 §5: Character vs Character checks are simultaneous
+    "new_object_rule": True,         # point 11 APPROVED: a card that changes zone is a new object
+    "leader_counterattack": True,  # point 07 APPROVED: ATK >= attacker DEF, no exhaust; Ready needed (counter_requires_ready)
     "silence_blocks_triggered": False,  # Silence/Perfect Deception: 'activate' = activated abilities only
     "energy_carryover": True,      # point 01 APPROVED (11/12): unused Energy carries over, never reset at END
     "turn_limit": 80,              # global turns; reaching it is recorded as an anomaly, not a result
@@ -250,6 +253,10 @@ class Game:
             return
         pl.field.remove(u)
         owner = self.players[u.inst.owner]
+        if self.R["new_object_rule"]:       # point 11: Once per Turn of the old object is not kept
+            u.inst.iid = _next_iid()
+            if u.equip:
+                u.equip.iid = _next_iid()
         if u.equip:                     # Equipment goes to its owner's Discard (v1.1 §10)
             self.players[u.equip.owner].discard.append(u.equip)
             u.equip = None

@@ -118,12 +118,15 @@ class GreedyAgent:
                         continue
                     v = 6 if t.seals == 0 else 4
                     v += 100 if t.seals == 0 else 0
-                    if isinstance(a, Unit) and g.R["leader_counterattack"] and t.atk >= g.defense(a):
+                    if (isinstance(a, Unit) and g.R["leader_counterattack"] and t.atk >= g.defense(a)
+                            and (t.ready or not g.R["counter_requires_ready"])):
                         v -= self._unit_value(g, a) * 0.7
                 else:
                     if est < g.defense(t):
                         continue
                     v = self._unit_value(g, t) + 1
+                    if isinstance(a, Unit) and g.R["defender_strikes_back"] and g.atk(t) >= g.defense(a):
+                        v -= self._unit_value(g, a) * 0.9      # trade: the defender hits back
                 if best is None or v > best[0]:
                     best = (v, a, t)
         return best
