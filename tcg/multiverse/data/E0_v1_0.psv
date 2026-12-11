@@ -1,0 +1,98 @@
+# MULTIVERSE TCG — EXPANSION 0 — OFFICIAL WORKING CARD CATALOG — VERSION 1.0 (approved reference, 2026-12-11)
+# Source: Gianluca's message "OFFICIAL WORKING CARD CATALOG — VERSION 1.0". Text copied verbatim. Do not edit by hand: changes need a new version.
+# ID|NAME|RAR|ARCH|FAC|TYPE|COST|ATK/DEF|BLK|KW|EFF
+E0-001|REDLINE INITIATE|C|AS|—|CH|1|2/1|—|—|—
+E0-002|CINDER RUNNER|C|AS|—|CH|1|1/1|—|RUSH|—
+E0-003|ASH HOUND|C|AS|—|CH|2|2/2|—|—|When this Character attacks an opposing Character, it gets +1 ATK for that combat.
+E0-004|EMBER SCOUT|C|AS|—|CH|2|2/1|—|BREACH|—
+E0-005|RIOT BRAWLER|C|AS|—|CH|2|2/2|—|MOMENTUM|—
+E0-006|SCORCHLINE VETERAN|UC|AS|—|CH|3|3/2|—|SPIKES|—
+E0-007|BREAKNECK DUELIST|UC|AS|—|CH|3|2/2|—|—|When this Character attacks, it gets +1 ATK for that combat.
+E0-008|FURNACE HOUND|UC|AS|—|CH|3|2/1|—|BREACH|—
+E0-009|CRIMSON VANGUARD|R|AS|—|CH|4|4/3|—|MOMENTUM|—
+E0-010|WARPATH CAPTAIN|R|AS|—|CH|4|3/3|—|—|When this Character attacks, another friendly Character gets +1 ATK for that combat.
+E0-011|ASHEN MAULER|SR|AS|—|CH|4|3/2|—|BREACH|—
+E0-012|SIEGE MARAUDER|SR|AS|—|CH|5|4/3|—|BREACH|—
+E0-013|INFERNO CHARGER|SSR|AS|—|CH|5|4/2|—|—|On Enter: Another friendly Character gets +1 ATK until end of turn.
+E0-014|REDLINE COMMANDER|UR|AS|—|CH|6|5/4|—|—|Once per turn, when another friendly Character declares an attack, you may give it +1 ATK for that combat.
+E0-015|CROWN OF CINDERS|MR|AS|—|CH|7|6/4|—|—|On Enter: Other friendly Characters get +1 ATK until end of turn.
+E0-016|IGNITION BURST|C|AS|—|TC|1|—|—|—|MAIN — Choose a friendly Character. It gets +1 ATK until end of turn.
+E0-017|REDLINE COMMAND|C|AS|—|TC|2|—|—|—|MAIN — Choose a friendly Character. It gets +2 ATK until end of turn and can attack opposing Ready Characters this turn.
+E0-018|BREAK THEIR LINE|UC|AS|—|TC|3|—|—|—|MAIN — Destroy an opposing Character with DEF 2 or less.
+E0-019|COUNTERCHARGE|UC|AS|—|TC|2|—|2|—|REACTION — BLOCK 2.
+E0-020|ALL-OUT STRIKE|R|AS|—|TC|3|—|—|—|MAIN — Up to two friendly Characters each get +1 ATK until end of turn.
+E0-021|RUSH OF ASH|R|AS|—|TC|4|—|—|—|MAIN — Choose a friendly Character. It gets +2 ATK until end of turn.
+E0-022|LAST IGNITION|SR|AS|—|TC|3|—|4|—|REACTION — BLOCK 4.
+E0-023|RED SUN|SSR|AS|—|TC|6|—|—|—|MAIN — All friendly Characters get +2 ATK until end of turn.
+E0-024|WARBRAND|C|AS|—|EQ|1|—|—|—|Equipped Character gets +1 ATK.
+E0-025|SCORCH GREAVES|UC|AS|—|EQ|2|—|—|—|Equipped Character gets +1 ATK and has BREACH.
+E0-026|DUELIST'S CREST|C|AS|—|EQ|2|—|—|—|Equipped Character gets +1 ATK and +1 DEF.
+E0-027|SIEGE HARNESS|R|AS|—|EQ|3|—|—|—|Equipped Character gets +2 ATK and -1 DEF.
+E0-028|EMBER ENGINE|SR|AS|—|EQ|3|—|—|—|Once per turn, when equipped Character destroys an opposing Character in combat, gain 1 temporary Energy.
+E0-029|BATTLE STANDARD|SSR|AS|—|EQ|4|—|—|—|Equipped Character gets +1 ATK. While equipped Character is Ready, other friendly Characters get +1 ATK during their own attacks.
+E0-030|CROWN OF ASH|MR|AS|—|EQ|5|—|—|—|Equipped Character gets +2 ATK and +1 DEF. When it attacks an opposing Leader, it gets an additional +1 ATK for that combat.
+E0-031|GATEWARD INITIATE|C|DO|—|CH|1|1/2|—|—|—
+E0-032|YELLOW AEGIS|C|DO|—|CH|1|0/2|—|INTERCEPT|—
+E0-033|OATHBOUND GUARD|C|DO|—|CH|2|2/3|—|—|—
+E0-034|BASTION ACOLYTE|C|DO|—|CH|2|1/3|—|FORTIFY|—
+E0-035|TRIBUNAL WARDEN|C|DO|—|CH|3|2/4|—|INTERCEPT|—
+E0-036|LAWKEEPER|UC|DO|—|CH|3|2/3|—|—|On Enter: Exhaust an opposing Character with ATK 2 or less.
+E0-037|CITADEL SENTINEL|UC|DO|—|CH|4|3/4|—|INTERCEPT|—
+E0-038|EDICT BEARER|UC|DO|—|CH|4|2/5|—|—|On Enter: Exhaust an opposing Character with ATK 3 or less.
+E0-039|DAWN WALL GUARDIAN|R|DO|—|CH|4|3/4|—|—|Whenever this Character survives combat as a defending Character, it gets +1 ATK until end of turn.
+E0-040|GOLDEN MARSHAL|R|DO|—|CH|5|4/5|—|—|When this Character attacks, if its current DEF is greater than its printed DEF, it gets +1 ATK for that combat.
+E0-041|HIGH COURT WARDEN|SR|DO|—|CH|5|3/6|—|FORTIFY|—
+E0-042|SOVEREIGN BASTION|SR|DO|—|CH|6|5/6|—|—|—
+E0-043|CROWN ARBITER|SSR|DO|—|CH|6|4/6|—|—|Once per turn, when an opposing Character declares an attack, that Character gets -1 ATK for that combat.
+E0-044|ETERNAL MAGISTRATE|UR|DO|—|CH|7|5/7|—|—|On Enter: Exhaust up to two opposing Characters with ATK 3 or less.
+E0-045|THE LAST BULWARK|MR|DO|—|CH|7|5/7|—|INTERCEPT|While this Character is Ready, your Leader cannot be chosen as the target of opposing effects.
+E0-046|HOLD THE LINE|C|DO|—|TC|1|—|—|—|MAIN — Choose a friendly Character. It gets +2 DEF until end of turn.
+E0-047|RESTRAINING ORDER|C|DO|—|TC|2|—|—|—|MAIN — Exhaust an opposing Character with ATK 2 or less.
+E0-048|AEGIS RESPONSE|UC|DO|—|TC|2|—|3|—|REACTION — BLOCK 3.
+E0-049|SILENCE DECREE|UC|DO|—|TC|3|—|—|—|MAIN — Choose an opposing Character. It cannot activate abilities until end of turn.
+E0-050|AEGIS ADVANCE|R|DO|—|TC|3|—|—|—|MAIN — Choose a friendly Character. It gets +1 ATK until end of turn for each friendly Character whose current DEF is greater than its printed DEF, up to +2 ATK.
+E0-051|DOUBLE BIND|R|DO|—|TC|4|—|—|—|MAIN — Exhaust up to two opposing Characters with ATK 3 or less.
+E0-052|SANCTUARY|SR|DO|—|TC|3|—|5|—|REACTION — BLOCK 5.
+E0-053|FINAL VERDICT|SSR|DO|—|TC|6|—|—|—|MAIN — Destroy an Exhausted opposing Character with printed cost 4 or less.
+E0-054|WARDPLATE|C|DO|—|EQ|1|—|—|—|Equipped Character gets +1 DEF.
+E0-055|BASTION SHIELD|UC|DO|—|EQ|2|—|—|—|Equipped Character gets +2 DEF.
+E0-056|MAGISTRATE'S SEAL|C|DO|—|EQ|2|—|—|—|Equipped Character gets +1 DEF and cannot be chosen as the target of opposing Techniques.
+E0-057|OATHKEEPER'S MANTLE|R|DO|—|EQ|3|—|—|—|Equipped Character gets +1 DEF. Once per turn, when it survives combat as a defending Character, it gets +1 ATK until end of turn.
+E0-058|CITADEL STANDARD|SR|DO|—|EQ|4|—|—|—|Equipped Character gets +1 DEF. While it is Ready, other friendly Characters get +1 DEF.
+E0-059|AEGIS ENGINE|SSR|DO|—|EQ|4|—|—|—|Once per turn, when equipped Character is attacked, the attacking Character gets -1 ATK for that combat.
+E0-060|SOVEREIGN BULWARK|MR|DO|—|EQ|5|—|—|—|Equipped Character gets +1 ATK and +2 DEF. The first time each turn it would be destroyed in combat, prevent that destruction.
+E0-061|VEIL APPRENTICE|C|DE|—|CH|1|1/2|—|—|—
+E0-062|MIRAGE COURIER|C|DE|—|CH|1|1/1|—|—|Whenever this Character attacks, look at the top card of your Main Deck. You may put it on the bottom of your Main Deck.
+E0-063|FALSE HERALD|C|DE|—|CH|2|2/2|—|—|—
+E0-064|MASKED INFORMANT|C|DE|—|CH|2|1/2|—|—|On Enter: Your opponent reveals their hand.
+E0-065|SLIPSTREAM AGENT|C|DE|—|CH|3|3/3|—|—|—
+E0-066|ECHO THIEF|UC|DE|—|CH|3|2/3|—|—|On Enter: Look at the top two cards of your Main Deck. Put one on top and the other on the bottom of your Main Deck.
+E0-067|MISDIRECTOR|UC|DE|—|CH|3|2/2|—|—|Once per turn, when this Character is attacked, you may redirect that attack to another legal Character you control. This ability cannot redirect an attack that has already been redirected.
+E0-068|PHANTOM DUELIST|C|DE|—|CH|4|3/4|—|—|—
+E0-069|GLASS TRICKSTER|UC|DE|—|CH|4|3/3|—|DISRUPT|—
+E0-070|VEIL STALKER|R|DE|—|CH|4|3/4|—|BREACH|—
+E0-071|DOUBLE AGENT|SR|DE|—|CH|5|4/4|—|—|On Enter: Your opponent discards one random card from their hand.
+E0-072|MIRROR WRAITH|SSR|DE|—|CH|5|3/6|—|—|The first time each turn this Character becomes the target of an opposing effect, negate that effect.
+E0-073|PARADOX HUNTER|R|DE|—|CH|6|5/5|—|—|On Enter: Return an Exhausted opposing Character with printed cost 3 or less to its owner's hand.
+E0-074|GRAND ILLUSIONIST|UR|DE|—|CH|6|4/6|—|—|Once per turn, when an opposing Character declares an attack, you may redirect that attack to another legal Character you control. This ability cannot redirect an attack that has already been redirected.
+E0-075|NULL SOVEREIGN|MR|DE|—|CH|7|5/7|—|—|On Enter: Return an opposing Character with printed cost 5 or less to its owner's hand.
+E0-076|FALSE OPENING|C|DE|—|TC|1|—|2|—|REACTION — BLOCK 2.
+E0-077|MISDIRECTION|UC|DE|—|TC|2|—|—|—|REACTION — When an opposing Character declares an attack, redirect that attack to another legal target. This cannot redirect an attack that has already been redirected.
+E0-078|VANISHING ACT|UC|DE|—|TC|2|—|—|—|MAIN — Return a friendly Character to its owner's hand.
+E0-079|STOLEN MOMENT|R|DE|—|TC|3|—|—|—|MAIN — Choose an Exhausted opposing Character. It does not become Ready during its controller's next Start Phase.
+E0-080|HAND OF SMOKE|R|DE|—|TC|3|—|—|—|MAIN — Your opponent discards one random card from their hand.
+E0-081|MIRROR TRAP|SR|DE|—|TC|4|—|—|—|REACTION — When an opposing Technique targets exactly one Character you control, change its target to another legal Character you control.
+E0-082|FRACTURED TIMELINE|SSR|DE|—|TC|5|—|—|—|MAIN — Return an Exhausted opposing Character with printed cost 4 or less to its owner's hand.
+E0-083|PERFECT DECEPTION|UR|DE|—|TC|6|—|—|—|MAIN — Choose an opposing Character. It cannot attack or activate abilities until the end of its controller's next turn.
+E0-084|MIRAGE CLOAK|C|DE|—|EQ|1|—|—|—|Equipped Character gets +1 DEF.
+E0-085|PHANTOM BLADE|UC|DE|—|EQ|2|—|—|—|Equipped Character gets +1 ATK.
+E0-086|TRICKSTER'S TOKEN|C|DE|—|EQ|2|—|—|—|Once per turn, whenever equipped Character attacks, look at the top card of your Main Deck. You may put it on the bottom of your Main Deck.
+E0-087|FALSE IDENTITY|R|DE|—|EQ|3|—|—|—|Equipped Character cannot be chosen as the target of opposing Techniques while it is Ready.
+E0-088|ECHO HARNESS|SR|DE|—|EQ|3|—|—|—|Equipped Character gets +1 ATK and +1 DEF.
+E0-089|MIRROR SIGIL|SSR|DE|—|EQ|4|—|—|—|Once per turn, when an opposing effect targets equipped Character, you may change its target to another legal Character you control.
+E0-090|VEIL OF THE UNSEEN|MR|DE|—|EQ|5|—|—|—|The first time each turn equipped Character would be destroyed in combat, you may return it to its owner's hand instead.
+# LEADERS — from "BALANCE & KEYWORD INTEGRATION v1.1" (the v1.0 catalog does not list Leaders).
+# ID|NAME|ARCH|COLOR|ATK|SEALS|EFF
+E0-L01|WARLORD OF THE REDLINE|AS|RED|5|5|Once per turn, when a friendly Character attacks, you may give it +1 ATK for that combat.
+E0-L02|THE GOLDEN ARBITER|DO|YELLOW|4|5|Once per turn, when a friendly Character is attacked, you may give it +1 DEF for that combat.
+E0-L03|THE VEILED REGENT|DE|VIOLET|4|5|Once per turn, when an opposing Character declares an attack, you may use REDIRECT. An attack cannot be redirected more than once.
