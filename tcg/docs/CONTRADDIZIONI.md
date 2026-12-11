@@ -1,6 +1,6 @@
 # Multiverse TCG: riconciliazione delle regole e del motore
 
-**Versione 0.3 (11/12/2026)**, dopo l'«Handoff v1.1 Core Rules & Engine Reconciliation» dell'autore (la 0.2 seguiva il primo handoff).
+**Versione 0.4 (11/12/2026)**, tutti i punti chiusi dopo «Aggiusta le contraddizioni» dell'autore. Prima: **0.3**, dopo l'«Handoff v1.1 Core Rules & Engine Reconciliation» dell'autore (la 0.2 seguiva il primo handoff).
 La versione 0.1 (prima tabella delle 14 contraddizioni) è nella storia git, commit 5e943a0.
 
 Ordine di autorità: decisioni dell'autore, poi documento ufficiale più recente, poi Core Rules Draft, poi STEP, poi il motore.
@@ -14,16 +14,16 @@ Il motore implementa il regolamento, non lo decide. Le carte E0 v1.0 non sono st
 | 02 | Ordine Start Phase | APPROVATO | DEVELOP (DP e pescate) → RECHARGE (l'Energy dei DP diventa disponibile) → RESTAND (Character e Leader Ready) | test_02 |
 | 03 | Energy automatica dal mazzo | APPROVATO (System C) | Nessuna Energy automatica: `auto_resource=False`, `base_energy_start=0`. Tutta l'Energy viene dai DP. `base_energy_max` vale solo se si riaccende la vecchia regola | test_03, test_dp_conversions |
 | 04 | INTERCEPT | APPROVATO | Criterio del bersaglio legale (`intercept_mode=literal`): protegge solo se il Character INTERCEPT è un bersaglio legale per quell'attacco | test_04 (×2) |
-| 05 | FORTIFY e Citadel Standard | APERTO (verifica fatta) | Testo v1.0 di E0-058: «Equipped Character gets +1 DEF. While it is Ready, other friendly Characters get +1 DEF.» Nel motore: +1 DEF fisso all'equipaggiato, +1 DEF agli altri finché l'equipaggiato è Ready; FORTIFY +1 DEF finché Ready, prima del confronto; BREACH attacca i Ready. Nessuna eccezione aggiunta | test_05 |
+| 05 | FORTIFY e Citadel Standard | CHIUSO (11/12) | Confermata la lettura letterale: FORTIFY +1 DEF finché Ready, prima del confronto; Citadel Standard +1 DEF all'equipaggiato e +1 DEF agli altri finché è Ready; contano soprattutto contro BREACH, che è il loro scopo. Nessuna eccezione | test_05 |
 | 06 | REDIRECT | APPROVATO | Solo bersagli legali, una volta per attacco; se non c'è alternativa legale l'attacco resta. Tolta l'opzione `any` | test_06 |
 | 07 | Contrattacco del Leader | APPROVATO (handoff v1.1) | Il Leader deve essere Ready; ATK ≥ DEF dell'attaccante lo distrugge; non si esaurisce; Sigillo e contrattacco indipendenti. Nota: alle 4:24 sulla scheda avevi scelto «sempre»; l'handoff delle 4:26 dice «solo Ready» e ho seguito l'handoff, il più recente (`counter_requires_ready`) | test_07 (×4) |
-| 08 | E0-010 Warpath Captain | GAP DEL MOTORE | Testo v1.0 completo: R, ASSAULT, Character, costo 4, 3/3, nessuna keyword, «When this Character attacks, another friendly Character gets +1 ATK for that combat.» L'altro Character non è nel combattimento, quindi non ha effetto. Proposta sotto | — |
-| 09 | E0-049 Silence Decree | GAP DEL MOTORE | Testo v1.0 completo: UC, DOMINION, Technique, costo 3, «MAIN — Choose an opposing Character. It cannot activate abilities until end of turn.» Nessuna carta E0 ha abilità attivate. Proposta sotto | — |
+| 08 | E0-010 Warpath Captain | CHIUSO: E0 v1.0.2 (proposta A) | Testo nuovo: «When this Character attacks, another friendly Character gets +1 ATK until end of turn.» Il bonus serve agli attacchi successivi del turno. Il testo v1.0 resta nel catalogo; il motore usa la v1.0.2 (`warpath_eot`) | test_warpath |
+| 09 | E0-049 Silence Decree | CHIUSO: E0 v1.0.2 (proposta A) | Testo nuovo: «MAIN — Choose an opposing Character. Its abilities have no effect until end of turn.» Vale anche per E0-083 Perfect Deception. Ora ferma Misdirector, Grand Illusionist, Crown Arbiter, Mirror Wraith, Redline Commander, Dawn Wall Guardian (`silence_blocks_triggered`) | test_silence |
 | 10 | Bersagli impliciti | APPROVATO (opzione A) | Ogni selezione specifica è un bersaglio, anche senza la parola «target» (vale Magistrate's Seal, False Identity, Mirror Wraith…). Era già così | test_10 |
 | 11 | Once per turn e cambio zona | APPROVATO (opzione A, New Object Rule) | Una carta che cambia zona è un oggetto nuovo: perde i limiti Once per turn e gli effetti della vecchia istanza (`new_object_rule`) | test_11 (×2) |
 | 12 | Leader contro Leader | APPROVATO | ATK attaccante ≥ ATK difensore: un Sigillo in meno; nessun contrattacco; i Leader non vengono distrutti | test_12 |
 | 15 | Combattimento Character contro Character | APPROVATO (handoff v1.1 §5) | Controlli simultanei: anche il difensore confronta la sua ATK con la DEF dell'attaccante e possono morire entrambi; il Leader che attacca un Character non subisce risposta (`defender_strikes_back`). **Prima il motore non lo faceva** | test_mutual_destruction, test_leader_attack_takes_no_strike_back |
-| 13 | Valori obsoleti | DA ARMONIZZARE | 5 Sigilli, 5 Character, 3 archetipi, RUSH, mano 5, un mulligan, Energy conservata | test_14, test_deck_rules |
+| 13 | Valori obsoleti | CHIUSO | 5 Sigilli, 5 Character, 3 archetipi, RUSH, mano 5, un mulligan, Energy conservata **senza tetto** (nessun documento recente ne indica uno), mano senza limite | test_14, test_deck_rules |
 | 14 | Mano iniziale e mulligan | APPROVATO | 5 carte; un mulligan facoltativo, integrale (tutte e 5 nel mazzo, si mescola, si ripescano 5), nessuna penalità | test_14 |
 
 ## Modifiche al codice (changelog motore 0.2)
@@ -49,11 +49,21 @@ Il motore implementa il regolamento, non lo decide. Le carte E0 v1.0 non sono st
 
 Le nove correzioni (E0-013, 014, 039, 050, 053, 057, 067, 074, 077) nel catalogo del motore sono le frasi complete che mi hai mandato come v1.0 (es. Misdirector: «This ability cannot redirect an attack that has already been redirected.»). Se le v1.0.1 hanno un testo diverso, mandamele e le metto al posto giusto senza toccare le altre.
 
-## Punti ancora aperti (il motore non è stato cambiato)
+## Punti chiusi l'11/12 con le raccomandazioni (richiesta dell'autore «Aggiusta le contraddizioni»)
 
-2. **05** FORTIFY e Citadel Standard: confermare che contano soprattutto contro BREACH.
-4. **Nuovo, Energy «temporanea»**: E0-028 Ember Engine dà «1 temporary Energy». Con l'Energy conservata, quella Energy deve scadere o restare? Ora resta.
-5. **Nuovo, Sigilli dal mazzo**: il motore prende i 5 Sigilli dalla cima del Main Deck (System C §6.3), quindi restano 35 carte. Il Draft v0.1 non ne parla: confermare.
+1. **05** FORTIFY e Citadel Standard: lettura letterale confermata, nessuna eccezione.
+2. **08** Warpath Captain: testo v1.0.2, bonus fino a fine turno.
+3. **09** Silence Decree (e Perfect Deception): testo v1.0.2, le abilità del Character non hanno effetto.
+4. **13** Energy senza tetto, mano senza limite.
+5. **Energy «temporanea» di E0-028 Ember Engine**: scade a fine turno, come dice la carta; l'Energy dei DP invece resta. Nel motore sono due riserve separate e si spende prima quella che scade.
+6. **Sigilli dal mazzo**: restano presi dalla cima del Main Deck (System C §6.3), l'unico documento che ne parla; con 5 Sigilli si gioca con 35 carte.
+7. **Contrattacco del Leader**: vale l'handoff v1.1 (solo da Ready), che è arrivato dopo la scheda.
+
+## Changelog motore 0.4
+
+- `effects.py`: Warpath Captain v1.0.2; Ember Engine usa la riserva temporanea.
+- `engine.py`: riserva `bonus_energy` che scade a fine turno e si spende per prima; `silence_blocks_triggered=True` e `warpath_eot=True`; Mirror Wraith rispetta il silenzio.
+- `tests/test_engine.py`: 41 test, tutti superati. Simulazioni 0.4: 3.780 partite senza errori, risultati come la 0.3 (l'IA sfrutta poco Warpath e Silence).
 
 ## Punto 11 (approvato), esempio
 
@@ -61,7 +71,7 @@ Legare Once per turn **all'istanza sul campo**: se la carta esce e rientra (es. 
 Esempi: Mantle (E0-057) usato, il Character torna in mano con Veil e rientra lo stesso turno: con la carta fisica non può riusarlo, con l'istanza sì.
 È la regola più comune nei TCG ed è più facile da capire al tavolo. Approvato dall'autore l'11/12 e implementato.
 
-## Proposte per E0-010 e E0-049 (PROPOSTA, canone E0 v1.0 non modificato)
+## Proposte per E0-010 e E0-049 (applicate l'11/12 come E0 v1.0.2, opzione A; il testo v1.0 resta nel catalogo)
 
 **E0-010 Warpath Captain** (oggi: «When attacking: another friendly Character gets +1 ATK for combat.»)
 - A, consigliata: «When attacking: another friendly Character gets +1 ATK EOT.» Il bonus vale per gli attacchi successivi del turno; è la stessa durata (EOT) delle altre carte ASSAULT.

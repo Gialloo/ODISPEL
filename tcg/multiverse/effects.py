@@ -227,10 +227,14 @@ def on_attack_declared(g: Game, c: Combat):
             c.atk_mod += 1
         if cid == "E0-007":
             c.atk_mod += 1
-        if cid == "E0-010":
-            # GAP: "another friendly Character gets +1 ATK for that combat" — that Character is not
-            # in the combat, so the literal text has no effect. Implemented literally (no effect).
-            pass
+        if cid == "E0-010" and g.R["warpath_eot"]:
+            # E0 v1.0.2 (proposal A, approved 11/12 «aggiusta le contraddizioni»):
+            # "When this Character attacks, another friendly Character gets +1 ATK until end of turn."
+            opts = [u for u in g.players[p].field if u is not a]
+            pick = g.agents[p].choose_targets(g, p, "warpath", opts, 1) if opts else []
+            for u in pick:
+                g.add_mod(u, "atk", 1)
+                g.log(f"WARPATH CAPTAIN: {u} +1 ATK until end of turn")
         if cid == "E0-040" and g.defense(a) > a.card.defense:
             c.atk_mod += 1
         if cid == "E0-062":
@@ -394,7 +398,7 @@ def resolve_attack(g: Game, c: Combat):
                     g.add_mod(a, "atk", 1)
                 if a.equip and a.equip.card.id == "E0-028" and not g.once_used(a.equip, "ember"):
                     g.use_once(a.equip, "ember")
-                    g.players[p].temp_energy += 1
+                    g.players[p].bonus_energy += 1      # temporary: expires at END (11/12)
                     g.log("EMBER ENGINE: +1 temporary Energy")
         else:
             _survived(g, c)
