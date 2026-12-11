@@ -4,6 +4,8 @@ extends Control
 const RESOLUTIONS := ["1280x720", "1366x768", "1600x900", "1920x1080"]
 
 
+var _row: HBoxContainer
+
 func _ready() -> void:
 	var P = UIKit.profile()
 	theme = UIKit.theme()
@@ -11,9 +13,17 @@ func _ready() -> void:
 	UIKit.top_bar(self, "SETTINGS", func(): UIKit.go(get_tree(), "menu"))
 	var s: Dictionary = P.settings()
 	var vb := VBoxContainer.new()
-	vb.position = Vector2(get_viewport_rect().size.x * 0.5 - 330, 100)
+	# le due colonne (660 + 300 px) centrate insieme: prima la colonna di destra usciva dallo schermo (segnalazione dell'autore, 11/12/2026)
+	# le due colonne in una fila centrata che si adatta alla larghezza dello schermo:
+	# prima la colonna di destra usciva dallo schermo su tablet e telefoni (segnalazione dell'autore, 11/12/2026)
+	_row = HBoxContainer.new()
+	_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_row.offset_top = 92
+	_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_row.add_theme_constant_override("separation", 28)
+	add_child(_row)
 	vb.add_theme_constant_override("separation", 14)
-	add_child(vb)
+	_row.add_child(vb)
 	var lh := HBoxContainer.new()
 	lh.add_child(_lab("Lingua"))
 	var lo := OptionButton.new()
@@ -117,8 +127,8 @@ func _slider(t: String, v: float, lo: float, hi: float, cb: Callable) -> HBoxCon
 func _mv_column(P, s: Dictionary) -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
-	col.position = Vector2(get_viewport_rect().size.x - 290, 100)
-	add_child(col)
+	col.custom_minimum_size = Vector2(300, 0)
+	_row.add_child(col)
 	col.add_child(_lab("Effetti di battaglia"))
 	var ao := OptionButton.new()
 	var akeys := ["full", "balanced", "competitive"]
@@ -146,7 +156,7 @@ func _mv_column(P, s: Dictionary) -> void:
 	cbb.toggled.connect(func(v): P.set_setting("colorblind", v))
 	col.add_child(cbb)
 	var vo := CheckButton.new()
-	vo.text = "Voci dei Leader"
+	vo.text = "Voci dei Champion"
 	vo.button_pressed = s.get("voices", true)
 	vo.add_theme_font_size_override("font_size", 20)
 	vo.toggled.connect(func(v): P.set_setting("voices", v))
@@ -163,8 +173,12 @@ func _mv_column(P, s: Dictionary) -> void:
 	srv.custom_minimum_size = Vector2(260, 40)
 	srv.text_changed.connect(_set_server)
 	col.add_child(srv)
+	MVCards.load_all()
 	var ver := MVNetCodec.versions()
-	col.add_child(UIKit.label("Versione %s · regole %s · protocollo %s\nCarte %s" % [ver["client"], ver["rules"], ver["proto"], ver["cards"]], 13, UIKit.MUTED))
+	var vl := UIKit.label("Versione %s · regole %s · protocollo %s\nCarte %s" % [ver["client"], ver["rules"], ver["proto"], ver["cards"]], 13, UIKit.MUTED)
+	vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vl.custom_minimum_size = Vector2(300, 0)
+	col.add_child(vl)
 
 
 func _set_server(t: String) -> void:
