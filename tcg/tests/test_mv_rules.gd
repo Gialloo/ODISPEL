@@ -1,0 +1,495 @@
+extends SceneTree
+## Closed Alpha M1/M9: le prove regola per regola sul motore Godot (MVGame), lo stesso che gira nel gioco.
+## Sono la traduzione 1:1 di tcg/multiverse/tests/test_engine.py (motore gemello in Python): stessi tavoli,
+## stesse carte, stessi risultati attesi. Se una regola cambia, si cambiano tutte e due.
+## godot --headless -s tests/test_mv_rules.gd
+
+var passed := 0
+var failed := 0
+var fails: Array = []
+var _cur := ""
+
+
+class Passive extends MVAI:
+	## Non risponde mai agli attacchi, salvo BLOCK se richiesto.
+	var block := false
+	func defender_response(_g, _d, _c, options):
+		if block:
+			for o in options:
+				if o is Array and String(o[0]) == "BLOCK":
+					return o
+		return null
+
+
+class Fixed extends MVAI:
+	## Sceglie sempre la stessa conversione dei DP e non fa nulla nella Main Phase.
+	var dp := "2E"
+	var mull := false
+	var mull_calls := 0
+	func choose_dp(_g, _p) -> String:
+		return dp
+	func main_phase(_g, _p) -> void:
+		pass
+	func want_mulligan(_g, _p) -> bool:
+		mull_calls += 1
+		return mull
+	func defender_response(_g, _d, _c, _options):
+		return null
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func ok(cond: bool, what: String) -> void:
+	if cond:
+		passed += 1
+	else:
+		failed += 1
+		fails.append("%s: %s" % [_cur, what])
+
+
+func _passive(block := false) -> Passive:
+	var a := Passive.new()
+	a.block = block
+	a.think_delay = 0.0
+	return a
+
+
+func _fixed(dp := "2E", mull := false) -> Fixed:
+	var a := Fixed.new()
+	a.dp = dp
+	a.mull = mull
+	a.think_delay = 0.0
+	return a
+
+
+func new_game(d0 := "A1", d1 := "D1", a0 = null, a1 = null) -> MVGame:
+	var k0 := MVCards.deck(d0)
+	var k1 := MVCards.deck(d1)
+	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [a0 if a0 != null else _passive(), a1 if a1 != null else _passive()], 1)
+	g.turn = 3                   # si può attaccare
+	g.active = 0
+	g.phase = "main"
+	for pl in g.players:
+		pl.leader.seals = 5
+	return g
+
+
+func put(g: MVGame, p: int, cid: String, ready := true, equip := "") -> MVGame.Unit:
+	var u := MVGame.Unit.new()
+	u.inst = MVGame.CardInst.new(MVCards.card(cid), p)
+	u.controller = p
+	u.ready = ready
+	if equip != "":
+		u.equip = MVGame.CardInst.new(MVCards.card(equip), p)
+	g.players[p].field.append(u)
+	return u
+
+
+func ids(arr: Array) -> Array:
+	return arr.map(func(c): return String(c.card["id"]))
+
+
+func _run() -> void:
+	MVCards.load_all()
+	var t0 := Time.get_ticks_msec()
+	for m in get_method_list():
+		var n := String(m["name"])
+		if n.begins_with("test_"):
+			_cur = n
+			await call(n)
+	print("TEST REGOLE MULTIVERSE (motore Godot): %d controlli superati, %d falliti, %d ms" % [passed, failed, Time.get_ticks_msec() - t0])
+	for f in fails:
+		print("  FALLITO: ", f)
+	quit(0 if failed == 0 else 1)
+
+
+# ------------------------------------------------------------------ combattimento
+
+func test_atk_equal_def_destroys() -> void:
+	var g := new_game()
+	var a := put(g, 0, "E0-003")                 # 2/2
+	var t := put(g, 1, "E0-033", false)          # 2/3
+	g.add_mod(a, "atk", 1)                       # 3 contro 3
+	await g.declare_attack(0, a, t)
+	ok(not t in g.players[1].field, "ATK = DEF distrugge")
+
+
+func test_atk_below_def_survives() -> void:
+	var g := new_game()
+	var a := put(g, 0, "E0-001")                 # 2/1
+	var t := put(g, 1, "E0-033", false)          # 2/3
+	await g.declare_attack(0, a, t)
+	ok(t in g.players[1].field, "ATK < DEF: il difensore resta")
+	ok(not a in g.players[0].field, "ATK del difensore 2 >= DEF attaccante 1")
+
+
+func test_ready_target_needs_breach() -> void:
+	var g := new_game()
+	var a := put(g, 0, "E0-001")
+	var t := put(g, 1, "E0-033", true)
+	ok(not t in g.attack_targets(0, a), "un Personaggio Pronto non si attacca senza BREACH")
+	var b := put(g, 0, "E0-004")                 # BREACH
+	ok(t in g.attack_targets(0, b), "con BREACH sì")
+
+
+func test_no_attacks_first_two_global_turns() -> void:
+	var g := new_game()
+	var a := put(g, 0, "E0-001")
+	g.turn = 2
+	ok(g.attack_targets(0, a).is_empty(), "turno 2: niente attacchi")
+	g.turn = 3
+	ok(not g.attack_targets(0, a).is_empty(), "turno 3: attacchi possibili")
+
+
+func test_block_reduces_atk() -> void:
+	var g := new_game("A1", "D1", null, _passive(true))
+	var a := put(g, 0, "E0-009")                 # 4/3
+	var t := put(g, 1, "E0-033", false)          # DEF 3
+	g.players[1].hand = [MVGame.CardInst.new(MVCards.card("E0-048"), 1)]   # BLOCK 3, costo 2
+	g.players[1].temp_energy = 5
+	await g.declare_attack(0, a, t)
+	ok(t in g.players[1].field, "BLOCK riduce l'ATK e salva il difensore")
+
+
+func test_mutual_destruction() -> void:
+	var g := new_game()
+	var a := put(g, 0, "E0-009")                 # 4/3
+	var t := put(g, 1, "E0-037", false)          # 3/4
+	await g.declare_attack(0, a, t)
+	ok(not a in g.players[0].field and not t in g.players[1].field, "distruzione simultanea")
+
+
+# ------------------------------------------------------------------ Leader e Sigilli
+
+func test_threshold_and_seals() -> void:
+	var g := new_game()
+	var lead: MVGame.Leader = g.players[1].leader    # Arbiter ATK 4
+	lead.ready = false                                # niente contrattacco: si prova solo la soglia
+	var weak := put(g, 0, "E0-003")                   # ATK 2 < 4
+	await g.declare_attack(0, weak, lead)
+	ok(lead.seals == 5, "ATK sotto la soglia: nessun Sigillo")
+	var strong := put(g, 0, "E0-009")                 # ATK 4 >= 4
+	await g.declare_attack(0, strong, lead)
+	ok(lead.seals == 4, "ATK alla soglia: un Sigillo")
+
+
+func test_defeat_after_last_seal() -> void:
+	var g := new_game()
+	var lead: MVGame.Leader = g.players[1].leader
+	lead.ready = false
+	lead.seals = 0
+	var a := put(g, 0, "E0-009")
+	await g.declare_attack(0, a, lead)
+	ok(lead.defeated, "colpito senza Sigilli: sconfitto")
+	ok(g.result.get("win", -1) == 0, "vince il giocatore 0")
+
+
+func test_counterattack_kills_low_def_attacker() -> void:
+	var g := new_game()
+	var a := put(g, 0, "E0-009")                 # DEF 3 <= Arbiter ATK 4
+	await g.declare_attack(0, a, g.players[1].leader)
+	ok(not a in g.players[0].field, "il contrattacco del Leader distrugge")
+
+
+func test_intercept_protects_leader_from_breach() -> void:
+	var g := new_game()
+	put(g, 1, "E0-035", true)                    # INTERCEPT, Pronto
+	var b := put(g, 0, "E0-012")                 # BREACH 4/3
+	ok(not g.players[1].leader in g.attack_targets(0, b), "INTERCEPT protegge il Leader da BREACH")
+
+
+func test_04_intercept_without_breach() -> void:
+	var g := new_game()
+	put(g, 1, "E0-035", true)                    # Pronto INTERCEPT: non è bersaglio legale
+	var a := put(g, 0, "E0-009")                 # senza BREACH
+	ok(g.players[1].leader in g.attack_targets(0, a), "senza BREACH l'INTERCEPT Pronto non blocca")
+
+
+func test_04_intercept_exhausted_does_not_protect() -> void:
+	var g := new_game()
+	put(g, 1, "E0-035", false)
+	var b := put(g, 0, "E0-012")
+	ok(g.players[1].leader in g.attack_targets(0, b), "INTERCEPT Esausto non protegge")
+
+
+func test_07_counterattack_scenarios() -> void:
+	var g := new_game()
+	var lo := put(g, 0, "E0-009")                # DEF 3 <= 4
+	await g.declare_attack(0, lo, g.players[1].leader)
+	ok(not lo in g.players[0].field, "DEF bassa: distrutto dal contrattacco")
+	var hi := put(g, 0, "E0-042")                # 5/6
+	await g.declare_attack(0, hi, g.players[1].leader)
+	ok(hi in g.players[0].field, "DEF 6 > 4: sopravvive")
+
+
+func test_07_leader_attacking_character_takes_no_counter() -> void:
+	var g := new_game()
+	var t := put(g, 1, "E0-042", false)
+	var lead: MVGame.Leader = g.players[0].leader
+	await g.declare_attack(0, lead, t)
+	ok(not lead.defeated and lead.seals == 5, "il Leader che attacca non subisce contrattacco")
+	ok(not lead.ready, "il Leader che attacca si esaurisce")
+
+
+func test_leader_attack_takes_no_strike_back() -> void:
+	var g := new_game()
+	var t := put(g, 1, "E0-044", false)          # 5/7
+	var lead: MVGame.Leader = g.players[0].leader
+	await g.declare_attack(0, lead, t)
+	ok(not lead.defeated and lead.seals == 5, "nessun colpo di ritorno sul Leader")
+
+
+func test_07_exhausted_leader_cannot_counter() -> void:
+	var g := new_game()
+	g.players[1].leader.ready = false
+	var a := put(g, 0, "E0-009")
+	await g.declare_attack(0, a, g.players[1].leader)
+	ok(a in g.players[0].field, "Leader Esausto: niente contrattacco")
+	ok(g.players[1].leader.seals == 4, "il Sigillo cade lo stesso")
+
+
+func test_07_counter_and_seal_are_independent() -> void:
+	var g := new_game("D1", "A1")                # difende Warlord ATK 5, Pronto
+	var a := put(g, 0, "E0-042")                 # 5/6
+	g.add_mod(a, "atk", 1)
+	await g.declare_attack(0, a, g.players[1].leader)
+	ok(g.players[1].leader.seals == 4, "Sigillo rimosso")
+	ok(g.players[1].leader.ready, "il contrattacco non esaurisce il Leader")
+
+
+func test_12_leader_vs_leader() -> void:
+	var g := new_game()                          # Warlord 5 contro Arbiter 4
+	await g.declare_attack(0, g.players[0].leader, g.players[1].leader)
+	ok(g.players[1].leader.seals == 4 and not g.players[0].leader.defeated, "5 >= 4: Sigillo")
+	var g2 := new_game("D1", "A1")               # 4 contro 5
+	await g2.declare_attack(0, g2.players[0].leader, g2.players[1].leader)
+	ok(g2.players[1].leader.seals == 5, "4 < 5: niente")
+
+
+# ------------------------------------------------------------------ sostituzioni ed Equipaggiamenti
+
+func test_bulwark_prevents_first_combat_destruction() -> void:
+	var g := new_game()
+	var t := put(g, 1, "E0-031", false, "E0-060")
+	var a := put(g, 0, "E0-012")
+	g.add_mod(a, "atk", 2)
+	await g.declare_attack(0, a, t)
+	ok(t in g.players[1].field, "BULWARK evita la prima distruzione in combattimento")
+
+
+func test_veil_returns_to_hand_and_discards_equip() -> void:
+	var g := new_game("A1", "X1")
+	var t := put(g, 1, "E0-061", false, "E0-090")
+	var a := put(g, 0, "E0-009")
+	await g.declare_attack(0, a, t)
+	ok(not t in g.players[1].field, "lascia il campo")
+	ok(t.inst in g.players[1].hand, "torna in mano")
+	ok("E0-090" in ids(g.players[1].discard), "l'Equipaggiamento va negli scarti")
+
+
+func test_equipment_discarded_when_character_destroyed() -> void:
+	var g := new_game()
+	var t := put(g, 1, "E0-031", false, "E0-054")
+	var a := put(g, 0, "E0-009")
+	await g.declare_attack(0, a, t)
+	var d := ids(g.players[1].discard)
+	ok("E0-031" in d and "E0-054" in d, "Personaggio ed Equipaggiamento negli scarti")
+
+
+# ------------------------------------------------------------------ risorse e mazzo
+
+func test_deck_out() -> void:
+	var g := new_game()
+	g.players[0].deck = []
+	g.draw(0, 1)
+	ok(g.loser_flags[0], "pescare da mazzo vuoto fa perdere")
+
+
+func test_temp_energy_paid_first() -> void:
+	var g := new_game()
+	var pl: MVGame.Player = g.players[0]
+	pl.temp_energy = 2
+	ok(g.pay(0, 1), "si paga 1")
+	ok(pl.temp_energy == 1, "resta 1 Energia")
+	ok(not g.pay(0, 99), "non si paga più di quanto si ha")
+
+
+func test_deck_rules() -> void:
+	var four: Array = []
+	for i in 4: four.append("E0-001")
+	for i in 36: four.append("E0-002")
+	ok(MVGame.check_deck(four) != "", "4 copie: mazzo illegale")
+	ok(MVGame.check_deck(["E0-001", "E0-001", "E0-001", "E0-002", "E0-002", "E0-002"]) != "", "6 carte: mazzo illegale")
+
+
+func _turn(g: MVGame, p: int, dp: String) -> void:
+	g.agents[p] = _fixed(dp)
+	g.turn += 1
+	await g.take_turn(p)
+
+
+func test_01_energy_kept_between_turns() -> void:
+	var g := new_game()
+	await _turn(g, 0, "2E")
+	await _turn(g, 0, "2E")
+	ok(g.players[0].energy() == 4, "l'Energia non usata resta (2+2)")
+
+
+func test_dp_conversions() -> void:
+	var want := {"2E": [2, 0], "1E1D": [1, 1], "2D": [0, 2]}
+	for dp in want:
+		var g := new_game()
+		var pl: MVGame.Player = g.players[0]
+		var h := pl.hand.size()
+		var en := pl.energy()
+		await _turn(g, 0, dp)
+		ok(pl.energy() - en == want[dp][0] and pl.hand.size() - h == want[dp][1], "conversione " + dp)
+
+
+func test_03_no_automatic_energy() -> void:
+	var g := new_game()
+	var pl: MVGame.Player = g.players[0]
+	var deck := pl.deck.size()
+	for i in 4:
+		await _turn(g, 0, "2D")
+	ok(pl.energy() == 0, "nessuna Energia automatica")
+	ok(pl.deck.size() == deck - 8, "solo le 8 pescate lasciano il mazzo (niente pescata automatica)")
+
+
+func test_02_restand_after_develop() -> void:
+	var g := new_game()
+	var u := put(g, 0, "E0-001", false)
+	await _turn(g, 0, "1E1D")
+	ok(u.ready, "RESTAND rialza i Personaggi")
+	ok(g.players[0].leader.ready, "e il Leader")
+
+
+func test_ember_energy_expires_dp_energy_stays() -> void:
+	var g := new_game()
+	var pl: MVGame.Player = g.players[0]
+	pl.bonus_energy = 1
+	await _turn(g, 0, "2E")
+	ok(pl.bonus_energy == 0 and pl.temp_energy == 2, "l'Energia temporanea scade, quella dei DP resta")
+
+
+func test_14_single_full_mulligan() -> void:
+	var k0 := MVCards.deck("A1")
+	var k1 := MVCards.deck("D1")
+	var a0 := _fixed("2E", true)
+	var a1 := _fixed()
+	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [a0, a1], 3)
+	await g.setup()
+	ok(a0.mull_calls == 1, "mulligan chiesto una volta")
+	ok(g.players[0].hand.size() == 5, "5 carte dopo il mulligan")
+	ok(g.players[0].hand.size() + g.players[0].deck.size() + g.players[0].seal_cards.size() == 40, "nessuna carta persa")
+
+
+# ------------------------------------------------------------------ parole chiave e bersagli
+
+func test_05_fortify_counts_against_breach() -> void:
+	var g := new_game()
+	var t := put(g, 1, "E0-034", true)           # 1/3 FORTIFY -> DEF 4 da Pronto
+	ok(g.defense(t) == 4, "FORTIFY +1 DEF da Pronto")
+	var b := put(g, 0, "E0-012")                 # BREACH 4/3
+	await g.declare_attack(0, b, t)
+	ok(not t in g.players[1].field, "4 >= 4: distrutto")
+	var t2 := put(g, 1, "E0-034", true)
+	var b2 := put(g, 0, "E0-008")                # BREACH 2/1
+	await g.declare_attack(0, b2, t2)
+	ok(t2 in g.players[1].field, "2 < 4: resta")
+
+
+func test_06_redirect_only_to_legal_targets() -> void:
+	var g := new_game()
+	var t := put(g, 1, "E0-061", false)
+	var ready := put(g, 1, "E0-063", true)       # Pronto, l'attaccante non ha BREACH: illegale
+	var a := put(g, 0, "E0-009")
+	var c := MVGame.Combat.new()
+	c.attacker = a
+	c.att_player = 0
+	c.target = t
+	var opts := g.redirect_options(c, true)
+	ok(not ready in opts, "REDIRECT non sceglie bersagli illegali")
+	ok(opts.is_empty(), "nessuna alternativa legale: l'attacco resta")
+
+
+func test_10_implicit_target_and_magistrates_seal() -> void:
+	var g := new_game()
+	var u := put(g, 1, "E0-031", true, "E0-056")
+	ok(g.protected_from(u, 0, "technique"), "bersaglio implicito protetto da MAGISTRATE'S SEAL")
+
+
+func test_11_new_object_after_zone_change() -> void:
+	var g := new_game()
+	var u := put(g, 1, "E0-067", false, "E0-057")
+	g.use_once(u.inst, "misdirect")
+	g.use_once(u.equip, "mantle")
+	g.bounce(u)
+	ok(not g.once_used(u.inst, "misdirect"), "cambio di zona: nuovo oggetto, Once per Turn azzerato")
+
+
+func test_11_once_per_turn_same_object() -> void:
+	var g := new_game()
+	var u := put(g, 1, "E0-067", false)
+	g.use_once(u.inst, "misdirect")
+	ok(g.once_used(u.inst, "misdirect"), "stesso oggetto: Once per Turn usato")
+
+
+func test_rush_cannot_attack_in_first_two_turns() -> void:
+	var g := new_game()
+	g.turn = 1
+	g.players[0].temp_energy = 5
+	var inst := MVGame.CardInst.new(MVCards.card("E0-002"), 0)
+	g.players[0].hand.append(inst)
+	await g.play_character(0, inst)
+	var u: MVGame.Unit = g.players[0].field[-1]
+	ok(u.ready, "RUSH entra Pronto")
+	ok(g.attack_targets(0, u).is_empty(), "turno 1: niente attacchi")
+	g.turn = 2
+	ok(g.attack_targets(0, u).is_empty(), "turno 2: niente attacchi")
+
+
+func test_warpath_gives_eot_bonus_to_another() -> void:
+	var g := new_game()
+	var cap := put(g, 0, "E0-010")
+	var mate := put(g, 0, "E0-001")
+	var t := put(g, 1, "E0-061", false)
+	var before := g.atk(mate)
+	await g.declare_attack(0, cap, t)
+	ok(g.atk(mate) == before + 1, "WARPATH CAPTAIN dà +1 ATK a un altro")
+
+
+func test_silence_stops_triggered_abilities() -> void:
+	var g := new_game("A1", "X1")
+	var m := put(g, 1, "E0-067", false)
+	m.no_ability_until = g.turn
+	ok(not g.abilities_on(m), "Silenzio: niente abilità")
+
+
+# ------------------------------------------------------------------ partite intere
+
+func test_all_nine_decks_are_legal() -> void:
+	for d in MVCards.decks:
+		ok(d["cards"].size() == 40 and MVGame.check_deck(d["cards"]) == "", "mazzo " + String(d["id"]))
+
+
+func _full(seed_value: int) -> Array:
+	var k0 := MVCards.deck("A1")
+	var k1 := MVCards.deck("X3")
+	var a0 := MVAI.new("ADAPTIVE")
+	var a1 := MVAI.new("ADAPTIVE")
+	a0.think_delay = 0.0
+	a1.think_delay = 0.0
+	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [a0, a1], seed_value)
+	var r: Dictionary = await g.play()
+	return [r, g.turn]
+
+
+func test_games_finish_and_are_deterministic() -> void:
+	var r1: Array = await _full(7)
+	var r2: Array = await _full(7)
+	print("  partita intera: ", r1, " / ", r2)
+	ok(str(r1) == str(r2), "stessa partita con lo stesso seme")
+	ok(not r1[0].has("timeout"), "la partita finisce")
