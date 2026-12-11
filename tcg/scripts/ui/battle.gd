@@ -7,7 +7,7 @@ const CPU := 1
 const UNIT_SIZE := Vector2(128, 168)
 const LEADER_SIZE := Vector2(150, 140)
 const HAND_SIZE := Vector2(140, 196)   # più grandi: il testo in mano si legge (richiesta dell'autore, 9/12/2026)
-const ZOOM_SIZE := Vector2(196, 274)
+const ZOOM_SIZE := Vector2(214, 300)
 const HAND_PEEK := 200.0               # la carta in mano si vede tutta, statistiche comprese
 
 var eng: RulesEngine
@@ -17,6 +17,7 @@ var my_deck := {}
 var opp_deck := {}
 
 var board: Control
+var table: TableView
 var hand_layer: Control
 var fx: Control
 var ui: Control
@@ -52,6 +53,11 @@ var discard_sel: Array = []
 var mull_sel: Array = []
 var block_fx: Array = []
 var last_prompt_key := ""
+var last_banner_key := ""
+var hand_order: Array = []   # ordine della mano scelto dal giocatore (solo visivo, le regole non cambiano)
+var drag := {}               # trascinamento in corso: carta dalla mano o combattente che attacca
+var drag_line: Line2D
+var drag_tip: Label
 var results_shown := false
 var pending_tech_mode := 0
 var start_msec := 0
@@ -60,7 +66,7 @@ var start_msec := 0
 func _ready() -> void:
 	theme = UIKit.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	UIKit.background(self, Color(0.45, 0.35, 1.0))
+	UIKit.background(self, Color(0.45, 0.35, 1.0), false)
 	var cfg: Dictionary = UIKit.profile().match_config if UIKit.profile().match_config != null else {}
 	difficulty = cfg.get("difficulty", UIKit.profile().settings().get("default_difficulty", "normal"))
 	my_deck = cfg.get("deck", DeckValidator.starter_deck("starter_razor"))
@@ -110,9 +116,13 @@ func _build_ui() -> void:
 	board.set_anchors_preset(Control.PRESET_FULL_RECT)
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(board)
-	# linea centrale dell'arena
+	# tavolo di gioco (tappeto, slot, piedistalli): sotto a tutte le carte
+	table = TableView.new()
+	board.add_child(table)
+	# linea centrale dell'arena (ora la disegna il tappeto; resta come riferimento invisibile)
 	var mid := ColorRect.new()
 	mid.name = "Mid"
+	mid.visible = false
 	mid.color = Color(0.5, 0.6, 1.0, 0.25)
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(mid)
@@ -132,7 +142,7 @@ func _build_ui() -> void:
 	zoom_holder = Control.new()
 	zoom_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(zoom_holder)
-	zoom_hint = UIKit.label("", 14, UIKit.MUTED)
+	zoom_hint = UIKit.label("", 15, Color(0.82, 0.86, 0.98))
 	zoom_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	zoom_hint.custom_minimum_size = Vector2(ZOOM_SIZE.x, 0)
 	zoom_hint.size = Vector2(ZOOM_SIZE.x, 0)
@@ -143,10 +153,12 @@ func _build_ui() -> void:
 	menu.position = Vector2(12, 10)
 	ui.add_child(menu)
 	energy_opp = UIKit.label("", 20, UIKit.ACCENT)
+	energy_opp.add_theme_font_override("font", UIKit.font("bold"))
 	ui.add_child(energy_opp)
 	info_opp = UIKit.label("", 15, UIKit.MUTED)
 	ui.add_child(info_opp)
 	energy_me = UIKit.label("", 22, UIKit.ACCENT)
+	energy_me.add_theme_font_override("font", UIKit.font("bold"))
 	ui.add_child(energy_me)
 	info_me = UIKit.label("", 15, UIKit.MUTED)
 	ui.add_child(info_me)
@@ -164,6 +176,7 @@ func _build_ui() -> void:
 	pv.add_theme_constant_override("separation", 6)
 	pp.add_child(pv)
 	prompt_title = UIKit.label("", 20, UIKit.GOLD)
+	prompt_title.add_theme_font_override("font", UIKit.font("bold"))
 	pv.add_child(prompt_title)
 	prompt_label = UIKit.label("", 16, UIKit.TEXT)
 	prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -195,7 +208,7 @@ func _layout_ui() -> void:
 	info_opp.position = Vector2(w * 0.5 + LEADER_SIZE.x * 0.5 + 16, 44)
 	energy_me.position = Vector2(14, h - LEADER_SIZE.y - 62)
 	info_me.position = Vector2(14, h - LEADER_SIZE.y - 34)
-	var rx := w - 268
+	var rx := w - 276
 	opp_hand_box.position = Vector2(rx, 8)
 	log_box.position = Vector2(rx, 72)
 	var pp: Control = ui.get_node("Prompt")
@@ -224,6 +237,7 @@ func refresh() -> void:
 			var v := _ensure_view(u, UNIT_SIZE)
 			v.position = _slot_pos(i, j)
 			present[u.uid] = true
+	_update_table()
 	for uid in unit_views.keys():
 		if not present.has(uid):
 			unit_views[uid].queue_free()
@@ -242,13 +256,41 @@ func refresh() -> void:
 	_fit_prompt()
 
 
+func _update_table() -> void:
+	var s := eng.state
+	var x0 := 14.0 + ZOOM_SIZE.x + 16
+	var x1 := W() - 282
+	var y1 := _row_y(HUMAN) + UNIT_SIZE.y + 12
+	var rect := Rect2(x0, 4, x1 - x0, y1 - 4)
+	var mid := _row_y(CPU) + UNIT_SIZE.y + 8
+	var lt := CardDB.leader(s.players[CPU].leader_id)
+	var lb := CardDB.leader(s.players[HUMAN].leader_id)
+	table.configure(rect, mid, CardDB.IDENTITY_COLORS[lt["identity"]], CardDB.IDENTITY_COLORS[lb["identity"]])
+	table.slots_top = []
+	table.slots_bottom = []
+	for j in 3:
+		table.slots_top.append(Rect2(_slot_pos(CPU, j) - rect.position, UNIT_SIZE))
+		table.slots_bottom.append(Rect2(_slot_pos(HUMAN, j) - rect.position, UNIT_SIZE))
+	table.used_top = s.players[CPU].field.size()
+	table.used_bottom = s.players[HUMAN].field.size()
+	table.leaders = [[Rect2(_leader_pos(CPU) - rect.position, LEADER_SIZE), CardDB.IDENTITY_COLORS[lt["identity"]]], [Rect2(_leader_pos(HUMAN) - rect.position, LEADER_SIZE), CardDB.IDENTITY_COLORS[lb["identity"]]]]
+	var glow := false
+	if sel_hand >= 0 and target_mode == "" and eng.acting_player() == HUMAN and eng.decision_kind() == "main":
+		var inst := _hand_inst(sel_hand)
+		glow = not inst.is_empty() and CardDB.card(inst["id"])["type"] == "character" and eng.can_play(HUMAN, inst)
+	table.glow_bottom = glow
+	table.queue_redraw()
+
+
 func _ensure_view(u: GameState.Unit, sz: Vector2) -> UnitView:
 	if unit_views.has(u.uid) and unit_views[u.uid].unit == u:
 		return unit_views[u.uid]
 	if unit_views.has(u.uid):
 		unit_views[u.uid].queue_free()
 	var v := UnitView.new().setup(u, sz)
+	v.drag_enabled = true
 	v.clicked.connect(_on_unit_clicked)
+	v.pressed_at.connect(_on_unit_pressed)
 	v.hovered.connect(func(view): _show_zoom_unit(view.unit))
 	board.add_child(v)
 	unit_views[u.uid] = v
@@ -290,12 +332,14 @@ func _refresh_hand() -> void:
 	for v in hand_views:
 		v.queue_free()
 	hand_views.clear()
-	var hand: Array = eng.state.players[HUMAN].hand
+	var hand: Array = _ordered_hand()
 	for i in hand.size():
 		var inst: Dictionary = hand[i]
 		var cv := CardView.new().setup(inst["printing"], HAND_SIZE)
 		cv.set_meta("uid", inst["uid"])
+		cv.drag_enabled = true
 		cv.clicked.connect(_on_hand_clicked)
+		cv.pressed_at.connect(_on_hand_pressed)
 		cv.hovered.connect(_on_hand_hover)
 		cv.mouse_exited.connect(_on_hand_unhover.bind(cv))
 		hand_layer.add_child(cv)
@@ -304,6 +348,21 @@ func _refresh_hand() -> void:
 		cv.block_mark = inst["uid"] in block_sel
 		cv.selected = inst["uid"] == sel_hand
 		hand_views.append(cv)
+
+
+## La mano nell'ordine scelto dal giocatore; le carte nuove vanno in fondo.
+func _ordered_hand() -> Array:
+	var hand: Array = eng.state.players[HUMAN].hand
+	var out: Array = []
+	for uid in hand_order:
+		for inst in hand:
+			if inst["uid"] == uid:
+				out.append(inst)
+	for inst in hand:
+		if not out.has(inst):
+			out.append(inst)
+	hand_order = out.map(func(x): return x["uid"])
+	return out
 
 
 func _on_hand_hover(view: CardView) -> void:
@@ -461,6 +520,7 @@ func _update_prompt() -> void:
 		prompt_title.text = "FINE"
 		prompt_label.text = "Partita conclusa"
 		return
+	_maybe_phase_banner(kind, mine)
 	if not mine:
 		prompt_title.text = "TURNO CPU" if eng.state.active == CPU else "ATTENDI"
 		prompt_label.text = "L'avversario gioca…" if eng.state.active == CPU else "L'avversario sta decidendo…"
@@ -501,7 +561,7 @@ func _update_prompt() -> void:
 			var t := eng.state.find_unit(int(cb2["target"]))
 			prompt_title.text = "DIFENDITI"
 			var verdict := "passa: il difensore cade" if a.atk() > t.def() + tot else "regge"
-			prompt_label.text = "Tocca le carte da usare come Block coperti (scudo dorato).\nATK %d contro DEF %d + Block %d: %s." % [a.atk(), t.def(), tot, verdict]
+			prompt_label.text = "Tocca le carte da usare come Block coperti, o trascinale sul campo.\nATK %d contro DEF %d + Block %d: %s." % [a.atk(), t.def(), tot, verdict]
 			for cv in hand_views:
 				cv.highlight = UIKit.GOLD
 			_mark_combat(cb2)
@@ -586,9 +646,9 @@ func _main_prompt() -> void:
 			ready += 1
 	var lines: PackedStringArray = []
 	if playable > 0:
-		lines.append("• %d %s (bordo verde): toccala due volte." % [playable, "carta giocabile" if playable == 1 else "carte giocabili"])
+		lines.append("• %d %s (bordo verde): trascinala sul campo o toccala due volte." % [playable, "carta giocabile" if playable == 1 else "carte giocabili"])
 	if ready > 0:
-		lines.append("• %d %s (bordo azzurro): toccalo e scegli il bersaglio." % [ready, "combattente pronto" if ready == 1 else "combattenti pronti"])
+		lines.append("• %d %s (bordo azzurro): trascinalo su un nemico.\n• Trascina le carte nella mano per riordinarle." % [ready, "combattente pronto" if ready == 1 else "combattenti pronti"])
 	if eng.technique_available(HUMAN, false):
 		lines.append("• Tecnica del Leader disponibile.")
 	if lines.is_empty():
@@ -800,6 +860,274 @@ func _act(a: Dictionary) -> void:
 	target_list = []
 	await _play_events()
 	refresh()
+
+
+# ------------------------------------------------------------------ trascinamento
+
+func _on_hand_pressed(cv: CardView, at: Vector2) -> void:
+	if _busy():
+		_on_hand_clicked(cv)
+		return
+	drag = {"kind": "card", "view": cv, "uid": cv.get_meta("uid"), "start": at, "offset": at - cv.global_position, "active": false}
+
+
+func _on_unit_pressed(v: UnitView, at: Vector2) -> void:
+	# si trascina solo un proprio combattente pronto ad attaccare; per il resto vale il tocco
+	if _busy() or eng.decision_kind() != "main" or v.unit.owner != HUMAN or not eng.can_attack(HUMAN, v.uid):
+		_on_unit_clicked(v)
+		return
+	drag = {"kind": "unit", "view": v, "uid": v.uid, "start": at, "active": false}
+
+
+func _input(ev: InputEvent) -> void:
+	if drag.is_empty():
+		return
+	if ev is InputEventMouseMotion:
+		var pos: Vector2 = get_global_mouse_position()
+		if not drag["active"] and pos.distance_to(drag["start"]) > 12.0:
+			_begin_drag()
+		if drag["active"]:
+			_update_drag(pos)
+	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not ev.pressed:
+		var d0 := drag
+		drag = {}
+		get_viewport().set_input_as_handled()
+		if not d0["active"]:
+			if not is_instance_valid(d0["view"]):
+				return
+			if d0["kind"] == "card":
+				_on_hand_clicked(d0["view"])
+			else:
+				_on_unit_clicked(d0["view"])
+			return
+		_end_drag(d0, get_global_mouse_position())
+
+
+func _begin_drag() -> void:
+	drag["active"] = true
+	if drag_tip == null:
+		drag_tip = UIKit.label("", 17, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+		drag_tip.add_theme_color_override("font_outline_color", Color.BLACK)
+		drag_tip.add_theme_constant_override("outline_size", 6)
+		drag_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		drag_tip.size = Vector2(320, 30)
+		drag_tip.z_index = 60
+		fx.add_child(drag_tip)
+	drag_tip.visible = true
+	if drag["kind"] == "card":
+		var cv: CardView = drag["view"]
+		cv.z_index = 40
+		cv.scale = Vector2(1.06, 1.06)
+		_show_zoom(cv.printing_id)
+		var inst := _hand_inst(drag["uid"])
+		if eng.decision_kind() == "main" and eng.can_play(HUMAN, inst):
+			sel_hand = drag["uid"]
+			_update_table()
+			for uid in eng.targets_for_card(HUMAN, inst["id"]):
+				if unit_views.has(uid):
+					unit_views[uid].highlight = UIKit.GOLD
+					unit_views[uid].label_text = "RILASCIA QUI"
+	else:
+		if drag_line == null:
+			drag_line = Line2D.new()
+			drag_line.width = 6.0
+			drag_line.default_color = Color(1, 0.35, 0.3, 0.9)
+			drag_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+			drag_line.end_cap_mode = Line2D.LINE_CAP_ROUND
+			fx.add_child(drag_line)
+		drag_line.visible = true
+		sel_attacker = drag["uid"]
+		for u in eng.state.players[CPU].units():
+			if unit_views.has(u.uid):
+				unit_views[u.uid].highlight = Color(1, 0.35, 0.3)
+	UIKit.sfx("hover")
+
+
+func _update_drag(pos: Vector2) -> void:
+	drag_tip.position = pos + Vector2(-160, -70)
+	if drag["kind"] == "card":
+		var cv: CardView = drag["view"]
+		if is_instance_valid(cv):
+			cv.global_position = pos - drag["offset"]
+		drag_tip.text = _drop_hint(drag["uid"], pos)
+	else:
+		var a := _center_of(drag["uid"])
+		drag_line.points = PackedVector2Array([a, pos])
+		var t := _unit_at(pos)
+		var tu := eng.state.find_unit(t) if t >= 0 else null
+		var au := eng.state.find_unit(drag["uid"])
+		if tu != null and tu.owner == CPU and au != null:
+			var wins := au.atk() > tu.def()
+			drag_tip.text = "Attacca: %d vs %d · %s" % [au.atk(), tu.def(), ("-1 SIGILLO" if tu.is_leader else "CADE") if wins else "REGGE"]
+		else:
+			drag_tip.text = "Rilascia su un nemico per attaccare"
+
+
+func _drop_hint(uid: int, pos: Vector2) -> String:
+	if _over_hand(pos):
+		return "Rilascia per riordinare la mano"
+	var inst := _hand_inst(uid)
+	match eng.decision_kind():
+		"main":
+			if not eng.can_play(HUMAN, inst):
+				return _hint_for_card(inst["id"])
+			var targets := eng.targets_for_card(HUMAN, inst["id"])
+			if targets.is_empty():
+				return "Rilascia sul campo per giocarla"
+			var t := _unit_at(pos)
+			return "Rilascia per giocarla su questo bersaglio" if t in targets else "Portala su un bersaglio dorato"
+		"block":
+			return "Rilascia sul campo: la usi come Block"
+		"reaction":
+			return "Rilascia sul campo per giocare la Reazione" if eng.can_react_with(HUMAN, inst) else "Ora puoi giocare solo Reazioni"
+		"discard":
+			return "Rilascia sul campo per scartarla"
+	return ""
+
+
+func _unit_at(pos: Vector2) -> int:
+	for uid in unit_views:
+		var v: UnitView = unit_views[uid]
+		if v.get_global_rect().has_point(pos):
+			return uid
+	return -1
+
+
+func _over_hand(pos: Vector2) -> bool:
+	return pos.y > H() - HAND_SIZE.y - 10 and pos.x > 40.0 + LEADER_SIZE.x and pos.x < W() - 280
+
+
+func _over_table(pos: Vector2) -> bool:
+	return table.get_global_rect().has_point(pos) and not _over_hand(pos)
+
+
+func _end_drag(d0: Dictionary, pos: Vector2) -> void:
+	if drag_tip != null:
+		drag_tip.visible = false
+	if drag_line != null:
+		drag_line.visible = false
+	var uid: int = d0["uid"]
+	if d0["kind"] == "unit":
+		sel_attacker = -1
+		var t := _unit_at(pos)
+		var tu := eng.state.find_unit(t) if t >= 0 else null
+		if tu != null and tu.owner == CPU:
+			_act({"type": "attack", "p": HUMAN, "attacker": uid, "target": t})
+		else:
+			refresh()
+		return
+	# carta dalla mano
+	if _over_hand(pos):
+		var others := 0
+		for cv in hand_views:
+			if cv.get_meta("uid") != uid and cv.global_position.x + HAND_SIZE.x * 0.5 < pos.x:
+				others += 1
+		hand_order.erase(uid)
+		hand_order.insert(mini(others, hand_order.size()), uid)
+		sel_hand = -1
+		refresh()
+		return
+	var inst := _hand_inst(uid)
+	var kind := eng.decision_kind()
+	match kind:
+		"main":
+			if not eng.can_play(HUMAN, inst):
+				UIKit.sfx("error")
+				_toast(_hint_for_card(inst["id"]))
+				sel_hand = -1
+				refresh()
+				return
+			var targets := eng.targets_for_card(HUMAN, inst["id"])
+			var t2 := _unit_at(pos)
+			if targets.is_empty():
+				if _over_table(pos) or t2 >= 0:
+					_act({"type": "play", "p": HUMAN, "uid": uid, "target": -1})
+					return
+			elif t2 in targets:
+				_act({"type": "play", "p": HUMAN, "uid": uid, "target": t2})
+				return
+			elif _over_table(pos):
+				sel_hand = uid
+				target_mode = "play"
+				target_list = targets
+				refresh()
+				return
+		"block":
+			if _over_table(pos) and not uid in block_sel:
+				block_sel.append(uid)
+				UIKit.sfx("block", 1.4)
+		"reaction":
+			if _over_table(pos) and eng.can_react_with(HUMAN, inst):
+				_act({"type": "react", "p": HUMAN, "uid": uid})
+				return
+		"discard":
+			if _over_table(pos) and not uid in discard_sel and discard_sel.size() < int(eng.state.choices[0]["n"]):
+				discard_sel.append(uid)
+	sel_hand = -1 if kind == "main" else sel_hand
+	refresh()
+
+
+# ------------------------------------------------------------------ banner delle fasi
+
+## Un banner al centro del tavolo a ogni cambio di fase: titolo grande e una riga su cosa fare.
+func _phase_banner(title: String, sub: String, col: Color) -> void:
+	var band := PanelContainer.new()
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_theme_stylebox_override("panel", UIKit.box(Color(0.02, 0.03, 0.08, 0.9), col, 16, 3))
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_child(vb)
+	var t := UIKit.label(title, 46, col, HORIZONTAL_ALIGNMENT_CENTER)
+	t.add_theme_font_override("font", UIKit.font("display"))
+	t.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.08))
+	t.add_theme_constant_override("outline_size", 8)
+	vb.add_child(t)
+	var st := UIKit.label(sub, 19, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	st.custom_minimum_size = Vector2(560, 0)
+	vb.add_child(st)
+	fx.add_child(band)
+	band.reset_size()
+	var tr := table.get_global_rect()
+	band.custom_minimum_size = Vector2(600, 0)
+	band.reset_size()
+	band.position = Vector2(tr.get_center().x - band.size.x * 0.5, table.position.y + table.mid_y - band.size.y * 0.5)
+	band.pivot_offset = band.size * 0.5
+	band.scale = Vector2(1.15, 1.15)
+	band.modulate.a = 0.0
+	var tw := band.create_tween()
+	tw.set_parallel()
+	tw.tween_property(band, "scale", Vector2.ONE, d(0.2)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(band, "modulate:a", 1.0, d(0.15))
+	tw.chain().tween_interval(d(1.9))
+	tw.chain().tween_property(band, "modulate:a", 0.0, d(0.3))
+	tw.chain().tween_callback(band.queue_free)
+
+
+func _maybe_phase_banner(kind: String, mine: bool) -> void:
+	var s := eng.state
+	var key := "%s|%d|%d|%s" % [kind, s.turn, int(s.combat.get("attacker", -1)) if not s.combat.is_empty() else -1, str(mine)]
+	if not mine:
+		key = "cpu|%d" % s.turn if s.active == CPU else ""
+	if key == "" or key == last_banner_key or s.is_over():
+		return
+	last_banner_key = key
+	if not mine:
+		_phase_banner("TURNO AVVERSARIO", "La CPU gioca le sue carte e può attaccarti: tieniti pronto a difenderti.", Color(1, 0.5, 0.45))
+		return
+	match kind:
+		"main":
+			if target_mode == "" and sel_hand < 0:
+				_phase_banner("IL TUO TURNO", "Trascina le carte col bordo verde sul campo per giocarle. Trascina un combattente pronto su un nemico per attaccare.", UIKit.GOLD)
+		"intercept":
+			_phase_banner("INTERCETTA?", "Un nemico ti attacca: tocca un tuo Personaggio pronto per metterlo in mezzo, oppure lascia passare.", UIKit.ACCENT)
+		"block":
+			_phase_banner("BLOCK", "Scarta dalla mano le carte che vuoi usare per difenderti: ognuna aggiunge il suo valore Block alla DEF.", UIKit.GOLD)
+		"reaction":
+			_phase_banner("REAZIONI", "Puoi giocare una Tattica Reazione (bordo viola) per cambiare il combattimento, oppure Passa.", Color(0.75, 0.55, 1.0))
+		"discard":
+			_phase_banner("SCARTA", "Hai più di 6 carte: scegli quali carte scartare dalla mano.", Color(1, 0.5, 0.45))
 
 
 # ------------------------------------------------------------------ CPU
@@ -1022,13 +1350,13 @@ func _uname(uid: int) -> String:
 
 
 func _log(s: String) -> void:
-	var l := UIKit.label(s, 14, UIKit.MUTED)
+	var l := UIKit.label(s, 14, Color(0.78, 0.82, 0.95))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.clip_text = true
 	l.custom_minimum_size = Vector2(256, 0)
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	log_box.add_child(l)
-	while log_box.get_child_count() > 6:
+	while log_box.get_child_count() > 5:
 		var c := log_box.get_child(0)
 		log_box.remove_child(c)
 		c.queue_free()

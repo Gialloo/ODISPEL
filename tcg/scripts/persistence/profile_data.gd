@@ -36,7 +36,7 @@ func defaults() -> Dictionary:
 		"first_wins": {},
 		"match_in_progress": false,
 		"tutorial": {"done": false, "pages_seen": 0},
-		"settings": {"master_volume": 0.8, "sfx_volume": 0.8, "music_volume": 0.6, "audio": true, "anim_speed": 1.0, "fast_mode": false, "default_difficulty": "normal", "resolution": "1280x720", "fullscreen": false},
+		"settings": {"master_volume": 0.8, "sfx_volume": 0.8, "music_volume": 0.6, "audio": true, "anim_speed": 1.0, "fast_mode": false, "default_difficulty": "normal", "resolution": "1280x720", "fullscreen": false, "fps": "auto"},
 	}
 
 

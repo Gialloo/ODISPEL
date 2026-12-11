@@ -1,0 +1,38 @@
+games: 3780  time: 3.6s  rules: default
+average global turns: 16.6  (min 9, max 43)
+  deck_out_losses: 413
+  sum_attacks: 60682
+  sum_blocks: 4350
+  sum_counter_kills: 1254
+  sum_destroyed: 22532
+  sum_redirects: 2206
+  sum_seals_broken: 27195
+  sum_techniques: 4443
+config                 W     L    D    T   win% (of W+L)
+A1  BALANCED      235    45    0    0    83.9
+A2  BALANCED      232    48    0    0    82.9
+A3  BALANCED      222    58    0    0    79.3
+A2  ENERGY        210    70    0    0    75.0
+A1  ENERGY        200    80    0    0    71.4
+A3  ENERGY        195    85    0    0    69.6
+A1  DRAW          185    95    0    0    66.1
+A2  DRAW          177   103    0    0    63.2
+A3  DRAW          176   104    0    0    62.9
+D2  BALANCED      176   104    0    0    62.9
+D3  BALANCED      147   133    0    0    52.5
+D2  DRAW          144   136    0    0    51.4
+X1  BALANCED      144   136    0    0    51.4
+X3  BALANCED      124   156    0    0    44.3
+D2  ENERGY        119   161    0    0    42.5
+D3  ENERGY        117   163    0    0    41.8
+X2  BALANCED      115   165    0    0    41.1
+X1  DRAW          114   166    0    0    40.7
+D3  DRAW          107   173    0    0    38.2
+D1  BALANCED      104   176    0    0    37.1
+X3  ENERGY        102   178    0    0    36.4
+D1  DRAW           99   181    0    0    35.4
+X1  ENERGY         82   198    0    0    29.3
+X2  DRAW           79   201    0    0    28.2
+D1  ENERGY         62   218    0    0    22.1
+X3  DRAW           57   223    0    0    20.4
+X2  ENERGY         56   224    0    0    20.0

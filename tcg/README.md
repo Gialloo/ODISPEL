@@ -1,4 +1,4 @@
-# Digital TCG 1.1
+# Digital TCG 1.3
 
 Gioco di carte collezionabili digitale, originale, in stile science fantasy. Godot 4.7.2 (Standard, GDScript), renderer `gl_compatibility`, 1280×720 orizzontale, mouse e touch. Tutto offline, nessun denaro reale, nessun pay-to-win.
 
@@ -86,6 +86,29 @@ Richiesta dell'autore: carte, effetti e azioni disponibili si vedevano poco.
 - `tools/screens.gd` ha la modalità `main` per fotografare il proprio turno (mano, carta scelta, attacco).
 
 Test dopo le modifiche: regole 120/120, economia 37/37, controllo script 0 errori.
+
+## Versione 1.2 (9/12/2026): il tavolo di gioco
+
+Richiesta dell'autore: il campo di battaglia deve essere più bello.
+
+- Tappeto da gioco disegnato (`assets/effects/arena_mat.gdshader`): due metà coi colori d'identità dei due Leader, trama esagonale incisa, cerchio al centro che ruota piano, linea d'energia con impulsi che scorrono, bordi in ombra e un riflesso che passa.
+- `scripts/ui/table_view.gd`: cornice con angoli dorati, tre slot incisi per lato (con il simbolo del set quando sono vuoti), scritte AVVERSARIO e TU, piedistallo luminoso sotto i Leader.
+- Quando scegli un Personaggio da schierare, lo slot dove entrerà pulsa con la scritta SCHIERA QUI.
+- Fuori dal tavolo lo sfondo resta il cielo stellato, senza griglia.
+
+Test dopo le modifiche: regole 120/120, controllo script 0 errori.
+
+## Versione 1.3 (9/12/2026): testi leggibili, carte trascinabili, banner delle fasi, fluidità
+
+Richiesta dell'autore: font poco chiari e scritte troppo piccole.
+
+- Font nuovo: Inter (licenza OFL, in `assets/fonts/` con la licenza). SemiBold per i testi, Bold per nomi, numeri e pulsanti, Display Black per i titoli. Si prende con `UIKit.font("text" | "bold" | "display")`.
+- Tutte le scritte dell'interfaccia un po' più grandi, con un minimo di 15 px, e un'ombra leggera sotto per staccarle dallo sfondo.
+- Carte: illustrazione più bassa per dare spazio al testo, testo a 12,5 px sulla carta intera e mai sotto i 10 px in mano, riquadro scuro dietro il testo, nomi in grassetto con contorno, costo e statistiche più grossi.
+- Carte trascinabili (richiesta dell'autore, 9/12/2026): una carta dalla mano si trascina sul campo per giocarla o su un bersaglio dorato; un combattente pronto si trascina su un nemico per attaccare (freccia rossa con l'esito previsto); nella mano si trascina per riordinarla (l'ordine è solo visivo). Nel Block, nelle Reazioni e nello scarto trascinare sul campo vale come scegliere la carta. Il tocco funziona come prima. Prova automatica con eventi del mouse veri: `tools/prova_trascina.gd` (riordino, gioca, attacca: tutte ok).
+- Banner al centro del tavolo a ogni cambio di fase, con titolo e una riga di spiegazione: IL TUO TURNO, TURNO AVVERSARIO, INTERCETTA?, BLOCK («Scarta dalla mano le carte che vuoi usare per difenderti…»), REAZIONI, SCARTA.
+- Fluidità: le illustrazioni delle carte leggono un rumore precalcolato (una texture condivisa) invece di calcolarlo per ogni pixel; impostazione «FPS massimi» (Automatico, come lo schermo, 60, 120, 144, 240, 360, illimitati). Automatico vuol dire 360 FPS senza V-Sync su PC e la frequenza dello schermo su telefono e browser, dove di più non si può. Input più reattivo (`agile_event_flushing`). Misura: `tools/prestazioni.gd` (nel container il disegno è software, i numeri servono solo a confrontare versioni).
+- Arena: nomi dei combattenti a 15 px, abilità a 12 px, etichette che si adattano alla larghezza, bonus +/- con contorno, carta ingrandita più larga (214 px), cronaca e istruzioni più grandi.
 
 ## Limiti noti
 

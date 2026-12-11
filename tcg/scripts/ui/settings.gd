@@ -49,6 +49,18 @@ func _ready() -> void:
 		fs.toggled.connect(func(v): P.set_setting("fullscreen", v))
 		rh.add_child(fs)
 		vb.add_child(rh)
+	var fh := HBoxContainer.new()
+	fh.add_child(_lab("FPS massimi"))
+	var fo := OptionButton.new()
+	var fps_names := {"auto": "Automatico", "schermo": "Come lo schermo (V-Sync)", "60": "60", "120": "120", "144": "144", "240": "240", "360": "360", "illimitati": "Illimitati"}
+	var choices: Array = P.FPS_CHOICES
+	for c in choices:
+		fo.add_item(fps_names[c])
+	fo.select(maxi(0, choices.find(String(s.get("fps", "auto")))))
+	fo.custom_minimum_size = Vector2(300, 46)
+	fo.item_selected.connect(func(i): P.set_setting("fps", choices[i]))
+	fh.add_child(fo)
+	vb.add_child(fh)
 	var dh := HBoxContainer.new()
 	dh.add_child(_lab("Difficoltà predefinita"))
 	var dopt := OptionButton.new()
