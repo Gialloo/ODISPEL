@@ -1340,7 +1340,28 @@ func _toast(text: String, col: Color, hold := 1.6, bold := true) -> void:
 	var pill := PanelContainer.new()
 	pill.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.88), Color(col, 0.8), 16, 2))
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_child(l)
+	if not bold and text.contains(": "):
+		# H11: battuta come targa di metallo, nome del Champion in piccolo nel suo colore e frase in chiaro
+		var sb := MVTheme.metal_box(Color(MVTheme.OBSIDIAN, 0.92), Color(MVTheme.GOLD, 0.75), 1, 6)
+		sb.border_width_left = 4
+		sb.border_color = Color(MVTheme.GOLD, 0.75)
+		sb.set_content_margin_all(10)
+		pill.add_theme_stylebox_override("panel", sb)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 2)
+		var who := UIKit.label(text.get_slice(": ", 0), 12, col, HORIZONTAL_ALIGNMENT_LEFT)
+		who.add_theme_font_override("font", UIKit.font("bold"))
+		who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		who.custom_minimum_size = Vector2(RIGHT_W - 40, 0)
+		vb.add_child(who)
+		l.text = "«" + text.substr(text.find(": ") + 2) + "»"
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.add_theme_color_override("font_color", Color("ECEAF4"))
+		l.custom_minimum_size = Vector2(RIGHT_W - 40, 0)
+		vb.add_child(l)
+		pill.add_child(vb)
+	else:
+		pill.add_child(l)
 	# i messaggi ancora visibili salgono di una riga: non si sovrappongono mai
 	_toasts = _toasts.filter(func(t): return is_instance_valid(t))
 	while _toasts.size() >= 2:   # al massimo due messaggi alla volta: il più vecchio sparisce subito

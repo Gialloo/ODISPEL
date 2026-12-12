@@ -69,7 +69,7 @@ func _show() -> void:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", MVTheme.metal_box(Color(MVTheme.OBSIDIAN, 0.92), Color(MVTheme.GOLD, 0.7), 2, 8))
 	panel.position = Vector2(40, 84)
-	panel.size = Vector2(vs.x * 0.52, vs.y - 190)
+	panel.custom_minimum_size = Vector2(vs.x * 0.52, 0)   # alto quanto il testo: niente vuoto sotto
 	holder.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
@@ -81,6 +81,15 @@ func _show() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(vs.x * 0.52 - 30, 0)
 	v.add_child(body)
+	# pallini di avanzamento: pagina attuale in oro, già viste in argento
+	var dots := HBoxContainer.new()
+	dots.add_theme_constant_override("separation", 8)
+	for i in PAGES.size():
+		var d := ColorRect.new()
+		d.custom_minimum_size = Vector2(28 if i == page else 12, 6)
+		d.color = MVTheme.GOLD_LIGHT if i == page else (MVTheme.SILVER_TEXT if i < page else Color(MVTheme.COLD_SILVER, 0.4))
+		dots.add_child(d)
+	v.add_child(dots)
 	var ex := _examples(page).filter(func(c): return not c.is_empty())
 	var cw := 150.0 if ex.size() >= 3 else 180.0
 	var x := vs.x * 0.52 + 70

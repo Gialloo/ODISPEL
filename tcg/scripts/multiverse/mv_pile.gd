@@ -44,10 +44,19 @@ func _draw() -> void:
 		for i in total:
 			var on := i < count
 			var r := Rect2(Vector2(0, 22 + i * step), Vector2(cw, chh))
-			_back(r, not on)
+			# H11: carta coperta di traverso con lo stemma del Sigillo; spezzato = stemma spento e incrinato
+			draw_style_box(MVTheme.metal_box(Color("1E202B") if on else Color("15161D", 0.7), Color(MVTheme.GOLD, 0.8) if on else Color(MVTheme.COLD_SILVER, 0.35), 1, 4), r)
+			var sc := r.get_center()
+			var hs := minf(r.size.y * 0.36, 9.0)
+			var sh := PackedVector2Array([sc + Vector2(-hs, -hs), sc + Vector2(hs, -hs), sc + Vector2(hs, hs * 0.25), sc + Vector2(0, hs * 1.15), sc + Vector2(-hs, hs * 0.25)])
+			draw_colored_polygon(sh, MVTheme.GOLD if on else Color(0.12, 0.12, 0.16))
+			draw_polyline(sh + PackedVector2Array([sh[0]]), MVTheme.GOLD_LIGHT if on else Color(MVTheme.COLD_SILVER, 0.6), 1.2, true)
 			if on:
-				draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(r.size.x - 8, 3)), Color(MVTheme.GOLD_LIGHT, 0.85))
-		draw_string(b, Vector2(0, 16), label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, UIKit.GOLD)
+				draw_line(r.position + Vector2(6, 3), Vector2(sc.x - hs - 4, r.position.y + 3), Color(MVTheme.GOLD_LIGHT, 0.5), 1.0)
+				draw_line(Vector2(sc.x + hs + 4, r.position.y + 3), Vector2(r.end.x - 6, r.position.y + 3), Color(MVTheme.GOLD_LIGHT, 0.5), 1.0)
+			else:
+				draw_polyline(PackedVector2Array([sc + Vector2(-hs * 0.3, -hs), sc + Vector2(hs * 0.2, -hs * 0.2), sc + Vector2(-hs * 0.15, hs * 0.3), sc + Vector2(hs * 0.25, hs * 1.0)]), Color(0.9, 0.35, 0.3, 0.8), 1.4, true)
+		draw_string(b, Vector2(0, 16), "%s %d/%d" % [label, count, total], HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, MVTheme.GOLD_LIGHT)
 		return
 	# pila: fino a 6 strati di spessore
 	var layers := clampi(int(ceil(count / 8.0)), 0 if count == 0 else 1, 6)
