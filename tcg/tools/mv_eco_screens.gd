@@ -83,6 +83,13 @@ func _run() -> void:
 	change_scene_to_file(UIKit.SCENES["settings"])
 	await _wait(4)
 	await _shot("10_settings")
+	change_scene_to_file(UIKit.SCENES["mv_tutorial"])
+	await _wait(4)
+	for i in 6:   # tutorial del Multiverse, una schermata per pagina
+		current_scene.page = i
+		current_scene._show()
+		await _wait(3)
+		await _shot("11_tutorial_%d" % (i + 1))
 	if backup == null:
 		pd.data.erase("mv")
 	else:

@@ -376,5 +376,18 @@
  "COUNTER · ATK %d": "CONTRATTACCO · ATK %d",
  "SPIKES · DEF %d": "SPINE · DEF %d",
  "COUNTER": "CONTRATTACCO",
- "KW_COUNTER": "Quando viene attaccato, contrattacca con il suo ATK: se l'ATK è uguale o più alto della DEF dell'attaccante, l'attaccante è distrutto."
+ "KW_COUNTER": "Quando viene attaccato, contrattacca con il suo ATK: se l'ATK è uguale o più alto della DEF dell'attaccante, l'attaccante è distrutto.",
+ "Next": "Avanti",
+ "TUT_MV_GOAL_T": "Obiettivo",
+ "TUT_MV_GOAL": "Ogni giocatore guida un Champion. Il Champion è protetto dai Sigilli (5 per i Champion di Expansion 0).\n\nOgni attacco riuscito contro il Champion spezza un Sigillo. Quando un Champion non ha più Sigilli, il prossimo attacco riuscito lo sconfigge e vinci.\n\nVinci anche se l'avversario deve pescare da un mazzo vuoto.",
+ "TUT_MV_ENERGY_T": "Energia e Sviluppo",
+ "TUT_MV_ENERGY": "Non ci sono carte Energia. La tua Energia è 1 al primo turno, poi cresce di 1 a ogni turno fino a 10, e si ricarica all'inizio di ogni turno.\n\nAll'inizio del turno spendi 2 Punti Sviluppo: peschi 2 carte, peschi 1 carta e prendi 1 Energia extra, oppure prendi 2 Energia extra. L'Energia extra vale solo per quel turno.",
+ "TUT_MV_CARDS_T": "Carte",
+ "TUT_MV_CARDS": "I Personaggi hanno costo, ATK e DEF. Nel tuo campo ne stanno al massimo 5. Entrano esausti, a meno che non abbiano SCATTO.\n\nGli Equipaggiamenti si attaccano a un tuo Personaggio e lo rendono più forte.\n\nLe Tecniche sono effetti da usare una volta: quelle PRINCIPALE nel tuo turno, quelle REAZIONE nel turno dell'avversario, quando ti attacca.",
+ "TUT_MV_ATTACK_T": "Attaccare",
+ "TUT_MV_ATTACK": "Nei primi due turni della partita nessuno può attaccare. Attaccano i Personaggi pronti e il tuo Champion; chi attacca si esaurisce.\n\nPuoi attaccare i Personaggi avversari esausti (con BRECCIA anche quelli pronti) oppure il Champion. Contro un Personaggio, un ATK uguale o più alto della sua DEF lo distrugge. Contro il Champion, l'ATK deve arrivare all'ATK del Champion per spezzare un Sigillo.\n\nUn Personaggio pronto con INTERCETTA impedisce ai tuoi Personaggi di attaccare il suo Champion.",
+ "TUT_MV_DEFEND_T": "Difendersi",
+ "TUT_MV_DEFEND": "Quando ti attaccano puoi rispondere con le carte in mano: BLOCCO abbassa l'ATK di chi attacca, le Tecniche REAZIONE hanno i loro effetti, e DEVIA sposta l'attacco su un altro bersaglio (una volta sola per attacco).\n\nCONTRATTACCO risponde con l'ATK, SPINE con la DEF: se il valore è uguale o più alto della DEF di chi attacca, l'attaccante è distrutto. Con entrambe, sceglie chi difende.",
+ "TUT_MV_CONTROLS_T": "Comandi",
+ "TUT_MV_CONTROLS": "Trascina una carta dalla mano al campo per giocarla. Trascina un tuo Personaggio su un bersaglio per attaccare.\n\nTocca una carta per leggerla nel riquadro a sinistra; tieni il mouse su una parola chiave per sapere cosa fa.\n\nIn battaglia, il pulsante ? mostra le regole in breve quando vuoi."
 }

@@ -57,11 +57,11 @@ func _ready() -> void:
 	add_child(left)
 	var right := _menu_panel(tr("EXPLORE"), MVTheme.GOLD_LIGHT, [
 		["Story", "mv_story", Color("FF7A8A")], ["Leaders", "mv_leaders", Color("E8C77E")], ["Profile", "profile", Color("5FD49A")],
-		["Tutorial", "tutorial", Color("9BE15D")], ["Settings", "settings", Color("AEB9C6")], ["Exit", "", Color("FF5C5C")]])
+		["Tutorial", "mv_tutorial", Color("9BE15D")], ["Settings", "settings", Color("AEB9C6")], ["Exit", "", Color("FF5C5C")]])
 	right.position = Vector2(vs.x - 28 - 290, 196 + oy * 0.6)
 	add_child(right)
 	if not UIKit.profile().pd.data["tutorial"].get("done", false):
-		var tip := UIKit.label("Prima partita? Apri il Tutorial: 7 pagine brevi.", 16, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		var tip := UIKit.label("Prima partita? Apri il Tutorial: 6 pagine brevi.", 16, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 		tip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		tip.offset_top = -32
 		add_child(tip)

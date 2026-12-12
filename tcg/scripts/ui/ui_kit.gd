@@ -29,6 +29,7 @@ const SCENES := {
 	"mv_season": "res://scenes/mv_season/mv_season.tscn",
 	"mv_leaders": "res://scenes/mv_leaders/mv_leaders.tscn",
 	"mv_story": "res://scenes/mv_story/mv_story.tscn",
+	"mv_tutorial": "res://scenes/mv_tutorial/mv_tutorial.tscn",   # regole 0.6 (il tutorial qui sopra è del Digital TCG 1.x)
 }
 
 static var _theme: Theme

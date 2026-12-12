@@ -1619,12 +1619,17 @@ func _layout_viewer(left_w: float, bottom: float) -> void:
 	v.position = Vector2((left_w - vw) * 0.5 - 6, 0)
 	viewer.add_child(v)
 	var pw := left_w - 28.0
+	# testo in uno scorrimento di altezza fissa: un'abilità lunga non finisce più sopra il registro
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(6, vh + 6)
+	sc.size = Vector2(pw + 10, bottom - 54 - vh - 14)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.mouse_filter = Control.MOUSE_FILTER_PASS
+	viewer.add_child(sc)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 4)
-	vb.position = Vector2(6, vh + 6)
-	vb.size = Vector2(pw, bottom - 54 - vh - 14)
-	vb.clip_contents = true
-	viewer.add_child(vb)
+	vb.custom_minimum_size = Vector2(pw, 0)
+	sc.add_child(vb)
 	var ac: Color = MVCardView.ARCH_COLORS.get(String(cd.get("arch", "")), UIKit.ACCENT)
 	var nm := UIKit.label(MVCards.name(cd), 16, Color.WHITE)
 	nm.add_theme_font_override("font", UIKit.font("bold"))

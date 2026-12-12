@@ -123,5 +123,19 @@
  "Server online": "Online server",
  "KW_REDIRECT": "Move the attack to another legal target. An attack can be redirected only once.",
  "KW_REACTION": "A Technique you play during your opponent's turn, when an attack is declared.",
- "KW_COUNTER": "When attacked, it strikes back with its ATK: if ATK is equal to or higher than the attacker's DEF, the attacker is destroyed."
+ "KW_COUNTER": "When attacked, it strikes back with its ATK: if ATK is equal to or higher than the attacker's DEF, the attacker is destroyed.",
+ "Next": "Next",
+ "TUT_MV_GOAL_T": "Goal",
+ "TUT_MV_GOAL": "Each player leads a Champion. The Champion is protected by Seals (5 for the Champions of Expansion 0).\n\nEvery successful attack on the Champion breaks one Seal. When a Champion has no Seals left, the next successful attack defeats it and you win.\n\nYou also win if your opponent has to draw from an empty deck.",
+ "TUT_MV_ENERGY_T": "Energy and Development",
+ "TUT_MV_ENERGY": "There are no Energy cards. Your Energy is 1 on your first turn, then grows by 1 each turn up to 10, and refills at the start of every turn.\n\nAt the start of your turn you spend 2 Development Points: draw 2 cards, draw 1 and get 1 extra Energy, or get 2 extra Energy. Extra Energy lasts only that turn.",
+ "TUT_MV_CARDS_T": "Cards",
+ "TUT_MV_CARDS": "Characters have a cost, ATK and DEF. Up to 5 can be on your field. They enter exhausted, unless they have RUSH.\n\nEquipment is attached to one of your Characters and makes it stronger.\n\nTechniques are one-shot effects: MAIN ones on your turn, REACTION ones on your opponent's turn, when you are attacked.",
+ "TUT_MV_ATTACK_T": "Attacking",
+ "TUT_MV_ATTACK": "Nobody can attack in the first two turns of the game. Ready Characters and your Champion can attack; whoever attacks becomes exhausted.\n\nYou can attack exhausted opposing Characters (BREACH can hit Ready ones too) or the Champion. Against a Character, ATK equal to or higher than its DEF destroys it. Against the Champion, ATK must reach the Champion's ATK to break a Seal.\n\nA Ready Character with INTERCEPT stops your Characters from attacking its Champion.",
+ "TUT_MV_DEFEND_T": "Defending",
+ "TUT_MV_DEFEND": "When you are attacked you can answer with cards from your hand: BLOCK lowers the attacker's ATK, REACTION Techniques have their own effects, and REDIRECT moves the attack to another target (only once per attack).\n\nCOUNTER strikes back with ATK, SPIKES with DEF: if the value is equal to or higher than the attacker's DEF, the attacker is destroyed. With both, the defender chooses.",
+ "TUT_MV_CONTROLS_T": "Controls",
+ "TUT_MV_CONTROLS": "Drag a card from your hand onto the field to play it. Drag one of your Characters onto a target to attack.\n\nTap a card to read it in the panel on the left; hold the mouse on a keyword to see what it does.\n\nIn battle, the ? button shows the rules in short at any time.",
+ "Prima partita? Apri il Tutorial: 6 pagine brevi.": "First match? Open the Tutorial: 6 short pages."
 }
