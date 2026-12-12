@@ -739,7 +739,7 @@ func _h11_frame(r: Rect2, k: float) -> void:
 func _rarity_gem(c: Vector2, k: float) -> void:
 	var n := _rar()
 	var txt := String(card.get("rarity", "C")) if not variant else String(card.get("rarity", "C"))
-	var cols := [Color("5E5C70"), Color("6F7088"), Color("8C7650"), Color("5B4794"), Color("9C7843"), Color("A2804A"), Color("1A1610")]
+	var cols := [Color("5E5C70"), Color("6F7088"), Color("8C7650"), Color("3F4A94"), Color("9C7843"), Color("A2804A"), Color("1A1610")]
 	var edge := [Color("A9A7BC"), Color("C9C7D6"), MVTheme.GOLD_LIGHT, MVTheme.ARCANE_LIGHT, MVTheme.GOLD_LIGHT, MVTheme.GOLD_LIGHT, MVTheme.GOLD_LIGHT]
 	var w := (10.0 + 3.0 * txt.length()) * k
 	var h := 8.0 * k

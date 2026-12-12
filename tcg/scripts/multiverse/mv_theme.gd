@@ -9,21 +9,21 @@ extends RefCounted
 const OBSIDIAN := Color("11131B")        # fondo
 const GRAPHITE := Color("292B38")        # superfici, metallo scuro
 const COLD_SILVER := Color("77758D")     # bordi, incisioni (contrasto ~4,3:1 su Obsidian: non per testi piccoli)
-const ARCANE := Color("6848A5")          # accento arcano strutturale: incisioni, vetro energetico
+const ARCANE := Color("3F4AA8")          # indaco arcano (scelta dell'autore 12/12/2026, al posto del viola): accento strutturale: incisioni, vetro energetico
 const GOLD := Color("B58B55")            # oro antico: Champion, rarità, prestigio
 
 # Derivati (stessa famiglia, per leggibilità)
 const STONE := Color("1A1C27")           # pietra tecnologica del pavimento
 const SILVER_TEXT := Color("C9C7D6")     # testi secondari: Cold Silver schiarito, contrasto > 9:1
 const GOLD_LIGHT := Color("E2C28E")      # oro dei testi e dei filetti accesi
-const ARCANE_LIGHT := Color("9C7FE0")    # luce arcana (bagliori brevi, mai testi lunghi)
+const ARCANE_LIGHT := Color("8592E8")    # luce indaco (bagliori brevi, mai testi lunghi)
 
 # Funzionali (mai da soli: sempre con icona o testo). Restano quelli di mv_battle (Emerald, Crimson,
 # Azure per l'Energy) e la modalità daltonici: l'H11 vuole accenti «funzionali».
 const ENERGY := Color(0.3, 0.72, 1.0)
 
 # Fazioni: tinta del lato del campo, sempre attenuata (l'H11 chiede accenti, non pareti colorate).
-# DECEPTION usa un viola più acceso e caldo dell'Arcane Violet dell'interfaccia, così non si confondono.
+# DECEPTION tiene il suo viola di Fazione; l'interfaccia ora è indaco (12/12/2026), così non si confondono più.
 const FACTION := {"AS": Color("D2492F"), "DO": Color("D8B25A"), "DE": Color("A35BE0")}
 
 

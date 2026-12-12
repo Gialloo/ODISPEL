@@ -295,6 +295,8 @@ static func header_band(parent: Control, accent: Color = GOLD, height: float = 6
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bg := TextureRect.new()
 	bg.texture = _grad([[0.0, Color(0.22, 0.15, 0.44, 0.97)], [0.45, Color(0.08, 0.1, 0.22, 0.96)], [1.0, Color(0.05, 0.06, 0.14, 0.9)]])
+	if _in_h11(parent):   # schermate Multiverse (tema H11): grafite e indaco al posto del viola
+		bg.texture = _grad([[0.0, Color(MVTheme.ARCANE.darkened(0.45), 0.97)], [0.45, Color(MVTheme.GRAPHITE, 0.96)], [1.0, Color(MVTheme.OBSIDIAN, 0.92)]])
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_SCALE
@@ -511,3 +513,13 @@ static func music(fn: String, a = null, b = null) -> void:
 		n.call(fn, a)
 	else:
 		n.call(fn)
+
+
+
+## Vero se il nodo (o un suo antenato) usa il tema H11 del Multiverse: il Digital TCG 1.x resta com'era.
+static func _in_h11(n: Node) -> bool:
+	while n != null:
+		if n is Control and (n as Control).theme != null:
+			return (n as Control).theme == MVTheme.battle_theme()
+		n = n.get_parent()
+	return false

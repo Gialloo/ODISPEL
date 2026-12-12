@@ -81,7 +81,7 @@ func _build() -> void:
 	var vs := get_viewport_rect().size
 	UIKit.background(self, Color(0.3, 0.7, 0.9))
 	move_child(get_child(get_child_count() - 1), 1)
-	UIKit.page_header(self, tr("ONLINE") + " · 1 vs 1", _back, UIKit.label("Closed Alpha", 16, UIKit.MUTED), Color("3FD0E0"))
+	UIKit.page_header(self, tr("ONLINE") + " · 1 vs 1", _back, UIKit.label("Closed Alpha", 16, UIKit.MUTED), MVTheme.GOLD_LIGHT)
 	status = UIKit.label("", 15, UIKit.MUTED)
 	status.position = Vector2(20, 76)
 	status.size = Vector2(vs.x - 40, 22)

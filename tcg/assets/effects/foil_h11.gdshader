@@ -4,7 +4,7 @@ shader_type canvas_item;
 // (viola arcano -> oro antico) e una trama incisa finissima. strength 0 = spento.
 uniform float strength = 0.3;
 uniform float speed = 0.25;
-uniform vec4 tint_a : source_color = vec4(0.61, 0.5, 0.88, 1.0);
+uniform vec4 tint_a : source_color = vec4(0.52, 0.57, 0.91, 1.0);
 uniform vec4 tint_b : source_color = vec4(0.89, 0.76, 0.56, 1.0);
 
 void fragment() {

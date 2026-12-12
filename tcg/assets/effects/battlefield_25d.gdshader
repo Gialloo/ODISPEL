@@ -16,7 +16,7 @@ uniform vec4 col_bottom : source_color = vec4(0.82, 0.29, 0.18, 1.0);// tua Fazi
 uniform float intensity = 1.0;              // 1 completa · 0.6 bilanciata · 0.25 competitiva
 uniform vec4 obsidian : source_color = vec4(0.067, 0.075, 0.106, 1.0);
 uniform vec4 graphite : source_color = vec4(0.161, 0.169, 0.22, 1.0);
-uniform vec4 arcane : source_color = vec4(0.408, 0.282, 0.647, 1.0);
+uniform vec4 arcane : source_color = vec4(0.247, 0.29, 0.659, 1.0);
 uniform vec4 gold : source_color = vec4(0.71, 0.545, 0.333, 1.0);
 
 float hash(float n) { return fract(sin(n) * 43758.5453); }
@@ -75,7 +75,7 @@ void fragment() {
 		// il Portale: anello monumentale dietro al campo avversario (emblema del gioco), a metà sotto l'orizzonte
 		vec2 pc = vec2((p.x - cx) / (hz * 1.15), (p.y - hz * 0.95) / (hz * 1.0));
 		float pr = length(pc);
-		col += mix(arcane.rgb, vec3(0.75, 0.7, 1.0), 0.3) * 0.18 * smoothstep(1.0, 0.0, pr) * intensity;   // dimensione dentro
+		col += mix(arcane.rgb, vec3(0.7, 0.76, 1.0), 0.3) * 0.18 * smoothstep(1.0, 0.0, pr) * intensity;   // dimensione dentro
 		float ringp = smoothstep(0.035, 0.0, abs(pr - 0.86)) + smoothstep(0.02, 0.0, abs(pr - 0.97)) * 0.6;
 		col += mix(gold.rgb, arcane.rgb, 0.25) * ringp * 0.55;
 		float spokes = step(0.92, fract(atan(pc.y, pc.x) * 12.0 / 6.2832)) * step(0.86, pr) * step(pr, 0.97);
@@ -132,7 +132,7 @@ void fragment() {
 		col += tint * 0.13 * exp(-abs(dy) * 4.5) * intensity;
 		// vetro energetico: la linea centrale
 		float ly = abs(p.y - mid);
-		col += mix(arcane.rgb, vec3(0.85, 0.82, 1.0), 0.4) * (exp(-ly * 0.5) * 0.7 + exp(-ly * 0.05) * 0.12)
+		col += mix(arcane.rgb, vec3(0.82, 0.86, 1.0), 0.4) * (exp(-ly * 0.5) * 0.7 + exp(-ly * 0.05) * 0.12)
 			* (0.85 + 0.15 * sin(p.x * 0.03 - t * 2.0));
 		// foschia verso l'orizzonte
 		col = mix(col, mix(graphite.rgb, arcane.rgb, 0.3) * 0.8, smoothstep(0.18, 0.0, v) * 0.85);

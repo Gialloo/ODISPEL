@@ -56,7 +56,7 @@ func _build() -> void:
 			UIKit.select_style(b, MVEconomy.GOLD_COL, 10)
 		tabs.add_child(b)
 	tabs.add_child(UIKit.button("+ " + tr("New deck"), _new_deck, Vector2(0, 50), 16))
-	UIKit.page_header(body, tr("DECK BUILDER"), func(): UIKit.go(get_tree(), "menu"), tabs, Color("5CA8FF"))
+	UIKit.page_header(body, tr("DECK BUILDER"), func(): UIKit.go(get_tree(), "menu"), tabs, MVTheme.GOLD_LIGHT)
 	# Leader e filtri
 	var row := HBoxContainer.new()
 	row.position = Vector2(16, 76)

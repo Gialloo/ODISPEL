@@ -44,7 +44,7 @@ func _build() -> void:
 	body.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(body)
 	var vs := get_viewport_rect().size
-	UIKit.page_header(body, tr("COLLECTION") + "  %d/%d" % [MVEconomy.distinct_owned(), MVCards.cards.size()], func(): UIKit.go(get_tree(), "menu"), MVEconomy.wallet_bar(), MVTheme.ARCANE_LIGHT)
+	UIKit.page_header(body, tr("COLLECTION") + "  %d/%d" % [MVEconomy.distinct_owned(), MVCards.cards.size()], func(): UIKit.go(get_tree(), "menu"), MVEconomy.wallet_bar(), MVTheme.GOLD_LIGHT)
 	# filtri: riga 1 = Fazione + tipo, riga 2 = rarità + solo possedute + ricerca (nessuna chip finisce sotto il pannello)
 	var fl := HBoxContainer.new()
 	fl.position = Vector2(16, 76)

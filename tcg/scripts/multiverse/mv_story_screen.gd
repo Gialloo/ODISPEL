@@ -29,7 +29,7 @@ func _build() -> void:
 	var d := MVStory.data()
 	var chs: Array = d.get("chapters", [])
 	var tag := UIKit.label(tr("Demo draft"), 15, UIKit.MUTED)
-	UIKit.page_header(body, tr("STORY") + " · " + MVStory.loc(d.get("title", "")), func(): UIKit.go(get_tree(), "menu"), tag, Color("FF7A8A"))
+	UIKit.page_header(body, tr("STORY") + " · " + MVStory.loc(d.get("title", "")), func(): UIKit.go(get_tree(), "menu"), tag, MVTheme.GOLD_LIGHT)
 	var left := VBoxContainer.new()
 	left.position = Vector2(24, 86)
 	left.add_theme_constant_override("separation", 8)

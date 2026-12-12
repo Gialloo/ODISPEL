@@ -51,7 +51,7 @@ func _ready() -> void:
 	pulse.tween_property(duel, "scale", Vector2(1.04, 1.04), 0.9).set_trans(Tween.TRANS_SINE)
 	pulse.tween_property(duel, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
 	var left := _menu_panel(tr("PLAY AND BUILD"), MVTheme.ARCANE_LIGHT, [
-		["Online", "mv_online", Color("3FD0E0")], ["Collection", "mv_collection", Color("8E7BFF")],
+		["Online", "mv_online", Color("3FD0E0")], ["Collection", "mv_collection", MVTheme.ARCANE_LIGHT],
 		["Deck Builder", "mv_deck_builder", Color("5CA8FF")], ["Shop", "mv_shop", Color("E8C77E")], ["Season", "mv_season", Color("FFB347")]])
 	left.position = Vector2(28, 196 + oy * 0.6)
 	add_child(left)

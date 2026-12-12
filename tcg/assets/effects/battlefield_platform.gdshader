@@ -10,7 +10,7 @@ uniform vec4 col_top : source_color = vec4(0.64, 0.36, 0.88, 1.0);
 uniform vec4 col_bottom : source_color = vec4(0.82, 0.29, 0.18, 1.0);
 uniform vec4 metal : source_color = vec4(0.161, 0.169, 0.22, 1.0);
 uniform vec4 gold : source_color = vec4(0.71, 0.545, 0.333, 1.0);
-uniform vec4 arcane : source_color = vec4(0.408, 0.282, 0.647, 1.0);
+uniform vec4 arcane : source_color = vec4(0.247, 0.29, 0.659, 1.0);
 
 float hash2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 
