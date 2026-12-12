@@ -84,7 +84,7 @@ var _prev_pos := {}             # posizioni del refresh precedente: servono per 
 
 
 func _ready() -> void:
-	theme = UIKit.theme()
+	theme = MVTheme.battle_theme()   # HANDOVER 11: pulsanti e pannelli in metallo scuro
 	_apply_palette()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	UIKit.background(self, Color(0.45, 0.35, 1.0), false)
@@ -151,7 +151,9 @@ func _ready() -> void:
 	else:
 		g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, agents[1] if hotseat else ai])
 	# arena ibrida (§3): Grand Arena + ambiente delle due Fazioni (in alto l'avversario, in basso tu)
-	var arena := MVArenaBG.new()
+	# HANDOVER 11 (12/12/2026): campo 2.5D Dark Fantasy Futuristico al posto dell'arena 2D (che resta nel menu)
+	var arena := MVBattlefield.new()
+	arena_bg = arena
 	arena.top_faction = String(MVCards.leader(cpu_deck["leader"]).get("arch", ""))
 	arena.bottom_faction = String(MVCards.leader(my_deck["leader"]).get("arch", ""))
 	add_child(arena)
@@ -190,23 +192,9 @@ func _leader_line(p: int, lid: String, key: String) -> void:
 	if text == "" or not is_inside_tree() or not bool(UIKit.profile().settings().get("voices", true)):
 		return
 	UIKit.music("speak", lid, MVStory.line_en(lid, key))
-	var l := UIKit.label("%s: %s" % [MVCards.name(MVCards.leader(lid)), text], 16, MVFx.LEADER_SIGNATURE.get(lid, {"col": UIKit.TEXT})["col"].lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_constant_override("outline_size", 6)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
-	var pill := PanelContainer.new()
-	pill.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.9), Color(MVFx.LEADER_SIGNATURE.get(lid, {"col": UIKit.GOLD})["col"], 0.8), 14, 2))
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.custom_minimum_size = Vector2(minf(560, W() - LEFT_W - RIGHT_W - 40), 0)
-	pill.add_child(l)
-	fx.add_child(pill)
-	pill.position = Vector2(LEFT_W + 20, 150 if p == CPU else H() - 260)
-	pill.modulate.a = 0.0
-	var tw := pill.create_tween()
-	tw.tween_property(pill, "modulate:a", 1.0, 0.2)
-	tw.tween_interval(2.6)
-	tw.tween_property(pill, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(pill.queue_free)
+	# HANDOVER 11 / audit UI-01: la battuta va nella colonna dei messaggi, mai sopra le carte del campo
+	var sig: Color = MVFx.LEADER_SIGNATURE.get(lid, {"col": UIKit.GOLD})["col"]
+	_toast("%s: %s" % [MVCards.name(MVCards.leader(lid)), text], sig.lightened(0.3), 3.0, false)
 	_boost_leader(p)
 
 
@@ -227,6 +215,7 @@ func _build_ui() -> void:
 	add_child(board)
 	table = TableView.new()
 	table.side_names = false
+	table.style = "mv"   # piattaforma dell'HANDOVER 11
 	board.add_child(table)
 	hand_box = Control.new()
 	hand_box.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -256,7 +245,7 @@ func _build_ui() -> void:
 		[func(x): deck_me = x, func(x): disc_me = x, func(x): seal_me = x, func(x): deck_op = x, func(x): disc_op = x, func(x): seal_op = x][i].call(pl)
 	insp_bg = Panel.new()
 	insp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	insp_bg.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.82), Color(SILVER, 0.16), 12, 1))
+	insp_bg.add_theme_stylebox_override("panel", MVTheme.panel_box(0.84))
 	add_child(insp_bg)
 	viewer = Control.new()
 	viewer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -281,11 +270,11 @@ func _build_ui() -> void:
 	# fondi scuri dietro ai testi (richiesta dell'autore: testi leggibili sopra qualsiasi sfondo)
 	log_bg = Panel.new()
 	log_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_bg.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.8), Color(SILVER, 0.13), 12, 1))
+	log_bg.add_theme_stylebox_override("panel", MVTheme.panel_box(0.8))
 	add_child(log_bg)
 	info_bg = Panel.new()
 	info_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	info_bg.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.85), Color(SILVER, 0.16), 12, 1))
+	info_bg.add_theme_stylebox_override("panel", MVTheme.panel_box(0.86))
 	add_child(info_bg)
 	for i in 2:
 		var nb := Panel.new()
@@ -473,7 +462,9 @@ func refresh() -> void:
 		x.visible = false
 	# tavolo: solo le due file di Personaggi
 	var trect := Rect2(fx0 - 6, y_op - 6, fw + 12, y_me + ch_ + 6 - (y_op - 6))
-	table.configure(trect, _band_y + band * 0.5, op_col, my_col)
+	table.configure(trect, _band_y + band * 0.5, MVTheme.faction(String(op.leader.card().get("arch", ""))), MVTheme.faction(String(me.leader.card().get("arch", ""))))
+	if arena_bg != null:
+		arena_bg.frame(trect, _band_y + band * 0.5)
 	table.quiet_slots = true
 	table.slots_top = []
 	table.slots_bottom = []
@@ -481,6 +472,8 @@ func refresh() -> void:
 	table.used_bottom = me.field.size()
 	table.glow_bottom = sel_card != null and String(sel_card.card["type"]) == "CH" and me.field.size() < MVGame.FIELD_SLOTS
 	table.leaders = []
+	if arena_bg != null:
+		arena_bg.champions = [[Rect2(lead_op_pos, Vector2(lw, lh)), g.active == CPU], [Rect2(lead_me_pos, Vector2(lw, lh)), g.active == HUMAN]]
 	_place(_unit_view(op.leader, Vector2(lw, lh)), op.leader, lead_op_pos, old_pos, -1)
 	_place(_unit_view(me.leader, Vector2(lw, lh)), me.leader, lead_me_pos, old_pos, 1)
 	var gap := (fw - 5 * cw) / 6.0
@@ -613,10 +606,11 @@ func refresh() -> void:
 const LEFT_W := 214.0
 const RIGHT_W := 206.0
 # Palette globale approvata dall'autore (11/12/2026): Graphite, Midnight Blue, Silver, Gold.
-const GRAPHITE := Color("11151B")                # superfici e pannelli
-const MIDNIGHT := Color("172638")                # profondità
-const SILVER := Color("AEB9C6")                  # bordi e testi secondari
-const GOLD_ACCENT := Color("C6A15B")             # solo accento: rarità, Leader, prestigio
+# HANDOVER 11 (12/12/2026): stessi ruoli, valori Dark Fantasy Futuristico da MVTheme (prima: 11151B, 172638, AEB9C6, C6A15B)
+const GRAPHITE := Color("161821")                # superfici e pannelli: tra Obsidian e Graphite
+const MIDNIGHT := MVTheme.GRAPHITE               # profondità
+const SILVER := MVTheme.SILVER_TEXT              # bordi e testi secondari
+const GOLD_ACCENT := MVTheme.GOLD                # solo accento: rarità, Champion, prestigio
 const NEUTRAL := SILVER                          # cornici e pannelli: neutri; i colori accesi solo per gli stati
 # Colori funzionali (mai usati da soli: sempre con icona o testo accanto)
 # Colori funzionali: Emerald / Crimson; con la modalità daltonici (Impostazioni) blu e arancio Okabe-Ito,
@@ -634,6 +628,8 @@ static func _apply_palette() -> void:
 	TARGET = Color("E69F00", 1.0) if cb else Color(0.9, 0.2, 0.28, 1.0)
 	TARGET_WEAK = Color("F0E442", 0.6) if cb else Color(1.0, 0.62, 0.25, 0.65)
 var _hand_top := 560.0
+var arena_bg: MVBattlefield = null
+var _line_pill: Control = null   # battuta del Champion visibile ora
 var _board_rect := Rect2()
 var _toast_top := 200.0
 var _toast_bottom := 400.0
@@ -917,7 +913,7 @@ func _btn(text: String, cb: Callable, gold := false) -> Button:
 	b.clip_text = true
 	b.custom_minimum_size = Vector2(196, 58 if gold else 48)
 	if gold:
-		UIKit.select_style(b, UIKit.GOLD, 12)   # pulsante principale: oro pieno con alone, premuto = si abbassa
+		UIKit.select_style(b, MVTheme.GOLD, 10)   # pulsante principale (oro antico, H11): oro pieno con alone, premuto = si abbassa
 		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(st, Color(1, 0.97, 0.88))   # pulsante principale: testo pieno, non attenuato
 	side.add_child(b)
@@ -1319,13 +1315,14 @@ var _toasts: Array = []
 var _band_y := 260.0
 
 
-func _toast(text: String, col: Color) -> void:
+func _toast(text: String, col: Color, hold := 1.6, bold := true) -> void:
 	text = MVCards.localize(text)
 	# messaggio su una pastiglia scura al centro della fascia tra i due campi: si legge anche sopra le carte
 	var l := UIKit.label(text, 16, col, HORIZONTAL_ALIGNMENT_CENTER)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(RIGHT_W - 34, 0)
-	l.add_theme_font_override("font", UIKit.font("bold"))
+	if bold:
+		l.add_theme_font_override("font", UIKit.font("bold"))
 	l.add_theme_constant_override("outline_size", 5)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	var pill := PanelContainer.new()
@@ -1340,18 +1337,26 @@ func _toast(text: String, col: Color) -> void:
 	fx.add_child(pill)
 	pill.reset_size()
 	var ph := pill.get_combined_minimum_size().y
-	for old in _toasts:
-		old.create_tween().tween_property(old, "position:y", old.position.y + ph + 6, _t(0.15))
-	_toasts.append(pill)
 	pill.size = Vector2(RIGHT_W - 10, ph)
-	pill.position = Vector2(W() - RIGHT_W + 1, _toast_top)
+	if not bold:
+		# battuta di un Champion: in fondo alla colonna, sopra i pulsanti; non spinge e non copre le istruzioni.
+		# Una sola alla volta: la nuova sostituisce quella ancora visibile.
+		if is_instance_valid(_line_pill):
+			_line_pill.queue_free()
+		_line_pill = pill
+		pill.position = Vector2(W() - RIGHT_W + 1, _toast_bottom - ph)
+	else:
+		for old in _toasts:
+			old.create_tween().tween_property(old, "position:y", old.position.y + ph + 6, _t(0.15))
+		_toasts.append(pill)
+		pill.position = Vector2(W() - RIGHT_W + 1, _toast_top)
 	pill.modulate.a = 0.0
 	var tw := pill.create_tween()
 	var wait := maxf(0.0, (_splash_until - Time.get_ticks_msec()) / 1000.0)
 	if wait > 0:
 		tw.tween_interval(wait)
 	tw.tween_property(pill, "modulate:a", 1.0, _t(0.12))
-	tw.tween_interval(_t(1.6))
+	tw.tween_interval(_t(hold) if hold <= 1.6 else hold)   # le battute si leggono con calma anche a velocità alta
 	tw.tween_property(pill, "modulate:a", 0.0, _t(0.35))
 	tw.tween_callback(pill.queue_free)
 

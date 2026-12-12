@@ -25,8 +25,8 @@ func set_state(k: String, n: int, tot: int, col: Color, text: String) -> void:
 
 
 func _back(r: Rect2, faded := false) -> void:
-	var base := Color(0.12, 0.09, 0.24) if not faded else Color(0.08, 0.08, 0.1, 0.5)
-	draw_style_box(UIKit.box(base, Color(arch, 0.95) if not faded else Color(1, 1, 1, 0.12), 6, 2), r)
+	var base := Color("1E202B") if not faded else Color(0.08, 0.08, 0.1, 0.5)   # H11: metallo scuro
+	draw_style_box(MVTheme.metal_box(base, Color(MVTheme.COLD_SILVER, 0.8) if not faded else Color(1, 1, 1, 0.12), 1, 6), r)
 	if not faded:
 		var c := r.get_center()
 		var s := minf(r.size.x, r.size.y) * 0.28
@@ -46,7 +46,7 @@ func _draw() -> void:
 			var r := Rect2(Vector2(0, 22 + i * step), Vector2(cw, chh))
 			_back(r, not on)
 			if on:
-				draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(r.size.x - 8, 3)), Color(UIKit.GOLD, 0.8))
+				draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(r.size.x - 8, 3)), Color(MVTheme.GOLD_LIGHT, 0.85))
 		draw_string(b, Vector2(0, 16), label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, UIKit.GOLD)
 		return
 	# pila: fino a 6 strati di spessore
@@ -64,5 +64,5 @@ func _draw() -> void:
 	# numero grande su pastiglia scura
 	var c := card.get_center()
 	draw_circle(c, 19, Color(0.01, 0.01, 0.05, 0.85))
-	draw_arc(c, 19, 0, TAU, 28, Color(arch, 0.9), 2.0, true)
+	draw_arc(c, 19, 0, TAU, 28, Color(MVTheme.GOLD, 0.9), 2.0, true)
 	draw_string(b, c + Vector2(-19, 8), str(count), HORIZONTAL_ALIGNMENT_CENTER, 38, 22, Color.WHITE)

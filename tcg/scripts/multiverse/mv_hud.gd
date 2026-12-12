@@ -7,7 +7,7 @@ extends Control
 
 const GEM_ON := Color(0.3, 0.72, 1.0)   # Azure: Energy
 const GEM_BONUS := Color(1.0, 0.6, 0.25)
-const GEM_OFF := Color("172638")   # Midnight: cella vuota
+const GEM_OFF := MVTheme.GRAPHITE   # cella vuota (H11: Graphite)
 const MAX_GEMS := 10
 
 var player: MVGame.Player = null
@@ -42,7 +42,7 @@ func _draw() -> void:
 		return
 	var r := Rect2(Vector2.ZERO, size)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
-	draw_style_box(UIKit.box(Color(Color("11151B"), 0.9), Color(arch, 0.55 + (0.4 * pulse if active else 0.0)), 14, 3 if active else 2), r)
+	draw_style_box(MVTheme.metal_box(Color("161821", 0.92), Color(MVTheme.GOLD_LIGHT if active else MVTheme.COLD_SILVER, 0.5 + (0.45 * pulse if active else 0.0)), 2 if active else 1, 8), r)   # H11: metallo scuro, oro quando è il tuo turno
 	# filo luminoso del colore del Champion lungo il bordo alto: dà identità a ogni pannello
 	draw_rect(Rect2(16, 3, maxf(0.0, size.x - 32), 2), Color(arch, 0.85 if active else 0.5))
 	if mode == "energy":
@@ -111,7 +111,7 @@ func _seals(pos: Vector2, s: float, step: float) -> void:
 	for i in tot:
 		var c := pos + Vector2(i * step, 0)
 		var on := i < player.leader.seals
-		draw_circle(c, s, Color("C6A15B") if on else Color(0.2, 0.2, 0.25))
+		draw_circle(c, s, MVTheme.GOLD if on else Color(0.2, 0.2, 0.25))
 		draw_arc(c, s, 0, TAU, 20, Color(1, 1, 1, 0.6 if on else 0.2), 1.5, true)
 
 

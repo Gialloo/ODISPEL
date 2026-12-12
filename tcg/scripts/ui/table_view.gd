@@ -16,6 +16,7 @@ var quiet_slots := false      # Multiverse: slot vuoti appena accennati, compaio
 var glow_bottom := false       # slot liberi accesi (stai per schierare un Personaggio)
 var mid_y := 0.0
 var side_names := true      # scritte AVVERSARIO / TU (la battaglia Multiverse non le usa: disposizione alla Shadowverse)
+var style := ""             # "mv": piattaforma Dark Fantasy Futuristica di MULTIVERSE (HANDOVER 11); "" = Digital TCG 1.x
 
 
 func _ready() -> void:
@@ -24,7 +25,11 @@ func _ready() -> void:
 	mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mat.show_behind_parent = true
 	var m := ShaderMaterial.new()
-	m.shader = UIKit.shader("arena_mat")
+	m.shader = UIKit.shader("battlefield_platform" if style == "mv" else "arena_mat")
+	if style == "mv":
+		m.set_shader_parameter("metal", MVTheme.GRAPHITE)
+		m.set_shader_parameter("gold", MVTheme.GOLD)
+		m.set_shader_parameter("arcane", MVTheme.ARCANE)
 	mat.material = m
 	add_child(mat)
 
@@ -53,6 +58,9 @@ func _process(_d: float) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
+	if style == "mv":
+		_draw_mv()
+		return
 	# cornice doppia: bordo scuro, filo luminoso, angoli dorati
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(0.02, 0.02, 0.05, 0.9), 26, 6), r.grow(3))
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(0.55, 0.65, 1.0, 0.35), 26, 2), r)
@@ -106,3 +114,30 @@ func _corners(r: Rect2, col: Color, len: float) -> void:
 		var dv: Vector2 = dirs[i]
 		draw_line(p, p + Vector2(dv.x * len, 0), col, w, true)
 		draw_line(p, p + Vector2(0, dv.y * len), col, w, true)
+
+
+## BattlefieldSlot (HANDOVER 11 §9): la cornice è nello shader della piattaforma; qui solo gli slot.
+## Slot vuoto: incisione d'argento freddo con il rombo arcano al centro, appena visibile.
+## Slot dove puoi schierare: filetto d'oro che pulsa + scritta (mai solo il colore).
+func _draw_mv() -> void:
+	var f := UIKit.font("bold")
+	var t := Time.get_ticks_msec() / 1000.0
+	for side in 2:
+		var arr: Array = slots_top if side == 0 else slots_bottom
+		var used: int = used_top if side == 0 else used_bottom
+		for i in arr.size():
+			if i < used:
+				continue
+			var sr: Rect2 = arr[i]
+			var lit := side == 1 and glow_bottom and i == used
+			var a := 0.6 + 0.4 * sin(t * 4.0 + i) if lit else 1.0
+			var edge := Color(MVTheme.GOLD_LIGHT, 0.9 * a) if lit else Color(MVTheme.COLD_SILVER, 0.22)
+			draw_style_box(UIKit.box(Color(MVTheme.OBSIDIAN, 0.28 if not lit else 0.4), edge, 8, 2 if lit else 1), sr)
+			# angoli incisi
+			_corners(sr.grow(-5), Color(edge, edge.a * (1.0 if lit else 1.4)), 10.0)
+			var c2 := sr.get_center()
+			var k := 14.0
+			var pts := PackedVector2Array([c2 + Vector2(0, -k), c2 + Vector2(k * 0.62, 0), c2 + Vector2(0, k), c2 + Vector2(-k * 0.62, 0), c2 + Vector2(0, -k)])
+			draw_polyline(pts, Color(MVTheme.ARCANE_LIGHT if not lit else MVTheme.GOLD_LIGHT, 0.22 if not lit else 0.9 * a), 1.5, true)
+			if lit:
+				draw_string(f, Vector2(sr.position.x, sr.end.y - 14), tr("SCHIERA QUI"), HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, 14, Color(1, 1, 1, a))
