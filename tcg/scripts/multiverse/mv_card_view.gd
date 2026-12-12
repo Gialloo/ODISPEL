@@ -22,7 +22,7 @@ static var style_h11 := true
 static var full_art := true
 ## Due proposte full art da confrontare (richiesta dell'autore, 12/12/2026): "A" targa in alto e testo in basso;
 ## "B" nome su una fascia a metà carta con ATK/DEF negli stemmi, costo nel medaglione in alto a sinistra.
-static var full_art_layout := "A"
+static var full_art_layout := "C"  # C scelta dall'autore (12/12/2026); A e B restano per confronto
 const RARITY_INDEX := {"C": 0, "UC": 1, "R": 2, "SR": 3, "SSR": 4, "UR": 5, "MR": 6}
 
 var card: Dictionary = {}
@@ -216,6 +216,10 @@ func _draw() -> void:
 	var rc: Color = RARITY_COLORS.get(String(card.get("rarity", "C")), Color.GRAY)
 	var bold := UIKit.font("bold")
 	var f := UIKit.font("text")
+	if style_h11 and full_art and full_art_layout == "C" and not _compact():
+		_fc_draw(r, k, ac)
+		_overlays(k)
+		return
 	if style_h11 and full_art and full_art_layout == "B" and not _compact():
 		_fb_draw(r, k, ac)
 		_overlays(k)
@@ -1005,3 +1009,137 @@ func _fb_draw(r: Rect2, k: float, ac: Color) -> void:
 		draw_string(bold, Vector2(box.position.x + 8 * k, box.end.y - 13 * k), MVCards.term("BLOCK") + " " + str(int(card["block"])), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(11, k, 8), MVTheme.GOLD_LIGHT)
 	if size.x >= 120:
 		draw_string(f, Vector2(10, 274) * k, "%s · EXPANSION 0" % String(card.get("id", "")), HORIZONTAL_ALIGNMENT_LEFT, 180 * k, _fs(7.5, k, 6), Color(MVTheme.SILVER_TEXT, 0.75))
+
+
+## Proposta C (scelta dall'autore il 12/12/2026 su riferimenti full art): illustrazione piena,
+## costo nello stemma in alto a sinistra, testo velato sopra la fascia del nome,
+## ATK (gemma azzurra) e DEF (scudo cremisi) ai lati del nome, tipo e rarità sotto.
+func _fc_draw(r: Rect2, k: float, ac: Color) -> void:
+	var bold := UIKit.font("bold")
+	var f := UIKit.font("text")
+	var disp := UIKit.font("display")
+	if face_up and _art != null:
+		_draw_emblem(Rect2(Vector2(4, 14) * k, Vector2(192, 150) * k))
+	_h11_frame(r, k)
+	var lw := maxf(1.0, 1.5 * k)
+	# stemma del costo: scudetto a punta con cuore Energy
+	var mc := Vector2(25, 25) * k
+	var s := 19.0 * k
+	var crest := PackedVector2Array([mc + Vector2(-s, -s), mc + Vector2(s, -s), mc + Vector2(s, s * 0.35), mc + Vector2(0, s * 1.15), mc + Vector2(-s, s * 0.35)])
+	draw_colored_polygon(crest, Color(0, 0, 0, 0.85))
+	var inner := PackedVector2Array()
+	for p in crest:
+		inner.append(mc + (p - mc) * 0.86)
+	draw_colored_polygon(inner, Color(0.07, 0.27, 0.52) if not cost_blocked else Color(0.16, 0.16, 0.2))
+	draw_polyline(crest + PackedVector2Array([crest[0]]), MVTheme.GOLD, maxf(1.0, 2.0 * k), true)
+	draw_polyline(inner + PackedVector2Array([inner[0]]), MVTheme.GOLD_LIGHT, maxf(1.0, 1.0 * k), true)
+	var cs := str(int(card.get("cost", 0)))
+	draw_string_outline(bold, mc + Vector2(-16, 8) * k, cs, HORIZONTAL_ALIGNMENT_CENTER, 32 * k, _fs(22, k, 12), maxi(2, int(3 * k)), Color(0, 0, 0, 0.85))
+	draw_string(bold, mc + Vector2(-16, 8) * k, cs, HORIZONTAL_ALIGNMENT_CENTER, 32 * k, _fs(22, k, 12), Color.WHITE if not cost_blocked else Color(1, 0.6, 0.55))
+	# fascia del nome, tinta della Fazione
+	var is_ch := String(card.get("type", "")) == "CH"
+	var band := Rect2(Vector2(4, 212) * k, Vector2(192, 30) * k)
+	draw_rect(band, Color(ac.darkened(0.62), 0.94))
+	draw_rect(Rect2(band.position, Vector2(band.size.x, band.size.y * 0.45)), Color(1, 1, 1, 0.07))
+	draw_line(band.position, band.position + Vector2(band.size.x, 0), MVTheme.GOLD, maxf(1.0, 2 * k))
+	draw_line(band.position + Vector2(0, band.size.y), band.end, Color(MVTheme.GOLD, 0.7), lw)
+	# riga del tipo sotto la fascia
+	var row := Rect2(Vector2(4, 242) * k, Vector2(192, 20) * k)
+	draw_rect(row, Color(0.035, 0.035, 0.055, 0.94))
+	var tname := tr(String(MVCards.TYPE_NAME.get(String(card.get("type", "")), "")))
+	if card.get("type") == "TC":
+		tname += " · " + MVCards.term(String(card.get("timing", "MAIN")))
+	var pfs := _fs(9, k, 7)
+	var pw := bold.get_string_size(tname, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x + 20 * k
+	var pill := Rect2(row.position + Vector2(6, 3) * k, Vector2(pw, 14 * k))
+	draw_style_box(UIKit.box(Color(0.12, 0.12, 0.16, 0.95), Color(MVTheme.GOLD, 0.85), int(7 * k), 1), pill)
+	_type_glyph(pill.position + Vector2(8, 7) * k, 3.5 * k)
+	draw_string(bold, pill.position + Vector2(14 * k, 10.5 * k), tname, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs, MVTheme.SILVER_TEXT)
+	var aname := MVCards.term(String(MVCards.ARCH_NAME.get(String(card.get("arch", "")), "")))
+	_arch_glyph(Vector2(pill.end.x + 9 * k, row.position.y + 10 * k), 3.5 * k)
+	draw_string(f, Vector2(pill.end.x + 16 * k, row.position.y + 14 * k), aname, HORIZONTAL_ALIGNMENT_LEFT, maxf(4.0, 156 * k - pill.end.x - 16 * k), pfs, MVTheme.SILVER_TEXT)
+	_rarity_gem(Vector2(176, 252) * k, k)
+	# nome al centro della fascia
+	var room := (124.0 if is_ch else 180.0) * k
+	var cx0 := band.position.x + (band.size.x - room) * 0.5
+	var nm := MVCards.name(card)
+	var nfs := _fs(16, k, 10)
+	while nfs > 9 and disp.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > room:
+		nfs -= 1
+	if disp.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x <= room or not nm.contains(" "):
+		draw_string_outline(disp, Vector2(cx0, band.position.y + band.size.y * 0.5 + nfs * 0.38), nm, HORIZONTAL_ALIGNMENT_CENTER, room, nfs, maxi(2, int(3 * k)), Color(0, 0, 0, 0.6))
+		draw_string(disp, Vector2(cx0, band.position.y + band.size.y * 0.5 + nfs * 0.38), nm, HORIZONTAL_ALIGNMENT_CENTER, room, nfs, Color("F4F1FA"))
+	else:
+		var words := nm.split(" ")
+		var best := 1
+		for i in range(1, words.size()):
+			if absi(" ".join(words.slice(0, i)).length() - nm.length() / 2) < absi(" ".join(words.slice(0, best)).length() - nm.length() / 2):
+				best = i
+		var l1 := " ".join(words.slice(0, best))
+		var l2 := " ".join(words.slice(best))
+		var fs2 := mini(nfs + 1, int(13 * k))
+		while fs2 > 7 and disp.get_string_size(l1 if l1.length() > l2.length() else l2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x > room:
+			fs2 -= 1
+		draw_string(disp, Vector2(cx0, band.position.y + band.size.y * 0.5 - 1.5 * k), l1, HORIZONTAL_ALIGNMENT_CENTER, room, fs2, Color("F4F1FA"))
+		draw_string(disp, Vector2(cx0, band.position.y + band.size.y * 0.5 + fs2 - 0.5 * k), l2, HORIZONTAL_ALIGNMENT_CENTER, room, fs2, Color("F4F1FA"))
+	if is_ch:
+		var a := int(card["atk"])
+		var d := int(card["def"])
+		if game != null and unit != null:
+			a = game.atk(unit)
+			d = game.defense(unit)
+		# ATK: gemma azzurra a goccia · DEF: scudo cremisi. Forma diversa + numero: mai solo colore.
+		var rr := 17.0 * k
+		var gc := Vector2(22, 224) * k
+		var gem := PackedVector2Array([gc + Vector2(0, -rr * 1.05), gc + Vector2(rr * 0.8, -rr * 0.1), gc + Vector2(rr * 0.55, rr * 0.7), gc + Vector2(0, rr * 0.95), gc + Vector2(-rr * 0.55, rr * 0.7), gc + Vector2(-rr * 0.8, -rr * 0.1)])
+		draw_colored_polygon(gem, Color(0, 0, 0, 0.6))
+		var gi := PackedVector2Array()
+		for p in gem:
+			gi.append(gc + (p - gc) * 0.88)
+		draw_colored_polygon(gi, Color(0.12, 0.42, 0.78))
+		draw_colored_polygon(PackedVector2Array([gi[0], gi[1], gc, gi[5]]), Color(1, 1, 1, 0.16))
+		draw_polyline(gem + PackedVector2Array([gem[0]]), MVTheme.GOLD_LIGHT, lw, true)
+		draw_string_outline(bold, gc + Vector2(-16, 7) * k, str(a), HORIZONTAL_ALIGNMENT_CENTER, 32 * k, _fs(18, k, 10), maxi(2, int(3 * k)), Color(0, 0, 0, 0.85))
+		draw_string(bold, gc + Vector2(-16, 7) * k, str(a), HORIZONTAL_ALIGNMENT_CENTER, 32 * k, _fs(18, k, 10), Color.WHITE)
+		var dc := Vector2(178, 224) * k
+		var sh := PackedVector2Array([dc + Vector2(-rr * 0.85, -rr * 0.95), dc + Vector2(0, -rr * 1.1), dc + Vector2(rr * 0.85, -rr * 0.95), dc + Vector2(rr * 0.8, rr * 0.2), dc + Vector2(0, rr * 1.0), dc + Vector2(-rr * 0.8, rr * 0.2)])
+		draw_colored_polygon(sh, Color(0, 0, 0, 0.6))
+		var si := PackedVector2Array()
+		for p in sh:
+			si.append(dc + (p - dc) * 0.88)
+		draw_colored_polygon(si, Color(0.62, 0.13, 0.14))
+		draw_polyline(sh + PackedVector2Array([sh[0]]), MVTheme.GOLD_LIGHT, lw, true)
+		draw_string_outline(bold, dc + Vector2(-16, 6) * k, str(d), HORIZONTAL_ALIGNMENT_CENTER, 32 * k, _fs(18, k, 10), maxi(2, int(3 * k)), Color(0, 0, 0, 0.85))
+		draw_string(bold, dc + Vector2(-16, 6) * k, str(d), HORIZONTAL_ALIGNMENT_CENTER, 32 * k, _fs(18, k, 10), Color.WHITE)
+	# testo velato sopra la fascia: altezza secondo il contenuto, ancorato in basso
+	var kws: Array = card.get("keywords", [])
+	var txt := MVCards.text(card)
+	var tfs := _fs(11 if txt.length() < 90 else (10 if txt.length() < 140 else 9), k, 7)
+	var kfs := _fs(11, k, 8)
+	var blk := not is_ch and int(card.get("block", -1)) > 0
+	var lines := 0
+	if txt != "":
+		lines = mini(5, f.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, 172 * k, tfs).y / (tfs * 1.12) + 0.99)
+	var h := 10 * k + lines * tfs * 1.12 + (kfs + 6 * k if not kws.is_empty() else 0.0) + (14 * k if blk else 0.0)
+	if txt == "" and kws.is_empty() and not blk:
+		h = 0
+	if h > 0 and size.x >= 120:
+		var box := Rect2(Vector2(10 * k, band.position.y - 4 * k - h), Vector2(180 * k, h))
+		draw_style_box(UIKit.box(Color(0.02, 0.02, 0.04, 0.66), Color(MVTheme.COLD_SILVER, 0.5), int(5 * k), 1), box)
+		_text_rect = box
+		var y := box.position.y + 5 * k
+		if not kws.is_empty():
+			y += kfs
+			var kt := "  ".join(kws.map(func(x): return MVCards.term(String(x))))
+			var kw_w := bold.get_string_size(kt, HORIZONTAL_ALIGNMENT_LEFT, -1, kfs).x + 8 * k
+			draw_style_box(UIKit.box(Color(MVTheme.GOLD.darkened(0.55), 0.95), Color(MVTheme.GOLD, 0.8), int(2 * k), 1), Rect2(Vector2(box.position.x + 5 * k, y - kfs - 1 * k), Vector2(minf(kw_w, 170 * k), kfs + 4 * k)))
+			draw_string(bold, Vector2(box.position.x + 9 * k, y), kt, HORIZONTAL_ALIGNMENT_LEFT, 164 * k, kfs, MVTheme.GOLD_LIGHT)
+			_kw_rects.append([Rect2(Vector2(box.position.x, y - kfs), Vector2(box.size.x, kfs + 3)), String(kws[0])])
+			y += 5 * k
+		if txt != "":
+			draw_multiline_string(f, Vector2(box.position.x + 6 * k, y + tfs), txt, HORIZONTAL_ALIGNMENT_LEFT, 172 * k, tfs, lines, Color(0.96, 0.95, 0.99))
+			y += lines * tfs * 1.12
+		if blk:
+			draw_string(bold, Vector2(box.position.x + 6 * k, y + 12 * k), MVCards.term("BLOCK") + " " + str(int(card["block"])), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(11, k, 8), MVTheme.GOLD_LIGHT)
+	if size.x >= 120:
+		draw_string(f, Vector2(18, 273) * k, "%s · EXPANSION 0" % String(card.get("id", "")), HORIZONTAL_ALIGNMENT_LEFT, 180 * k, _fs(7.5, k, 6), Color(MVTheme.SILVER_TEXT, 0.75))
