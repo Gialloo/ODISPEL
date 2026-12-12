@@ -12,7 +12,7 @@ var overlay: Control
 var _tab := "structure"   # sezione aperta: «booster» o «structure»
 
 func _ready() -> void:
-	theme = UIKit.theme()
+	theme = MVTheme.battle_theme()   # H11: stesso metallo e oro della battaglia
 	rng.randomize()
 	UIKit.background(self, Color(0.78, 0.63, 0.36))
 	MVCards.load_all()
@@ -124,7 +124,7 @@ func _show_list(did: String) -> void:
 	var panel := PanelContainer.new()
 	var ld := MVCards.leader(String(d["leader"]))
 	var col: Color = MVCardView.ARCH_COLORS.get(String(ld["arch"]), UIKit.ACCENT)
-	panel.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.97), col, 14, 2))
+	panel.add_theme_stylebox_override("panel", UIKit.box(Color(MVTheme.OBSIDIAN, 0.97), col, 14, 2))
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.offset_left = 30
 	panel.offset_right = -30
@@ -180,7 +180,7 @@ func _show_list(did: String) -> void:
 func _booster_panel(kind: String) -> PanelContainer:
 	var p := PanelContainer.new()
 	var col: Color = MVEconomy.GOLD_COL if kind == "standard" else MVEconomy.GEMS_COL
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.92), col, 12, 2))
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(MVTheme.OBSIDIAN, 0.92), col, 12, 2))
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
 	p.add_child(vb)
@@ -249,7 +249,7 @@ func _open(kind: String) -> void:
 		return
 	UIKit.sfx("pack")
 	overlay = ColorRect.new()
-	(overlay as ColorRect).color = Color(Color("11151B"), 0.96)
+	(overlay as ColorRect).color = Color(MVTheme.OBSIDIAN, 0.96)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(overlay)
 	var cs := Vector2(140, 196)

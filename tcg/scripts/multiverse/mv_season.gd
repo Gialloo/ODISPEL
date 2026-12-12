@@ -8,7 +8,7 @@ var _scroll := -1
 
 
 func _ready() -> void:
-	theme = UIKit.theme()
+	theme = MVTheme.battle_theme()   # H11: stesso metallo e oro della battaglia
 	rng.randomize()
 	var arena := MVArenaBG.new()
 	arena.cycle = true
@@ -75,7 +75,7 @@ func _build() -> void:
 	body.add_child(bottom)
 	var pp := PanelContainer.new()
 	pp.custom_minimum_size = Vector2(300, 0)
-	pp.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.94), Color(MVEconomy.GEMS_COL, 0.6), 12, 2))
+	pp.add_theme_stylebox_override("panel", UIKit.box(Color(MVTheme.OBSIDIAN, 0.94), Color(MVEconomy.GEMS_COL, 0.6), 12, 2))
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", 8)
 	pv.add_child(UIKit.section_title(tr("PREMIUM PASS"), MVEconomy.GEMS_COL, 18))
@@ -137,7 +137,7 @@ func _claim(i: int, prem: bool) -> void:
 func _missions(title: String, lst: Array) -> PanelContainer:
 	var pc := PanelContainer.new()
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pc.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.94), Color(MVEconomy.GOLD_COL, 0.55), 12, 2))
+	pc.add_theme_stylebox_override("panel", UIKit.box(Color(MVTheme.OBSIDIAN, 0.94), Color(MVEconomy.GOLD_COL, 0.55), 12, 2))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	pc.add_child(v)

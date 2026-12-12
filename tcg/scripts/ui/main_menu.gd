@@ -17,12 +17,13 @@ static var _splash_done := false   # il reveal del logo si vede una volta per av
 ## Menu principale cinematico (Art Bible §9): arena viva dietro, logo in alto, Leader in vetrina al centro,
 ## DUEL sempre evidente, il resto ai lati. Il vecchio menu a griglia è nella storia git (commit 7a26dca).
 func _ready() -> void:
-	theme = UIKit.theme()
+	theme = MVTheme.battle_theme()   # H11
 	sel_diff = UIKit.profile().settings().get("default_difficulty", "normal")
 	var vs := get_viewport_rect().size
-	var arena := MVArenaBG.new()
-	arena.cycle = true
+	# H11: lo stesso campo 2.5D della battaglia (Portale, guglie, pavimento) fa da sfondo al menu
+	var arena := MVBattlefield.new()
 	add_child(arena)
+	arena.frame(Rect2(Vector2(vs.x * 0.27, vs.y * 0.42), Vector2(vs.x * 0.46, vs.y * 0.5)), vs.y * 0.7)
 	var logo := MVLogo.new()
 	logo.size = Vector2(520, 176)
 	logo.position = Vector2(vs.x * 0.5 - 260, 6)
@@ -49,12 +50,12 @@ func _ready() -> void:
 	duel.pivot_offset = Vector2(170, 42)
 	pulse.tween_property(duel, "scale", Vector2(1.04, 1.04), 0.9).set_trans(Tween.TRANS_SINE)
 	pulse.tween_property(duel, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
-	var left := _menu_panel(tr("PLAY AND BUILD"), UIKit.ACCENT, [
+	var left := _menu_panel(tr("PLAY AND BUILD"), MVTheme.ARCANE_LIGHT, [
 		["Online", "mv_online", Color("3FD0E0")], ["Collection", "mv_collection", Color("8E7BFF")],
 		["Deck Builder", "mv_deck_builder", Color("5CA8FF")], ["Shop", "mv_shop", Color("E8C77E")], ["Season", "mv_season", Color("FFB347")]])
 	left.position = Vector2(28, 196 + oy * 0.6)
 	add_child(left)
-	var right := _menu_panel(tr("EXPLORE"), Color("FF7A8A"), [
+	var right := _menu_panel(tr("EXPLORE"), MVTheme.GOLD_LIGHT, [
 		["Story", "mv_story", Color("FF7A8A")], ["Leaders", "mv_leaders", Color("E8C77E")], ["Profile", "profile", Color("5FD49A")],
 		["Tutorial", "tutorial", Color("9BE15D")], ["Settings", "settings", Color("AEB9C6")], ["Exit", "", Color("FF5C5C")]])
 	right.position = Vector2(vs.x - 28 - 290, 196 + oy * 0.6)
@@ -76,7 +77,7 @@ func _ready() -> void:
 ## Pannello di menu: intestazione sfumata e voci con barretta colorata (stile store Shadowverse / Master Duel).
 func _menu_panel(title: String, col: Color, items: Array) -> PanelContainer:
 	var p := PanelContainer.new()
-	var sb := UIKit.box(Color(0.04, 0.05, 0.12, 0.88), Color(col, 0.65), 16, 2)
+	var sb := MVTheme.metal_box(Color(MVTheme.OBSIDIAN, 0.9), Color(MVTheme.GOLD, 0.7), 2, 8)   # H11: metallo brunito e oro
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 10
@@ -89,7 +90,12 @@ func _menu_panel(title: String, col: Color, items: Array) -> PanelContainer:
 	for it in items:
 		var key: String = it[1]
 		var cb: Callable = (func(): get_tree().quit()) if key == "" else (func(): UIKit.go(get_tree(), key))
-		v.add_child(UIKit.menu_button(it[0], cb, it[2], Vector2(266, 56), 22))
+		var mb := UIKit.menu_button(it[0], cb, it[2], Vector2(266, 56), 22)
+		for st in ["normal", "hover", "pressed"]:   # H11: grafite e argento freddo, oro al passaggio
+			var bx := MVTheme.metal_box(Color("232532") if st != "pressed" else Color("15161F"), Color(MVTheme.GOLD_LIGHT, 0.9) if st == "hover" else Color(MVTheme.COLD_SILVER, 0.75), 1 if st == "normal" else 2)
+			bx.content_margin_left = 30
+			mb.add_theme_stylebox_override(st, bx)
+		v.add_child(mb)
 	UIKit.fade_in(p)
 	return p
 

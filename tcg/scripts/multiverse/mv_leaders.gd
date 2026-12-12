@@ -4,7 +4,7 @@ extends Control
 ## storia e personalità arriveranno quando l'autore le avrà scritte.
 
 func _ready() -> void:
-	theme = UIKit.theme()
+	theme = MVTheme.battle_theme()   # H11: stesso metallo e oro della battaglia
 	var arena := MVArenaBG.new()
 	arena.cycle = true
 	add_child(arena)
@@ -22,7 +22,7 @@ func _ready() -> void:
 		var sig: Color = MVFx.LEADER_SIGNATURE[lid]["col"]
 		var p := PanelContainer.new()
 		p.custom_minimum_size = Vector2(colw, vs.y - 92)
-		p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.9), Color(sig, 0.6), 14, 2))
+		p.add_theme_stylebox_override("panel", UIKit.box(Color(MVTheme.OBSIDIAN, 0.9), Color(sig, 0.6), 14, 2))
 		row.add_child(p)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 5)

@@ -6,7 +6,7 @@ var body: Control
 
 
 func _ready() -> void:
-	theme = UIKit.theme()
+	theme = MVTheme.battle_theme()   # H11: stesso metallo e oro della battaglia
 	var arena := MVArenaBG.new()
 	arena.cycle = true
 	add_child(arena)
@@ -45,7 +45,7 @@ func _build() -> void:
 	if chs.is_empty():
 		return
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.94), Color("C6A15B", 0.7), 14, 2))
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(MVTheme.OBSIDIAN, 0.94), Color("C6A15B", 0.7), 14, 2))
 	p.position = Vector2(330, 86)
 	p.custom_minimum_size = Vector2(vs.x - 360, minf(vs.y - 100, 380))
 	p.size = Vector2(vs.x - 360, 10)   # si adatta al testo: niente cornice vuota

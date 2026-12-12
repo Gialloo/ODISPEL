@@ -399,8 +399,12 @@ func _draw_stats(k: float) -> void:
 			dc2 = Color(0.5, 1, 0.5) if cd > d else (Color(1, 0.5, 0.5) if cd < d else Color.WHITE)
 			a = ca
 			d = cd
-		_badge(Vector2(26, 256) * k, 18 * k * big, str(a), Color(0.85, 0.22, 0.2), ac2)
-		_badge(Vector2(174, 256) * k, 18 * k * big, str(d), Color(0.2, 0.45, 0.9), dc2)
+		if style_h11 and full_art:   # stessi simboli della carta C: ATK gemma azzurra, DEF scudo cremisi
+			_atk_gem(Vector2(28, 250) * k, 22 * k * big, str(a), ac2)
+			_def_shield(Vector2(172, 250) * k, 22 * k * big, str(d), dc2)
+		else:
+			_badge(Vector2(26, 256) * k, 18 * k * big, str(a), Color(0.85, 0.22, 0.2), ac2)
+			_badge(Vector2(174, 256) * k, 18 * k * big, str(d), Color(0.2, 0.45, 0.9), dc2)
 	if int(card.get("block", -1)) > 0:
 		_shield(Vector2(100, 260) * k, 16 * k, MVCards.term("BLOCK") + " " + str(int(card["block"])), k)
 	if unit != null and not unit.is_leader and unit.equip != null:
@@ -410,6 +414,9 @@ func _draw_stats(k: float) -> void:
 
 
 func _draw_leader(k: float) -> void:
+	if style_h11 and full_art:
+		_fc_leader(k)
+		return
 	var l: Dictionary = unit.card()
 	var ac := arch_color()
 	var bold := UIKit.font("bold")
@@ -453,6 +460,9 @@ func _draw_leader(k: float) -> void:
 
 
 func _draw_back(k: float) -> void:
+	if style_h11:
+		_h11_back(k)
+		return
 	draw_style_box(UIKit.box(Color(0.1, 0.08, 0.2), Color(0.55, 0.45, 0.95), int(12 * k), maxi(2, int(4 * k))), Rect2(Vector2.ZERO, size))
 	var c := size / 2.0
 	var rr := 38 * k
@@ -490,10 +500,18 @@ func _overlays(k: float) -> void:
 		_halo(r, highlight, highlight.a * pulse, k)   # alone morbido: la luce "esce" dalla carta, si vede da lontano
 		draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(highlight, highlight.a * pulse), int(12 * k), maxi(3, int(5 * k))), r.grow(3 * k))
 	if selected:
-		_halo(r, UIKit.GOLD, 0.9, k)
-		draw_style_box(UIKit.box(Color(0, 0, 0, 0), UIKit.GOLD, int(12 * k), maxi(3, int(6 * k))), r.grow(5 * k))
+		var sg := MVTheme.GOLD_LIGHT if style_h11 else UIKit.GOLD
+		_halo(r, sg, 0.9, k)
+		draw_style_box(UIKit.box(Color(0, 0, 0, 0), sg, int(12 * k), maxi(3, int(6 * k))), r.grow(5 * k))
+		if style_h11:   # H11: quattro angoli d'oro, la selezione si legge anche senza colore
+			for c: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+				var dx := 1.0 if c.x < r.get_center().x else -1.0
+				var dy := 1.0 if c.y < r.get_center().y else -1.0
+				var o: Vector2 = c + Vector2(-dx, -dy) * 6 * k
+				draw_polyline(PackedVector2Array([o + Vector2(0, dy * 16 * k), o, o + Vector2(dx * 16 * k, 0)]), Color.WHITE, maxf(2.0, 3 * k), true)
 	if _hover and interactive and not selected:
-		draw_style_box(UIKit.box(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.35), int(12 * k), 2), r)
+		var hc := Color(MVTheme.SILVER_TEXT, 0.55) if style_h11 else Color(1, 1, 1, 0.35)
+		draw_style_box(UIKit.box(Color(1, 1, 1, 0.05), hc, int(12 * k), 2), r)
 
 
 ## Cornice Fantasy-Tech secondo la rarità: più alta la rarità, più metallo, luce e movimento.
@@ -1143,3 +1161,143 @@ func _fc_draw(r: Rect2, k: float, ac: Color) -> void:
 			draw_string(bold, Vector2(box.position.x + 6 * k, y + 12 * k), MVCards.term("BLOCK") + " " + str(int(card["block"])), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(11, k, 8), MVTheme.GOLD_LIGHT)
 	if size.x >= 120:
 		draw_string(f, Vector2(18, 273) * k, "%s · EXPANSION 0" % String(card.get("id", "")), HORIZONTAL_ALIGNMENT_LEFT, 180 * k, _fs(7.5, k, 6), Color(MVTheme.SILVER_TEXT, 0.75))
+
+
+
+## Champion nello stile C: oro pieno, fascia del nome, ATK nella gemma, Sigilli come stemmi.
+func _fc_leader(k: float) -> void:
+	var l: Dictionary = unit.card()
+	var ac := arch_color()
+	var bold := UIKit.font("bold")
+	var disp := UIKit.font("display")
+	var r := Rect2(Vector2.ZERO, size)
+	_draw_emblem(Rect2(Vector2(4, 14) * k, Vector2(192, 170) * k), true)
+	# doppia cornice d'oro: il Champion è sempre la carta più preziosa del campo
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), MVTheme.GOLD, int(12 * k), maxi(3, int(5 * k))), r)
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(MVTheme.GOLD_LIGHT, 0.6), int(9 * k), maxi(1, int(1.5 * k))), r.grow(-7 * k))
+	# corona in alto al centro
+	var cc := Vector2(100, 14) * k
+	var crown := PackedVector2Array([cc + Vector2(-22, 6) * k, cc + Vector2(-22, -6) * k, cc + Vector2(-11, 1) * k, cc + Vector2(0, -10) * k, cc + Vector2(11, 1) * k, cc + Vector2(22, -6) * k, cc + Vector2(22, 6) * k])
+	draw_colored_polygon(crown, Color(0, 0, 0, 0.8))
+	draw_polyline(crown + PackedVector2Array([crown[0]]), MVTheme.GOLD_LIGHT, maxf(1.0, 1.5 * k), true)
+	draw_string(bold, cc + Vector2(-40, 20) * k, tr("CHAMPION"), HORIZONTAL_ALIGNMENT_CENTER, 80 * k, _fs(10, k, 7), MVTheme.GOLD_LIGHT)
+	# fascia del nome
+	var band := Rect2(Vector2(4, 196) * k, Vector2(192, 34) * k)
+	draw_rect(band, Color(ac.darkened(0.62), 0.94))
+	draw_rect(Rect2(band.position, Vector2(band.size.x, band.size.y * 0.45)), Color(1, 1, 1, 0.07))
+	draw_line(band.position, band.position + Vector2(band.size.x, 0), MVTheme.GOLD, maxf(1.0, 2 * k))
+	draw_line(band.position + Vector2(0, band.size.y), band.end, MVTheme.GOLD, maxf(1.0, 2 * k))
+	var room := 138.0 * k
+	var cx0 := band.position.x + 46 * k
+	var nm := MVCards.name(l)
+	var nfs := _fs(17, k, 10)
+	while nfs > 9 and disp.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > room:
+		nfs -= 1
+	if disp.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x <= room or not nm.contains(" "):
+		draw_string_outline(disp, Vector2(cx0, band.position.y + band.size.y * 0.5 + nfs * 0.38), nm, HORIZONTAL_ALIGNMENT_CENTER, room, nfs, maxi(2, int(3 * k)), Color(0, 0, 0, 0.6))
+		draw_string(disp, Vector2(cx0, band.position.y + band.size.y * 0.5 + nfs * 0.38), nm, HORIZONTAL_ALIGNMENT_CENTER, room, nfs, Color("F4F1FA"))
+	else:
+		var words := nm.split(" ")
+		var best := 1
+		for i in range(1, words.size()):
+			if absi(" ".join(words.slice(0, i)).length() - nm.length() / 2) < absi(" ".join(words.slice(0, best)).length() - nm.length() / 2):
+				best = i
+		var l1 := " ".join(words.slice(0, best))
+		var l2 := " ".join(words.slice(best))
+		var fs2 := mini(nfs + 1, int(14 * k))
+		while fs2 > 7 and disp.get_string_size(l1 if l1.length() > l2.length() else l2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x > room:
+			fs2 -= 1
+		draw_string(disp, Vector2(cx0, band.position.y + band.size.y * 0.5 - 1.5 * k), l1, HORIZONTAL_ALIGNMENT_CENTER, room, fs2, Color("F4F1FA"))
+		draw_string(disp, Vector2(cx0, band.position.y + band.size.y * 0.5 + fs2 - 0.5 * k), l2, HORIZONTAL_ALIGNMENT_CENTER, room, fs2, Color("F4F1FA"))
+	# ATK nella gemma azzurra, come le altre carte
+	var a := int(l["atk"])
+	if game != null:
+		a = game.atk(unit)
+	var rr := 19.0 * k
+	var gc := Vector2(26, 212) * k
+	var gem := PackedVector2Array([gc + Vector2(0, -rr * 1.05), gc + Vector2(rr * 0.8, -rr * 0.1), gc + Vector2(rr * 0.55, rr * 0.7), gc + Vector2(0, rr * 0.95), gc + Vector2(-rr * 0.55, rr * 0.7), gc + Vector2(-rr * 0.8, -rr * 0.1)])
+	draw_colored_polygon(gem, Color(0, 0, 0, 0.6))
+	var gi := PackedVector2Array()
+	for p in gem:
+		gi.append(gc + (p - gc) * 0.88)
+	draw_colored_polygon(gi, Color(0.12, 0.42, 0.78))
+	draw_colored_polygon(PackedVector2Array([gi[0], gi[1], gc, gi[5]]), Color(1, 1, 1, 0.16))
+	draw_polyline(gem + PackedVector2Array([gem[0]]), MVTheme.GOLD_LIGHT, maxf(1.0, 1.5 * k), true)
+	draw_string_outline(bold, gc + Vector2(-16, 7) * k, str(a), HORIZONTAL_ALIGNMENT_CENTER, 32 * k, _fs(20, k, 11), maxi(2, int(3 * k)), Color(0, 0, 0, 0.85))
+	draw_string(bold, gc + Vector2(-16, 7) * k, str(a), HORIZONTAL_ALIGNMENT_CENTER, 32 * k, _fs(20, k, 11), Color.WHITE)
+	# riga sotto: Fazione e Sigilli (stemmi pieni = rimasti, vuoti = persi)
+	var row := Rect2(Vector2(4, 230) * k, Vector2(192, 44) * k)
+	draw_rect(row, Color(0.035, 0.035, 0.055, 0.94))
+	_arch_glyph(row.position + Vector2(12, 12) * k, 4.0 * k)
+	draw_string(UIKit.font("text"), row.position + Vector2(20, 16) * k, MVCards.term(String(MVCards.ARCH_NAME.get(String(l["arch"]), ""))), HORIZONTAL_ALIGNMENT_LEFT, 90 * k, _fs(10, k, 7), MVTheme.SILVER_TEXT)
+	var n := int(unit.seals)
+	var tot := int(l["seals"])
+	draw_string(UIKit.font("text"), row.position + Vector2(100, 16) * k, tr("Seals %d/%d") % [n, tot], HORIZONTAL_ALIGNMENT_RIGHT, 84 * k, _fs(10, k, 7), MVTheme.GOLD_LIGHT)
+	var sx := 100.0 - (tot - 1) * 11.0
+	for i in tot:
+		var c := Vector2(sx + i * 22, 258) * k
+		var on := i < n
+		var sp := PackedVector2Array([c + Vector2(-7, -7) * k, c + Vector2(7, -7) * k, c + Vector2(7, 2) * k, c + Vector2(0, 9) * k, c + Vector2(-7, 2) * k])
+		draw_colored_polygon(sp, MVTheme.GOLD if on else Color(0.13, 0.13, 0.17))
+		draw_polyline(sp + PackedVector2Array([sp[0]]), MVTheme.GOLD_LIGHT if on else MVTheme.COLD_SILVER, maxf(1.0, 1.2 * k), true)
+	if not unit.ready:
+		draw_style_box(UIKit.box(Color(0.02, 0.02, 0.06, 0.4), Color(0, 0, 0, 0), int(12 * k), 0), r)
+		draw_string(bold, Vector2(0, size.y * 0.45), tr("EXHAUSTED"), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(15, k, 9), Color(1, 0.75, 0.6))
+
+
+## Dorso H11: ossidiana, Portale arcano inciso e filetto d'oro. Uguale per tutti: non rivela nulla.
+func _h11_back(k: float) -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	draw_style_box(UIKit.box(MVTheme.OBSIDIAN, MVTheme.GOLD.darkened(0.15), int(12 * k), maxi(2, int(4 * k))), r)
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(MVTheme.COLD_SILVER, 0.6), int(9 * k), maxi(1, int(1.2 * k))), r.grow(-7 * k))
+	var c := size / 2.0
+	# raggi sottili dal centro
+	for i in 16:
+		var a := TAU * i / 16.0
+		draw_line(c + Vector2.from_angle(a) * 30 * k, c + Vector2.from_angle(a) * minf(size.x, size.y) * 0.46, Color(MVTheme.ARCANE, 0.22), maxf(1.0, 1.0 * k), true)
+	var rr := minf(size.x, size.y) * 0.3
+	draw_circle(c, rr, Color(MVTheme.ARCANE, 0.18))
+	draw_arc(c, rr, 0, TAU, 48, Color(MVTheme.ARCANE_LIGHT, 0.75), maxf(1.0, 2.0 * k), true)
+	draw_arc(c, rr * 0.78, 0, TAU, 48, Color(MVTheme.GOLD, 0.7), maxf(1.0, 1.2 * k), true)
+	for i in 8:
+		var a := TAU * i / 8.0 + TAU / 16.0
+		draw_circle(c + Vector2.from_angle(a) * rr, 2.2 * k, MVTheme.GOLD_LIGHT)
+	# stella a quattro punte al centro (il simbolo del Multiverso)
+	var s := rr * 0.6
+	var star := PackedVector2Array()
+	for i in 8:
+		var a := TAU * i / 8.0 - PI / 2
+		star.append(c + Vector2.from_angle(a) * (s if i % 2 == 0 else s * 0.28))
+	draw_colored_polygon(star, Color(MVTheme.GOLD, 0.9))
+	draw_polyline(star + PackedVector2Array([star[0]]), MVTheme.GOLD_LIGHT, maxf(1.0, 1.0 * k), true)
+	# angoli incisi
+	for p in [Vector2(14, 14), Vector2(size.x / k - 14, 14), Vector2(size.x / k - 14, size.y / k - 14), Vector2(14, size.y / k - 14)]:
+		var q: Vector2 = p * k
+		draw_rect(Rect2(q - Vector2(3, 3) * k, Vector2(6, 6) * k), Color(MVTheme.GOLD, 0.8))
+
+
+func _atk_gem(gc: Vector2, rr: float, val: String, tc: Color) -> void:
+	var gem := PackedVector2Array([gc + Vector2(0, -rr * 1.05), gc + Vector2(rr * 0.8, -rr * 0.1), gc + Vector2(rr * 0.55, rr * 0.7), gc + Vector2(0, rr * 0.95), gc + Vector2(-rr * 0.55, rr * 0.7), gc + Vector2(-rr * 0.8, -rr * 0.1)])
+	draw_colored_polygon(gem, Color(0, 0, 0, 0.75))
+	var gi := PackedVector2Array()
+	for p in gem:
+		gi.append(gc + (p - gc) * 0.86)
+	draw_colored_polygon(gi, Color(0.12, 0.42, 0.78))
+	draw_colored_polygon(PackedVector2Array([gi[0], gi[1], gc, gi[5]]), Color(1, 1, 1, 0.16))
+	draw_polyline(gem + PackedVector2Array([gem[0]]), MVTheme.GOLD_LIGHT, maxf(1.5, rr * 0.09), true)
+	var fs := int(rr * 1.05)
+	draw_string_outline(UIKit.font("bold"), gc + Vector2(-rr, rr * 0.38), val, HORIZONTAL_ALIGNMENT_CENTER, rr * 2, fs, maxi(2, int(rr * 0.18)), Color(0, 0, 0, 0.85))
+	draw_string(UIKit.font("bold"), gc + Vector2(-rr, rr * 0.38), val, HORIZONTAL_ALIGNMENT_CENTER, rr * 2, fs, tc)
+
+
+func _def_shield(dc: Vector2, rr: float, val: String, tc: Color) -> void:
+	var sh := PackedVector2Array([dc + Vector2(-rr * 0.85, -rr * 0.95), dc + Vector2(0, -rr * 1.1), dc + Vector2(rr * 0.85, -rr * 0.95), dc + Vector2(rr * 0.8, rr * 0.2), dc + Vector2(0, rr * 1.0), dc + Vector2(-rr * 0.8, rr * 0.2)])
+	draw_colored_polygon(sh, Color(0, 0, 0, 0.75))
+	var si := PackedVector2Array()
+	for p in sh:
+		si.append(dc + (p - dc) * 0.86)
+	draw_colored_polygon(si, Color(0.62, 0.13, 0.14))
+	draw_polyline(sh + PackedVector2Array([sh[0]]), MVTheme.GOLD_LIGHT, maxf(1.5, rr * 0.09), true)
+	var fs := int(rr * 1.05)
+	draw_string_outline(UIKit.font("bold"), dc + Vector2(-rr, rr * 0.33), val, HORIZONTAL_ALIGNMENT_CENTER, rr * 2, fs, maxi(2, int(rr * 0.18)), Color(0, 0, 0, 0.85))
+	draw_string(UIKit.font("bold"), dc + Vector2(-rr, rr * 0.33), val, HORIZONTAL_ALIGNMENT_CENTER, rr * 2, fs, tc)

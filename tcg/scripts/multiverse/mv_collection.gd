@@ -15,7 +15,7 @@ var _sc: ScrollContainer
 
 
 func _ready() -> void:
-	theme = UIKit.theme()
+	theme = MVTheme.battle_theme()   # H11: stesso metallo e oro della battaglia
 	UIKit.background(self, Color(0.45, 0.35, 1.0))
 	MVCards.load_all()
 	search = LineEdit.new()
@@ -44,7 +44,7 @@ func _build() -> void:
 	body.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(body)
 	var vs := get_viewport_rect().size
-	UIKit.page_header(body, tr("COLLECTION") + "  %d/%d" % [MVEconomy.distinct_owned(), MVCards.cards.size()], func(): UIKit.go(get_tree(), "menu"), MVEconomy.wallet_bar(), Color("8E7BFF"))
+	UIKit.page_header(body, tr("COLLECTION") + "  %d/%d" % [MVEconomy.distinct_owned(), MVCards.cards.size()], func(): UIKit.go(get_tree(), "menu"), MVEconomy.wallet_bar(), MVTheme.ARCANE_LIGHT)
 	# filtri: riga 1 = Fazione + tipo, riga 2 = rarità + solo possedute + ricerca (nessuna chip finisce sotto il pannello)
 	var fl := HBoxContainer.new()
 	fl.position = Vector2(16, 76)
@@ -144,14 +144,14 @@ func _wrap(vb: Control, l: Label) -> void:
 
 func _side(vs: Vector2) -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.92), Color("AEB9C6", 0.4), 12, 2))
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(MVTheme.OBSIDIAN, 0.92), Color(MVTheme.COLD_SILVER, 0.6), 12, 2))
 	p.position = Vector2(vs.x - 350, 78)
 	p.size = Vector2(334, vs.y - 88)
 	body.add_child(p)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	p.add_child(vb)
-	vb.add_child(UIKit.section_title(tr("CARD DETAILS"), Color("8E7BFF"), 18))
+	vb.add_child(UIKit.section_title(tr("CARD DETAILS"), MVTheme.ARCANE_LIGHT, 18))
 	var ex := MVEconomy.excess_value()
 	var ball := UIKit.button(tr("Convert all extra copies (+%d SHARDS)") % ex, func():
 		MVEconomy.convert_all_excess()

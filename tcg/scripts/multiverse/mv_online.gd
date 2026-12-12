@@ -30,7 +30,7 @@ var _lan_pending := ""           # "host" oppure il codice/LAN da usare appena c
 
 
 func _ready() -> void:
-	theme = UIKit.theme()
+	theme = MVTheme.battle_theme()   # H11: stesso metallo e oro della battaglia
 	var arena := MVArenaBG.new()
 	arena.cycle = true
 	add_child(arena)
@@ -90,7 +90,7 @@ func _build() -> void:
 	# colonna sinistra: chi sei, mazzo, crea o entra
 	var lp := PanelContainer.new()
 	lp.position = Vector2(16, 104)
-	lp.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.94), Color("3FD0E0", 0.6), 14, 2))
+	lp.add_theme_stylebox_override("panel", UIKit.box(Color(MVTheme.OBSIDIAN, 0.94), Color("3FD0E0", 0.6), 14, 2))
 	add_child(lp)
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(minf(560, vs.x * 0.5 - 40), 0)
@@ -142,7 +142,7 @@ func _build() -> void:
 	rp.position = Vector2(vs.x * 0.5 + 10, 104)
 	rp.size = Vector2(vs.x * 0.5 - 26, 10)
 	_rp = rp
-	rp.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.94), Color("FFD479", 0.55), 14, 2))
+	rp.add_theme_stylebox_override("panel", UIKit.box(Color(MVTheme.OBSIDIAN, 0.94), Color("FFD479", 0.55), 14, 2))
 	add_child(rp)
 	room_panel = VBoxContainer.new()
 	room_panel.custom_minimum_size = Vector2(vs.x * 0.5 - 60, 0)

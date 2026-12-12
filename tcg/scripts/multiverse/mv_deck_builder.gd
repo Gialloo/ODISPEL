@@ -15,7 +15,7 @@ var search: LineEdit             # fuori da body: resta a fuoco mentre si scrive
 
 
 func _ready() -> void:
-	theme = UIKit.theme()
+	theme = MVTheme.battle_theme()   # H11: stesso metallo e oro della battaglia
 	UIKit.background(self, Color(0.3, 0.6, 1.0))
 	MVCards.load_all()
 	search = LineEdit.new()
@@ -199,7 +199,7 @@ func _new_deck() -> void:
 
 func _side(vs: Vector2) -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.92), Color("AEB9C6", 0.4), 12, 2))
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(MVTheme.OBSIDIAN, 0.92), Color(MVTheme.COLD_SILVER, 0.6), 12, 2))
 	p.position = Vector2(vs.x - 350, 78)
 	p.size = Vector2(334, vs.y - 88)
 	body.add_child(p)
