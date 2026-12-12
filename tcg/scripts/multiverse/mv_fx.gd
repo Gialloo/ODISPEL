@@ -383,3 +383,76 @@ static func manifest(parent: Control, card_rect: Rect2, col: Color, cost: int, d
 		# scanline dell'ologramma
 		var sy := cc.y - h * 0.5 + fmod(k * 3.0, 1.0) * h * 0.8
 		s.draw_line(Vector2(cc.x - r, sy), Vector2(cc.x + r, sy), Color(col.lightened(0.6), 0.35 * a), 1.0), 1.1, delay)
+
+
+# ------------------------------------------------------------------ HANDOVER 11 fase D: combattimento
+
+## TargetIndicator: mirino che si chiude sul bersaglio quando l'attacco è dichiarato (prima dello scatto).
+## Quattro angoli d'oro antico che stringono + rombo centrale; breve, non copre i numeri a lungo.
+static func target_lock(parent: Control, r: Rect2, delay: float) -> void:
+	var half := maxf(r.size.x, r.size.y) * 0.5 + 24.0
+	_shape(parent, r.get_center(), half, func(s: Control, k: float):
+		var c := s.size * 0.5
+		var g := lerpf(22.0, 2.0, ease(minf(1.0, k * 1.8), 0.3))
+		var rr := Rect2(c - r.size * 0.5, r.size).grow(g)
+		var a := 1.0 - maxf(0.0, (k - 0.7) / 0.3)
+		var col := Color(MVTheme.GOLD_LIGHT, a)
+		var L := 16.0
+		for i in 4:
+			var p: Vector2 = [rr.position, Vector2(rr.end.x, rr.position.y), rr.end, Vector2(rr.position.x, rr.end.y)][i]
+			var dv: Vector2 = [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)][i]
+			s.draw_line(p, p + Vector2(dv.x * L, 0), Color(0, 0, 0, a * 0.8), 6.0, true)
+			s.draw_line(p, p + Vector2(0, dv.y * L), Color(0, 0, 0, a * 0.8), 6.0, true)
+			s.draw_line(p, p + Vector2(dv.x * L, 0), col, 3.0, true)
+			s.draw_line(p, p + Vector2(0, dv.y * L), col, 3.0, true)
+		var d := 9.0 * (1.0 - k * 0.3)
+		s.draw_polyline(PackedVector2Array([c + Vector2(0, -d), c + Vector2(d, 0), c + Vector2(0, d), c + Vector2(-d, 0), c + Vector2(0, -d)]), Color(MVTheme.GOLD_LIGHT, a * 0.9), 2.0, true), 0.42, delay)
+
+
+## Contrattacco COUNTER (usa ATK) o SPIKES (usa DEF), H03 §8.1-8.2 e H10 §6.
+## 1. sul difensore compare il sigillo della keyword con il valore usato (testo + forma, mai solo colore);
+## 2. dal difensore parte il colpo di ritorno verso l'attaccante (lama per COUNTER, aculei per SPIKES);
+## 3. impatto sull'attaccante. Mostra solo l'esito già deciso dal motore (evento «strike_back»).
+static func strike_back(parent: Control, from_r: Rect2, to_r: Rect2, kw: String, value: int, delay: float) -> void:
+	var spikes := kw == "SPIKES"
+	var col := Color(0.35, 0.68, 1.0) if spikes else Color(0.92, 0.28, 0.26)
+	var label := ("SPIKES · DEF %d" if spikes else "COUNTER · ATK %d") % value
+	var a := from_r.get_center()
+	var b := to_r.get_center()
+	# 1. sigillo sul difensore
+	_shape(parent, a, 110, func(s: Control, k: float):
+		var c := s.size * 0.5
+		var ap := minf(1.0, k * 4.0) * (1.0 - maxf(0.0, (k - 0.75) / 0.25))
+		var rad := 34.0 + 6.0 * sin(k * PI)
+		var n := 8 if spikes else 4
+		var pts := PackedVector2Array()
+		for i in n * 2 + 1:
+			var ang := TAU * i / float(n * 2) - PI * 0.5
+			pts.append(c + Vector2.from_angle(ang) * (rad if i % 2 == 0 else rad * (0.55 if spikes else 0.78)))
+		s.draw_colored_polygon(pts, Color(0.05, 0.05, 0.08, 0.6 * ap))
+		s.draw_polyline(pts, Color(col.lightened(0.3), ap), 3.0, true)
+		var f := UIKit.font("bold")
+		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 20
+		# targhetta sopra la carta del difensore: non copre mai ATK e DEF
+		var lr := Rect2(c + Vector2(-w * 0.5, -from_r.size.y * 0.5 - 34), Vector2(w, 28))
+		s.draw_style_box(MVTheme.metal_box(Color(0.06, 0.06, 0.09, 0.92 * ap), Color(col, ap), 2, 6), lr)
+		s.draw_string(f, lr.position + Vector2(0, 20), label, HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(1, 1, 1, ap)), 0.9, delay)
+	# 2. colpo di ritorno
+	_shape(parent, (a + b) * 0.5, a.distance_to(b) * 0.5 + 40, func(s: Control, k: float):
+		var o := s.size * 0.5 - (a + b) * 0.5
+		var t := clampf((k - 0.25) / 0.4, 0.0, 1.0)
+		if t <= 0.0 or t >= 1.0:
+			return
+		var p := a.lerp(b, ease(t, 0.5)) + o
+		var dir := (b - a).normalized()
+		var nrm := Vector2(-dir.y, dir.x)
+		if spikes:
+			for i in 3:
+				var off := nrm * (i - 1) * 12.0
+				s.draw_colored_polygon(PackedVector2Array([p + off + dir * 20, p + off - dir * 14 + nrm * 6, p + off - dir * 14 - nrm * 6]), Color(col.lightened(0.4), 1.0 - t * 0.3))
+		else:
+			s.draw_line(p - dir * 40, p + dir * 12, Color(col, 0.9), 9.0, true)
+			s.draw_line(p - dir * 40, p + dir * 12, Color(1, 1, 1, 0.95), 3.0, true), 0.9, delay)
+	# 3. impatto sull'attaccante
+	ring(parent, b, 8, 70, Color(col.lightened(0.3), 1), 7.0, 0.3, delay + dur(0.55))
+	particles(parent, b, col, 18, delay + dur(0.55))

@@ -1293,6 +1293,18 @@ func _show_events() -> void:
 				_toast(tr("Champion counterattack!"), UIKit.DANGER)
 			"strike_back":
 				_toast(tr("%s strikes back") % e["unit"].name(), Color(1, 0.6, 0.4))
+				# HANDOVER 11 fase D: contrattacco visibile, con la keyword e il valore usato (COUNTER = ATK, SPIKES = DEF)
+				var su = e["unit"]
+				var sa = e["attacker"]
+				var ps = _pos_of(su)
+				var pa2 = _pos_of(sa)
+				if ps != null and pa2 != null:
+					var ssz: Vector2 = _views[su].size if _views.has(su) and is_instance_valid(_views[su]) else Vector2(110, 154)
+					var asz: Vector2 = _views[sa].size if _views.has(sa) and is_instance_valid(_views[sa]) else ssz
+					var kwv := String(e.get("kw", "COUNTER"))
+					var val := g.atk(su) if kwv == "COUNTER" else g.defense(su)
+					MVFx.strike_back(fx, Rect2(ps, ssz), Rect2(pa2, asz), kwv, val, _anim_delay + _t(0.15))
+					_anim_delay += _t(0.6)
 			"redirect":
 				_toast(tr("%s: attack redirected") % e["source"], UIKit.ACCENT)
 			"reaction":
@@ -1393,6 +1405,9 @@ func _anim_attack(a, t) -> void:
 		atw.tween_property(ar, "modulate:a", 0.0, _t(0.15))
 		atw.tween_callback(ar.queue_free)
 		_anim_delay += _t(0.4)
+	# HANDOVER 11 fase D: dichiarazione d'attacco = mirino che si chiude sul bersaglio, poi lo scatto
+	MVFx.target_lock(fx, Rect2(pt, tsz), _anim_delay)
+	_anim_delay += _t(0.18)
 	var d := _anim_delay
 	_anim_delay += _t(0.32)
 	if not a.is_leader:   # manifestazione 3D segnaposto dell'attaccante (§6), solo nei livelli Completa/Bilanciata
@@ -1412,7 +1427,7 @@ func _anim_attack(a, t) -> void:
 		_boost_leader(a.controller)
 	var vt_ref: WeakRef = weakref(vt) if vt != null else null   # la vista può sparire prima dell'impatto
 	get_tree().create_timer(d + _t(0.2)).timeout.connect(func():
-		_flash(Rect2(pt, tsz), Color(1, 1, 1, 0.75))
+		_flash(Rect2(pt, tsz), Color(1, 0.96, 0.88, 0.45))   # H11: lampo più morbido (comfort visivo)
 		# impatto diverso per tipo di attaccante (§6): sempre chiaro chi colpisce e chi è colpito
 		MVFx.impact(fx, impact, MVFx.impact_kind(a.card(), a.is_leader), MVCardView.ARCH_COLORS.get(String(a.card().get("arch", "")), UIKit.GOLD), 0.0)
 		var tv2: MVCardView = vt_ref.get_ref() if vt_ref != null else null
