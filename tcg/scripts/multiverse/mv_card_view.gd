@@ -16,6 +16,13 @@ const RARITY_COLORS := {"C": Color(0.72, 0.74, 0.8), "UC": Color(0.45, 0.85, 0.6
 ## HANDOVER 11 (12/12/2026): cornice Dark Fantasy Futuristica (CardFrame, CardCost, CardRarity, CardType).
 ## false = cornice Fantasy-Tech dell'11/12, che resta nel codice (aggiungi, non togliere).
 static var style_h11 := true
+## Richiesta dell'autore (12/12/2026, con tre esempi): layout «full art». L'illustrazione occupa tutta la carta,
+## il nome sta in una targa in alto, il testo in un riquadro semitrasparente in basso con ATK/DEF scritti.
+## false = cornice H11 con la finestra dell'illustrazione (resta nel codice).
+static var full_art := true
+## Due proposte full art da confrontare (richiesta dell'autore, 12/12/2026): "A" targa in alto e testo in basso;
+## "B" nome su una fascia a metà carta con ATK/DEF negli stemmi, costo nel medaglione in alto a sinistra.
+static var full_art_layout := "A"
 const RARITY_INDEX := {"C": 0, "UC": 1, "R": 2, "SR": 3, "SSR": 4, "UR": 5, "MR": 6}
 
 var card: Dictionary = {}
@@ -167,13 +174,16 @@ func _layout() -> void:
 	else:
 		_art.position = Vector2(8, 38) * k
 		_art.size = Vector2(184, 92) * k
+	if style_h11 and full_art and not is_leader():
+		_art.position = Vector2(4, 4) * k
+		_art.size = size - Vector2(8, 8) * k
 	if variant and not is_leader():
 		# Full Art: l'illustrazione occupa tutta la carta, le informazioni restano negli stessi posti
 		_art.position = Vector2(4, 4) * k
 		_art.size = size - Vector2(8, 8) * k
 	if _foil != null:
 		_foil.visible = face_up
-		var full := (tier() >= 4 or variant) if style_h11 else (tier() >= 3 or variant)   # H11: il riflesso resta sull'illustrazione, tranne MR e varianti
+		var full := true if (style_h11 and full_art) else ((tier() >= 4 or variant) if style_h11 else (tier() >= 3 or variant))   # H11: il riflesso resta sull'illustrazione, tranne MR e varianti
 		_foil.position = Vector2(4, 4) * k if full else _art.position
 		_foil.size = size - Vector2(8, 8) * k if full else _art.size
 	queue_redraw()
@@ -206,6 +216,14 @@ func _draw() -> void:
 	var rc: Color = RARITY_COLORS.get(String(card.get("rarity", "C")), Color.GRAY)
 	var bold := UIKit.font("bold")
 	var f := UIKit.font("text")
+	if style_h11 and full_art and full_art_layout == "B" and not _compact():
+		_fb_draw(r, k, ac)
+		_overlays(k)
+		return
+	if style_h11 and full_art:
+		_fa_draw(r, k, ac)
+		_overlays(k)
+		return
 	if style_h11:
 		_h11_card_top(r, k, ac)
 	else:
@@ -739,3 +757,251 @@ func _arch_glyph(c: Vector2, s: float) -> void:
 			draw_arc(c + Vector2(0, s * 0.7), s * 1.1, -PI * 0.8, -PI * 0.2, 12, col, w, true)
 			draw_arc(c + Vector2(0, -s * 0.7), s * 1.1, PI * 0.2, PI * 0.8, 12, col, w, true)
 			draw_circle(c, s * 0.3, col)
+
+
+
+# ------------------------------------------------------------------ layout «full art» (richiesta dell'autore, 12/12/2026)
+
+## Carta a illustrazione piena. Dall'alto: targa del nome con il tipo sotto · pendente a destra con il simbolo
+## della Fazione e la gemma del costo · illustrazione libera al centro · riquadro di vetro scuro in basso con
+## keyword, testo, una riga incisa e «ATK n / DEF n» · sotto, codice e espansione. Cornice per tipo e rarità (H11).
+## Sul campo (carta piccola) il riquadro lascia posto alle keyword grandi e ai cerchi di ATK/DEF.
+func _fa_draw(r: Rect2, k: float, ac: Color) -> void:
+	var bold := UIKit.font("bold")
+	var f := UIKit.font("text")
+	var disp := UIKit.font("display")
+	var compact := _compact()
+	if face_up and _art != null:
+		_draw_emblem(Rect2(Vector2(4, 44) * k, Vector2(192, 128 if not compact else 140) * k))
+	# ombra in alto e in basso: il testo si legge su qualsiasi illustrazione
+	for i in 6:
+		draw_rect(Rect2(Vector2(4, 4) * k, Vector2(192, (52 - i * 7) * k)), Color(0, 0, 0, 0.07))
+	_h11_frame(r, k)
+	# --- targa del nome (tutta la larghezza meno il pendente) ---
+	var plate := Rect2(Vector2(8, 8) * k, Vector2(150, 34) * k)
+	draw_style_box(UIKit.box(Color(0.05, 0.05, 0.08, 0.82), Color(MVTheme.GOLD, 0.9), int(3 * k), maxi(1, int(1.5 * k))), plate)
+	draw_rect(Rect2(plate.position + Vector2(2, 2) * k, Vector2(plate.size.x - 4 * k, plate.size.y * 0.4)), Color(1, 1, 1, 0.05))
+	var nm := MVCards.name(card)
+	var room := plate.size.x - 10 * k
+	var nfs := _fs(15, k, 10)
+	while nfs > 8 and disp.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > room:
+		nfs -= 1
+	var two := disp.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > room and nm.contains(" ")
+	var tfs := _fs(9.5, k, 7)
+	var tline := tr(String(MVCards.TYPE_NAME.get(String(card.get("type", "")), "")))
+	if card.get("type") == "TC":
+		tline += " · " + MVCards.term(String(card.get("timing", "MAIN")))
+	tline += " · " + MVCards.term(String(MVCards.ARCH_NAME.get(String(card.get("arch", "")), "")))
+	if not two:
+		draw_string(disp, plate.position + Vector2(5 * k, 4 * k + nfs), nm, HORIZONTAL_ALIGNMENT_LEFT, room, nfs, Color("F4F1FA"))
+		_type_glyph(plate.position + Vector2(9, 28) * k, 4.0 * k)
+		draw_string(f, plate.position + Vector2(16 * k, 31 * k), tline, HORIZONTAL_ALIGNMENT_LEFT, room - 12 * k, tfs, MVTheme.SILVER_TEXT)
+	else:
+		# nome lungo: due righe nella targa, il tipo passa sotto la targa
+		var words := nm.split(" ")
+		var best := 1
+		for i in range(1, words.size()):
+			if absi(" ".join(words.slice(0, i)).length() - nm.length() / 2) < absi(" ".join(words.slice(0, best)).length() - nm.length() / 2):
+				best = i
+		var l1 := " ".join(words.slice(0, best))
+		var l2 := " ".join(words.slice(best))
+		var fs2 := mini(nfs + 1, int(13 * k))
+		while fs2 > 7 and disp.get_string_size(l1 if l1.length() > l2.length() else l2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x > room:
+			fs2 -= 1
+		draw_string(disp, plate.position + Vector2(5 * k, 3 * k + fs2), l1, HORIZONTAL_ALIGNMENT_LEFT, room, fs2, Color("F4F1FA"))
+		draw_string(disp, plate.position + Vector2(5 * k, 4 * k + fs2 * 2), l2, HORIZONTAL_ALIGNMENT_LEFT, room, fs2, Color("F4F1FA"))
+		var tr2 := Rect2(Vector2(8, 43) * k, Vector2(112, 13) * k)
+		draw_style_box(UIKit.box(Color(0.05, 0.05, 0.08, 0.75), Color(0, 0, 0, 0), int(2 * k), 0), tr2)
+		_type_glyph(tr2.position + Vector2(7, 6.5) * k, 3.6 * k)
+		draw_string(f, tr2.position + Vector2(14 * k, 10 * k), tline, HORIZONTAL_ALIGNMENT_LEFT, tr2.size.x - 15 * k, tfs, MVTheme.SILVER_TEXT)
+	# --- pendente a destra: simbolo della Fazione e gemma del costo ---
+	var px := 176.0 * k
+	draw_line(Vector2(px, 6 * k), Vector2(px, 64 * k), Color(MVTheme.GOLD, 0.9), maxf(1.5, 3 * k))
+	var fc := Vector2(px, 20 * k)
+	draw_circle(fc, 12 * k, Color(0, 0, 0, 0.9))
+	draw_circle(fc, 10.5 * k, ac.darkened(0.35))
+	draw_arc(fc, 10.5 * k, 0, TAU, 28, MVTheme.GOLD_LIGHT, maxf(1.0, 1.5 * k), true)
+	_arch_glyph(fc, 5.0 * k)
+	var gc := Vector2(px, 50 * k)
+	var dr := 15.0 * k
+	var o := 3.5 * k
+	var dia := PackedVector2Array([gc + Vector2(0, -dr), gc + Vector2(dr, 0), gc + Vector2(0, dr), gc + Vector2(-dr, 0)])
+	var dia_out := PackedVector2Array([gc + Vector2(0, -dr - o), gc + Vector2(dr + o, 0), gc + Vector2(0, dr + o), gc + Vector2(-dr - o, 0)])
+	draw_colored_polygon(dia_out, Color(MVTheme.GOLD.darkened(0.35), 1.0))
+	draw_polyline(dia_out + PackedVector2Array([dia_out[0]]), MVTheme.GOLD_LIGHT, maxf(1.0, 1.2 * k), true)
+	draw_colored_polygon(dia, Color(0.07, 0.27, 0.52) if not cost_blocked else Color(0.16, 0.16, 0.2))
+	draw_colored_polygon(PackedVector2Array([dia[0], dia[1], gc, dia[3]]), Color(1, 1, 1, 0.12))
+	var cs := str(int(card.get("cost", 0)))
+	draw_string_outline(bold, gc + Vector2(-15, 6.5) * k, cs, HORIZONTAL_ALIGNMENT_CENTER, 30 * k, _fs(18, k, 11), maxi(2, int(3 * k)), Color(0, 0, 0, 0.8))
+	draw_string(bold, gc + Vector2(-15, 6.5) * k, cs, HORIZONTAL_ALIGNMENT_CENTER, 30 * k, _fs(18, k, 11), Color.WHITE if not cost_blocked else Color(1, 0.6, 0.55))
+	if compact:
+		_draw_compact_body(k, ac)
+		_draw_stats(k)
+		return
+	# --- riquadro del testo: vetro scuro con cornice d'oro antico ---
+	var box := Rect2(Vector2(9, 182) * k, Vector2(182, 82) * k)
+	draw_style_box(UIKit.box(Color(0.03, 0.03, 0.06, 0.8), Color(MVTheme.GOLD, 0.9), int(3 * k), maxi(1, int(1.5 * k))), box)
+	_text_rect = box
+	var kws: Array = card.get("keywords", [])
+	var txt := MVCards.text(card)
+	var y := box.position.y + 4 * k
+	var is_ch := String(card.get("type", "")) == "CH"
+	var stat_h := 17.0 * k if is_ch else 0.0
+	if not kws.is_empty():
+		var kfs := _fs(11.5, k, 8)
+		var kt := "  ".join(kws.map(func(x): return MVCards.term(String(x))))
+		y += kfs
+		draw_string(bold, Vector2(box.position.x + 5 * k, y), kt, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 10 * k, kfs, MVTheme.GOLD_LIGHT)
+		_kw_rects.append([Rect2(Vector2(box.position.x, y - kfs), Vector2(box.size.x, kfs + 3)), String(kws[0])])
+		y += 2 * k
+	var room_h := box.end.y - stat_h - 3 * k - y
+	if txt != "" and size.x >= 120:
+		var fs := _fs(11.5 if txt.length() < 90 else (10.5 if txt.length() < 140 else 9.5), k, 7)
+		draw_multiline_string(f, Vector2(box.position.x + 5 * k, y + fs), txt, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 10 * k, fs, maxi(1, int(room_h / (fs * 1.12))), Color(0.95, 0.94, 0.98))
+	if is_ch:
+		var ly := box.end.y - stat_h
+		draw_line(Vector2(box.position.x + 6 * k, ly), Vector2(box.end.x - 6 * k, ly), Color(MVTheme.GOLD, 0.7), maxf(1.0, 1.0 * k))
+		var a := int(card["atk"])
+		var d := int(card["def"])
+		if game != null and unit != null:
+			a = game.atk(unit)
+			d = game.defense(unit)
+		var sfs := _fs(13, k, 9)
+		var by := ly + 13.5 * k
+		var right := box.end.x - 6 * k
+		var dv := str(d)
+		var dw := bold.get_string_size(dv, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+		draw_string(bold, Vector2(right - dw, by), dv, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color(0.55, 0.78, 1.0))
+		var dl := "DEF "
+		var dlw := f.get_string_size(dl, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs - 2).x
+		draw_string(f, Vector2(right - dw - dlw, by), dl, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs - 2, MVTheme.SILVER_TEXT)
+		var mid := right - dw - dlw - 8 * k
+		draw_string(f, Vector2(mid - 4 * k, by), "/", HORIZONTAL_ALIGNMENT_LEFT, -1, sfs - 2, MVTheme.COLD_SILVER)
+		var av := str(a)
+		var aw := bold.get_string_size(av, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+		draw_string(bold, Vector2(mid - 10 * k - aw, by), av, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color(1.0, 0.5, 0.45))
+		var alw := f.get_string_size("ATK ", HORIZONTAL_ALIGNMENT_LEFT, -1, sfs - 2).x
+		draw_string(f, Vector2(mid - 10 * k - aw - alw, by), "ATK ", HORIZONTAL_ALIGNMENT_LEFT, -1, sfs - 2, MVTheme.SILVER_TEXT)
+		_rarity_gem(Vector2(box.position.x + 18 * k, ly + 9 * k), k)
+	else:
+		_rarity_gem(Vector2(box.end.x - 18 * k, box.end.y - 9 * k), k)
+		if int(card.get("block", -1)) > 0:
+			draw_string(bold, Vector2(box.position.x + 6 * k, box.end.y - 5 * k), MVCards.term("BLOCK") + " " + str(int(card["block"])), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(11, k, 8), MVTheme.GOLD_LIGHT)
+	# --- codice ed espansione, sotto il riquadro ---
+	if size.x >= 120:
+		draw_string(f, Vector2(10, 274) * k, "%s · EXPANSION 0" % String(card.get("id", "")), HORIZONTAL_ALIGNMENT_LEFT, 180 * k, _fs(7.5, k, 6), Color(MVTheme.SILVER_TEXT, 0.8))
+	if unit != null and not unit.is_leader and unit.equip != null:
+		var er := Rect2(Vector2(46, 166) * k, Vector2(108, 14) * k)
+		draw_style_box(UIKit.box(Color(0.12, 0.1, 0.05, 0.95), MVTheme.GOLD, int(4 * k), 1), er)
+		draw_string(bold, er.position + Vector2(0, 11 * k), MVCards.name(unit.equip.card), HORIZONTAL_ALIGNMENT_CENTER, er.size.x, _fs(9, k, 7), MVTheme.GOLD_LIGHT)
+
+
+
+## Proposta B: illustrazione piena nei due terzi alti; il costo in un medaglione d'oro in alto a sinistra,
+## il simbolo della Fazione in alto a destra; il nome su una fascia di metallo a metà carta, con ATK (lama) e
+## DEF (scudo) incastonati a destra; sotto, il riquadro del testo con il tipo e la rarità.
+func _fb_draw(r: Rect2, k: float, ac: Color) -> void:
+	var bold := UIKit.font("bold")
+	var f := UIKit.font("text")
+	var disp := UIKit.font("display")
+	if face_up and _art != null:
+		_draw_emblem(Rect2(Vector2(4, 20) * k, Vector2(192, 140) * k))
+	_h11_frame(r, k)
+	# medaglione del costo (cerchio d'oro inciso, cuore Energy)
+	var mc := Vector2(26, 26) * k
+	draw_circle(mc, 21 * k, Color(0, 0, 0, 0.85))
+	draw_circle(mc, 19 * k, MVTheme.GOLD.darkened(0.3))
+	for i in 8:
+		var a := TAU * i / 8.0
+		draw_line(mc + Vector2.from_angle(a) * 15 * k, mc + Vector2.from_angle(a) * 19 * k, MVTheme.GOLD_LIGHT, maxf(1.0, 1.2 * k), true)
+	draw_circle(mc, 14 * k, Color(0.07, 0.27, 0.52) if not cost_blocked else Color(0.16, 0.16, 0.2))
+	draw_arc(mc, 14 * k, 0, TAU, 32, MVTheme.GOLD_LIGHT, maxf(1.0, 1.5 * k), true)
+	var cs := str(int(card.get("cost", 0)))
+	draw_string_outline(bold, mc + Vector2(-14, 7) * k, cs, HORIZONTAL_ALIGNMENT_CENTER, 28 * k, _fs(19, k, 11), maxi(2, int(3 * k)), Color(0, 0, 0, 0.8))
+	draw_string(bold, mc + Vector2(-14, 7) * k, cs, HORIZONTAL_ALIGNMENT_CENTER, 28 * k, _fs(19, k, 11), Color.WHITE if not cost_blocked else Color(1, 0.6, 0.55))
+	# simbolo della Fazione in alto a destra
+	var fc := Vector2(176, 22) * k
+	draw_circle(fc, 13 * k, Color(0, 0, 0, 0.85))
+	draw_circle(fc, 11.5 * k, ac.darkened(0.35))
+	draw_arc(fc, 11.5 * k, 0, TAU, 28, MVTheme.GOLD_LIGHT, maxf(1.0, 1.5 * k), true)
+	_arch_glyph(fc, 5.5 * k)
+	# fascia del nome a metà carta
+	var band := Rect2(Vector2(4, 150) * k, Vector2(192, 36) * k)
+	draw_rect(band, Color(0.06, 0.06, 0.09, 0.9))
+	draw_rect(Rect2(band.position, Vector2(band.size.x, band.size.y * 0.4)), Color(1, 1, 1, 0.05))
+	draw_line(band.position, band.position + Vector2(band.size.x, 0), MVTheme.GOLD, maxf(1.0, 2 * k))
+	draw_line(band.position + Vector2(0, band.size.y), band.end, MVTheme.GOLD, maxf(1.0, 2 * k))
+	var is_ch := String(card.get("type", "")) == "CH"
+	var room := (118.0 if is_ch else 180.0) * k
+	var nm := MVCards.name(card)
+	var nfs := _fs(16, k, 10)
+	while nfs > 8 and disp.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > room:
+		nfs -= 1
+	if disp.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x <= room or not nm.contains(" "):
+		draw_string(disp, band.position + Vector2(7 * k, band.size.y * 0.5 + nfs * 0.38), nm, HORIZONTAL_ALIGNMENT_LEFT, room, nfs, Color("F4F1FA"))
+	else:
+		var words := nm.split(" ")
+		var best := 1
+		for i in range(1, words.size()):
+			if absi(" ".join(words.slice(0, i)).length() - nm.length() / 2) < absi(" ".join(words.slice(0, best)).length() - nm.length() / 2):
+				best = i
+		var l1 := " ".join(words.slice(0, best))
+		var l2 := " ".join(words.slice(best))
+		var fs2 := mini(nfs + 1, int(14 * k))
+		while fs2 > 7 and disp.get_string_size(l1 if l1.length() > l2.length() else l2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x > room:
+			fs2 -= 1
+		draw_string(disp, band.position + Vector2(7 * k, band.size.y * 0.5 - 2 * k), l1, HORIZONTAL_ALIGNMENT_LEFT, room, fs2, Color("F4F1FA"))
+		draw_string(disp, band.position + Vector2(7 * k, band.size.y * 0.5 + fs2), l2, HORIZONTAL_ALIGNMENT_LEFT, room, fs2, Color("F4F1FA"))
+	if is_ch:
+		var a := int(card["atk"])
+		var d := int(card["def"])
+		if game != null and unit != null:
+			a = game.atk(unit)
+			d = game.defense(unit)
+		# ATK: lama (rombo crimson) · DEF: scudo azzurro. Forma diversa + numero: mai solo colore.
+		var ac2 := Vector2(146, 168) * k
+		var rr := 15.0 * k
+		var blade := PackedVector2Array([ac2 + Vector2(0, -rr), ac2 + Vector2(rr * 0.85, 0), ac2 + Vector2(0, rr), ac2 + Vector2(-rr * 0.85, 0)])
+		draw_colored_polygon(blade, Color(0.62, 0.14, 0.13))
+		draw_polyline(blade + PackedVector2Array([blade[0]]), MVTheme.GOLD_LIGHT, maxf(1.0, 1.5 * k), true)
+		draw_string_outline(bold, ac2 + Vector2(-14, 6) * k, str(a), HORIZONTAL_ALIGNMENT_CENTER, 28 * k, _fs(16, k, 10), maxi(2, int(3 * k)), Color(0, 0, 0, 0.8))
+		draw_string(bold, ac2 + Vector2(-14, 6) * k, str(a), HORIZONTAL_ALIGNMENT_CENTER, 28 * k, _fs(16, k, 10), Color.WHITE)
+		var dc := Vector2(178, 168) * k
+		var sh := PackedVector2Array([dc + Vector2(-rr * 0.8, -rr * 0.85), dc + Vector2(rr * 0.8, -rr * 0.85), dc + Vector2(rr * 0.75, rr * 0.15), dc + Vector2(0, rr), dc + Vector2(-rr * 0.75, rr * 0.15)])
+		draw_colored_polygon(sh, Color(0.13, 0.3, 0.6))
+		draw_polyline(sh + PackedVector2Array([sh[0]]), MVTheme.GOLD_LIGHT, maxf(1.0, 1.5 * k), true)
+		draw_string_outline(bold, dc + Vector2(-14, 5) * k, str(d), HORIZONTAL_ALIGNMENT_CENTER, 28 * k, _fs(16, k, 10), maxi(2, int(3 * k)), Color(0, 0, 0, 0.8))
+		draw_string(bold, dc + Vector2(-14, 5) * k, str(d), HORIZONTAL_ALIGNMENT_CENTER, 28 * k, _fs(16, k, 10), Color.WHITE)
+	# riquadro del testo
+	var box := Rect2(Vector2(4, 186) * k, Vector2(192, 90) * k)
+	draw_rect(box, Color(0.035, 0.035, 0.055, 0.96))
+	_text_rect = box
+	var tfs := _fs(10, k, 7)
+	var tline := tr(String(MVCards.TYPE_NAME.get(String(card.get("type", "")), "")))
+	if card.get("type") == "TC":
+		tline += " · " + MVCards.term(String(card.get("timing", "MAIN")))
+	tline += " · " + MVCards.term(String(MVCards.ARCH_NAME.get(String(card.get("arch", "")), "")))
+	_type_glyph(box.position + Vector2(10, 9) * k, 4.0 * k)
+	draw_string(f, box.position + Vector2(18, 13) * k, tline, HORIZONTAL_ALIGNMENT_LEFT, 140 * k, tfs, MVTheme.SILVER_TEXT)
+	_rarity_gem(box.position + Vector2(174, 9) * k, k)
+	draw_line(box.position + Vector2(8, 18) * k, box.position + Vector2(184, 18) * k, Color(MVTheme.GOLD, 0.5), maxf(1.0, 1.0 * k))
+	var y := box.position.y + 21 * k
+	var kws: Array = card.get("keywords", [])
+	if not kws.is_empty():
+		var kfs := _fs(11.5, k, 8)
+		y += kfs
+		var kt := "  ".join(kws.map(func(x): return MVCards.term(String(x))))
+		var kw_w := bold.get_string_size(kt, HORIZONTAL_ALIGNMENT_LEFT, -1, kfs).x + 8 * k
+		draw_style_box(UIKit.box(Color(MVTheme.GOLD.darkened(0.55), 0.95), Color(MVTheme.GOLD, 0.8), int(2 * k), 1), Rect2(Vector2(box.position.x + 7 * k, y - kfs - 1 * k), Vector2(minf(kw_w, 178 * k), kfs + 4 * k)))
+		draw_string(bold, Vector2(box.position.x + 11 * k, y), kt, HORIZONTAL_ALIGNMENT_LEFT, 172 * k, kfs, MVTheme.GOLD_LIGHT)
+		_kw_rects.append([Rect2(Vector2(box.position.x, y - kfs), Vector2(box.size.x, kfs + 3)), String(kws[0])])
+		y += 4 * k
+	var txt := MVCards.text(card)
+	if txt != "" and size.x >= 120:
+		var fs := _fs(11.5 if txt.length() < 90 else (10.5 if txt.length() < 140 else 9.5), k, 7)
+		var room_h := box.end.y - 12 * k - y
+		draw_multiline_string(f, Vector2(box.position.x + 8 * k, y + fs), txt, HORIZONTAL_ALIGNMENT_LEFT, 176 * k, fs, maxi(1, int(room_h / (fs * 1.12))), Color(0.95, 0.94, 0.98))
+	if not is_ch and int(card.get("block", -1)) > 0:
+		draw_string(bold, Vector2(box.position.x + 8 * k, box.end.y - 13 * k), MVCards.term("BLOCK") + " " + str(int(card["block"])), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(11, k, 8), MVTheme.GOLD_LIGHT)
+	if size.x >= 120:
+		draw_string(f, Vector2(10, 274) * k, "%s · EXPANSION 0" % String(card.get("id", "")), HORIZONTAL_ALIGNMENT_LEFT, 180 * k, _fs(7.5, k, 6), Color(MVTheme.SILVER_TEXT, 0.75))

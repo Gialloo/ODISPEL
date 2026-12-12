@@ -15,6 +15,8 @@ func _run() -> void:
 		Lang.apply(a[1])
 	if a.size() > 2 and a[2] == "old":
 		MVCardView.style_h11 = false
+	if a.size() > 2 and a[2] in ["A", "B"]:
+		MVCardView.full_art_layout = a[2]
 	MVCards.load_all()
 	var root_c := Control.new()
 	root_c.theme = UIKit.theme()
