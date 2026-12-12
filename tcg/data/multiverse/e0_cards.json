@@ -1,5 +1,5 @@
 {
- "version": "E0 v1.0 (+ v1.0.2 texts for E0-010, E0-049, E0-083)",
+ "version": "E0 v1.0 (+ v1.0.2 texts for E0-010, E0-049, E0-083; v1.1 COUNTER/SPIKES)",
  "cards": [
   {
    "id": "E0-001",
@@ -103,13 +103,16 @@
    "def": 2,
    "block": null,
    "keywords": [
-    "SPIKES"
+    "COUNTER"
    ],
    "timing": null,
    "text": "",
    "text_v1_0": "",
    "name_it": "VETERANO DELLA LINEA ARSA",
-   "text_it": ""
+   "text_it": "",
+   "keywords_v1_0": [
+    "SPIKES"
+   ]
   },
   {
    "id": "E0-007",
@@ -121,12 +124,15 @@
    "atk": 2,
    "def": 2,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "COUNTER"
+   ],
    "timing": null,
    "text": "When this Character attacks, it gets +1 ATK for that combat.",
    "text_v1_0": "When this Character attacks, it gets +1 ATK for that combat.",
    "name_it": "DUELLANTE SPERICOLATO",
-   "text_it": "Quando questo Personaggio attacca, ottiene +1 ATK per quel combattimento."
+   "text_it": "Quando questo Personaggio attacca, ottiene +1 ATK per quel combattimento.",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-008",
@@ -158,13 +164,17 @@
    "def": 3,
    "block": null,
    "keywords": [
-    "MOMENTUM"
+    "MOMENTUM",
+    "COUNTER"
    ],
    "timing": null,
    "text": "",
    "text_v1_0": "",
    "name_it": "AVANGUARDIA CREMISI",
-   "text_it": ""
+   "text_it": "",
+   "keywords_v1_0": [
+    "MOMENTUM"
+   ]
   },
   {
    "id": "E0-010",
@@ -231,12 +241,15 @@
    "atk": 4,
    "def": 2,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "COUNTER"
+   ],
    "timing": null,
    "text": "On Enter: Another friendly Character gets +1 ATK until end of turn.",
    "text_v1_0": "On Enter: Another friendly Character gets +1 ATK until end of turn.",
    "name_it": "DESTRIERO INFERNALE",
-   "text_it": "All'ingresso: un altro Personaggio alleato ottiene +1 ATK fino alla fine del turno."
+   "text_it": "All'ingresso: un altro Personaggio alleato ottiene +1 ATK fino alla fine del turno.",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-014",
@@ -265,12 +278,15 @@
    "atk": 6,
    "def": 4,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "COUNTER"
+   ],
    "timing": null,
    "text": "On Enter: Other friendly Characters get +1 ATK until end of turn.",
    "text_v1_0": "On Enter: Other friendly Characters get +1 ATK until end of turn.",
    "name_it": "CORONA DI BRACI",
-   "text_it": "All'ingresso: gli altri Personaggi alleati ottengono +1 ATK fino alla fine del turno."
+   "text_it": "All'ingresso: gli altri Personaggi alleati ottengono +1 ATK fino alla fine del turno.",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-016",
@@ -573,12 +589,15 @@
    "atk": 2,
    "def": 3,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "SPIKES"
+   ],
    "timing": null,
    "text": "",
    "text_v1_0": "",
    "name_it": "GUARDIA GIURATA",
-   "text_it": ""
+   "text_it": "",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-034",
@@ -664,12 +683,15 @@
    "atk": 2,
    "def": 5,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "SPIKES"
+   ],
    "timing": null,
    "text": "On Enter: Exhaust an opposing Character with ATK 3 or less.",
    "text_v1_0": "On Enter: Exhaust an opposing Character with ATK 3 or less.",
    "name_it": "PORTATORE DELL'EDITTO",
-   "text_it": "All'ingresso: rendi Esausto un Personaggio avversario con ATK 3 o meno."
+   "text_it": "All'ingresso: rendi Esausto un Personaggio avversario con ATK 3 o meno.",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-039",
@@ -698,12 +720,15 @@
    "atk": 4,
    "def": 5,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "COUNTER"
+   ],
    "timing": null,
    "text": "When this Character attacks, if its current DEF is greater than its printed DEF, it gets +1 ATK for that combat.",
    "text_v1_0": "When this Character attacks, if its current DEF is greater than its printed DEF, it gets +1 ATK for that combat.",
    "name_it": "MARESCIALLO D'ORO",
-   "text_it": "Quando questo Personaggio attacca, se la sua DEF attuale è maggiore della DEF stampata, ottiene +1 ATK per quel combattimento."
+   "text_it": "Quando questo Personaggio attacca, se la sua DEF attuale è maggiore della DEF stampata, ottiene +1 ATK per quel combattimento.",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-041",
@@ -734,12 +759,15 @@
    "atk": 5,
    "def": 6,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "SPIKES"
+   ],
    "timing": null,
    "text": "",
    "text_v1_0": "",
    "name_it": "BASTIONE SOVRANO",
-   "text_it": ""
+   "text_it": "",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-043",
@@ -768,12 +796,15 @@
    "atk": 5,
    "def": 7,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "SPIKES"
+   ],
    "timing": null,
    "text": "On Enter: Exhaust up to two opposing Characters with ATK 3 or less.",
    "text_v1_0": "On Enter: Exhaust up to two opposing Characters with ATK 3 or less.",
    "name_it": "MAGISTRATO ETERNO",
-   "text_it": "All'ingresso: rendi Esausti fino a due Personaggi avversari con ATK 3 o meno."
+   "text_it": "All'ingresso: rendi Esausti fino a due Personaggi avversari con ATK 3 o meno.",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-045",
@@ -1178,12 +1209,15 @@
    "atk": 3,
    "def": 4,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "COUNTER"
+   ],
    "timing": null,
    "text": "",
    "text_v1_0": "",
    "name_it": "DUELLANTE FANTASMA",
-   "text_it": ""
+   "text_it": "",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-069",
@@ -1250,12 +1284,15 @@
    "atk": 3,
    "def": 6,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "SPIKES"
+   ],
    "timing": null,
    "text": "The first time each turn this Character becomes the target of an opposing effect, negate that effect.",
    "text_v1_0": "The first time each turn this Character becomes the target of an opposing effect, negate that effect.",
    "name_it": "SPETTRO DELLO SPECCHIO",
-   "text_it": "La prima volta in ogni turno in cui questo Personaggio diventa bersaglio di un effetto avversario, annulla quell'effetto."
+   "text_it": "La prima volta in ogni turno in cui questo Personaggio diventa bersaglio di un effetto avversario, annulla quell'effetto.",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-073",
@@ -1267,12 +1304,15 @@
    "atk": 5,
    "def": 5,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "COUNTER"
+   ],
    "timing": null,
    "text": "On Enter: Return an Exhausted opposing Character with printed cost 3 or less to its owner's hand.",
    "text_v1_0": "On Enter: Return an Exhausted opposing Character with printed cost 3 or less to its owner's hand.",
    "name_it": "CACCIATORE DI PARADOSSI",
-   "text_it": "All'ingresso: fai tornare in mano al proprietario un Personaggio avversario Esausto con costo stampato 3 o meno."
+   "text_it": "All'ingresso: fai tornare in mano al proprietario un Personaggio avversario Esausto con costo stampato 3 o meno.",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-074",
@@ -1301,12 +1341,15 @@
    "atk": 5,
    "def": 7,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "SPIKES"
+   ],
    "timing": null,
    "text": "On Enter: Return an opposing Character with printed cost 5 or less to its owner's hand.",
    "text_v1_0": "On Enter: Return an opposing Character with printed cost 5 or less to its owner's hand.",
    "name_it": "SOVRANO DEL NULLA",
-   "text_it": "All'ingresso: fai tornare in mano al proprietario un Personaggio avversario con costo stampato 5 o meno."
+   "text_it": "All'ingresso: fai tornare in mano al proprietario un Personaggio avversario con costo stampato 5 o meno.",
+   "keywords_v1_0": []
   },
   {
    "id": "E0-076",
@@ -1574,7 +1617,10 @@
    "seals": 5,
    "text": "Once per turn, when a friendly Character attacks, you may give it +1 ATK for that combat.",
    "name_it": "CONDOTTIERO DELLA LINEA ROSSA",
-   "text_it": "Una volta per turno, quando un Personaggio alleato attacca, puoi dargli +1 ATK per quel combattimento."
+   "text_it": "Una volta per turno, quando un Personaggio alleato attacca, puoi dargli +1 ATK per quel combattimento.",
+   "keywords": [
+    "COUNTER"
+   ]
   },
   {
    "id": "E0-L02",
@@ -1585,7 +1631,8 @@
    "seals": 5,
    "text": "Once per turn, when a friendly Character is attacked, you may give it +1 DEF for that combat.",
    "name_it": "L'ARBITRO D'ORO",
-   "text_it": "Una volta per turno, quando un Personaggio alleato viene attaccato, puoi dargli +1 DEF per quel combattimento."
+   "text_it": "Una volta per turno, quando un Personaggio alleato viene attaccato, puoi dargli +1 DEF per quel combattimento.",
+   "keywords": []
   },
   {
    "id": "E0-L03",
@@ -1596,7 +1643,8 @@
    "seals": 5,
    "text": "Once per turn, when an opposing Character declares an attack, you may use REDIRECT. An attack cannot be redirected more than once.",
    "name_it": "IL REGGENTE VELATO",
-   "text_it": "Una volta per turno, quando un Personaggio avversario dichiara un attacco, puoi usare DEVIA. Un attacco non può essere reindirizzato più di una volta."
+   "text_it": "Una volta per turno, quando un Personaggio avversario dichiara un attacco, puoi usare DEVIA. Un attacco non può essere reindirizzato più di una volta.",
+   "keywords": []
   }
  ]
 }

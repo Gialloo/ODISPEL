@@ -140,13 +140,13 @@ func best_attack(g: MVGame, p: int) -> Array:
 				if est < t.base_atk():
 					continue
 				v = 106.0 if t.seals == 0 else 4.0
-				if not a.is_leader and t.ready and t.base_atk() >= g.defense(a):
+				if g.counter_kills(t, a):
 					v -= unit_value(a) * 0.7
 			else:
 				if est < g.defense(t):
 					continue
 				v = unit_value(t) + 1
-				if not a.is_leader and g.atk(t) >= g.defense(a):
+				if g.counter_kills(t, a):
 					v -= unit_value(a) * 0.9
 			if best.is_empty() or v > best[0]:
 				best = [v, a, t]
@@ -238,6 +238,11 @@ func fails_against(g: MVGame, c, t) -> bool:
 	if t.is_leader:
 		return a < t.base_atk()
 	return a < g.defense(t)
+
+
+## Con COUNTER e SPIKES insieme il difensore ne sceglie una: l'IA prende quella col valore più alto.
+func choose_counter(g: MVGame, d: int, c) -> String:
+	return "COUNTER" if g.counter_value(c.target, c.attacker, "COUNTER", c) >= g.counter_value(c.target, c.attacker, "SPIKES", c) else "SPIKES"
 
 
 func choose_redirect(g: MVGame, d: int, c, opts: Array, forced: bool):

@@ -18,7 +18,7 @@ const MAX_COPIES := 3
 const TURN_LIMIT := 80
 const MAX_ENERGY := 10            # author, 11/12/2026: base Energy ramps 1..10
 ## Versione delle regole implementate (tcg/docs/CONTRADDIZIONI.md): i dispositivi in rete devono avere la stessa.
-const RULES_VERSION := "0.5"
+const RULES_VERSION := "0.6"
 
 static var _iid := 0
 
@@ -342,6 +342,26 @@ const EQUIP_STATS := {
 	"E0-060": [1, 2],
 	"E0-084": [0, 1], "E0-085": [1, 0], "E0-088": [1, 1],
 }
+
+
+## Valore del contrattacco di `t` contro `a` con la keyword `kw` (COUNTER usa l'ATK, SPIKES la DEF);
+## -1 se `t` non ha quella keyword o se `a` è un Champion (un Champion non subisce contrattacchi).
+func counter_value(t, a, kw: String, c = null) -> int:
+	if a == null or a.is_leader:
+		return -1
+	if t.is_leader:
+		return t.base_atk() if (kw == "COUNTER" and MVCards.has_kw(t.card(), "COUNTER")) else -1
+	if not has_kw(t, kw):
+		return -1
+	return atk(t) if kw == "COUNTER" else defense(t, c)
+
+
+## Il contrattacco di `t` distruggerebbe `a`? (per l'IA: con due keyword prende la migliore)
+func counter_kills(t, a, c = null) -> bool:
+	if a.is_leader or (t.is_leader and not t.ready):
+		return false
+	var best := maxi(counter_value(t, a, "COUNTER", c), counter_value(t, a, "SPIKES", c))
+	return best >= 0 and best >= defense(a)
 
 
 func has_kw(u, kw: String) -> bool:
@@ -927,8 +947,7 @@ func _is_attacked_triggers(c: Combat) -> void:
 	if t.equip != null and t.equip.cid() == "E0-059" and not once_used(t.equip, "aegis"):
 		use_once(t.equip, "aegis")
 		c.atk_mod -= 1
-	if MVCards.has_kw(t.card(), "SPIKES"):
-		c.atk_mod -= 1
+	# SPIKES non toglie più 1 ATK: ora è il contrattacco basato sulla DEF (regola dell'autore, 12/12/2026)
 	var L: Leader = players[d].leader          # THE GOLDEN ARBITER
 	if L.cid() == "E0-L02" and not once_used_leader(d, "arbiter"):
 		if await agents[d].want_def_bonus(self, d, c, "E0-L02"):
@@ -1000,8 +1019,8 @@ func resolve_attack(c: Combat) -> void:
 		return
 	if t.is_leader:
 		var hit: bool = av >= t.base_atk()
-		# counterattack (point 07): Leader Ready, ATK >= attacker DEF, no exhaust; independent of the Seal
-		var dies: bool = (not a.is_leader) and t.ready and t.base_atk() >= defense(a)
+		# counterattack (point 07, author 12/12/2026): only a Champion with COUNTER, Ready, ATK >= attacker DEF
+		var dies: bool = counter_value(t, a, "COUNTER") >= 0 and t.ready and t.base_atk() >= defense(a)
 		if hit:
 			if t.seals > 0:
 				t.seals -= 1
@@ -1020,9 +1039,21 @@ func resolve_attack(c: Combat) -> void:
 			await destroy(a, "combat")
 		return
 	var df := defense(t, c)
-	# Character vs Character: simultaneous checks (handoff v1.1 §5); a Leader takes no strike back
-	if not a.is_leader and atk(t) >= defense(a):
-		ev({"t": "strike_back", "unit": t, "attacker": a})
+	# Character vs Character (author 12/12/2026): only COUNTER (ATK) or SPIKES (DEF) strike back; with both the
+	# defender picks one, never summed. Simultaneous check (handoff v1.1 §5); a Champion takes no strike back.
+	var kinds: Array = []
+	for kk in ["COUNTER", "SPIKES"]:
+		if counter_value(t, a, kk, c) >= 0:
+			kinds.append(kk)
+	var kind := ""
+	if kinds.size() == 1:
+		kind = kinds[0]
+	elif kinds.size() == 2:
+		kind = String(await agents[d].choose_counter(self, d, c))
+		if not kind in kinds:
+			kind = "COUNTER" if counter_value(t, a, "COUNTER", c) >= counter_value(t, a, "SPIKES", c) else "SPIKES"
+	if kind != "" and counter_value(t, a, kind, c) >= defense(a):
+		ev({"t": "strike_back", "unit": t, "attacker": a, "kw": kind})
 		await destroy(a, "combat")
 	if av >= df:
 		if await destroy(t, "combat"):

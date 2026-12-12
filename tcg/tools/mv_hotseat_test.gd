@@ -75,6 +75,7 @@ func _run(a: Array) -> void:
 			"order_top": b._answer(driver.order_top(g, p, r["cards"]))
 			"bottom_top": b._answer(driver.bottom_top(g, p, r["card"]))
 			"yes_no", "power": b._answer(true)
+			"counter_choice": b._answer("COUNTER")
 	await create_timer(1.2).timeout
 	await _shot("99_risultato")
 	if b.g.result.is_empty():

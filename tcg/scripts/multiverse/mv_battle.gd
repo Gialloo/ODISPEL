@@ -1020,6 +1020,11 @@ func _build_side() -> void:
 			info.text = tr("%s: keep it on top or put it on the bottom?") % req["card"].card["name"]
 			_btn(tr("Keep on top"), func(): _answer(false), true)
 			_btn(tr("To the bottom"), func(): _answer(true))
+		"counter_choice":
+			banner.text = tr("COUNTERATTACK")
+			info.text = tr("%s has COUNTER and SPIKES. Which one does it use against %s (DEF %d)?") % [req["unit"].name(), req["attacker"].name(), g.defense(req["attacker"])]
+			_btn(tr("COUNTER · ATK %d") % int(req.get("atk", 0)), func(): _answer("COUNTER"), int(req.get("atk", 0)) >= int(req.get("def", 0)))
+			_btn(tr("SPIKES · DEF %d") % int(req.get("def", 0)), func(): _answer("SPIKES"), int(req.get("def", 0)) > int(req.get("atk", 0)))
 		"power":
 			# «Vuoi attivare l'abilità del Champion?» (alla One Piece TCG)
 			var src := String(req.get("src", ""))

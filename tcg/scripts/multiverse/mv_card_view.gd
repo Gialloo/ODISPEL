@@ -507,7 +507,7 @@ func _process(_d: float) -> void:
 # ------------------------------------------------------------------ spiegazione delle parole chiave
 ## Col mouse sopra una parola chiave (o sul testo della carta) compare un bannerino che spiega cosa fa
 ## (richiesta dell'autore, 11/12/2026). Al telefono la stessa spiegazione è nell'ispettore (tocco lungo).
-const KW_HELP := ["INTERCEPT", "RUSH", "BREACH", "FORTIFY", "SPIKES", "MOMENTUM", "DISRUPT", "BLOCK", "REDIRECT", "REACTION"]
+const KW_HELP := ["INTERCEPT", "RUSH", "BREACH", "FORTIFY", "SPIKES", "COUNTER", "MOMENTUM", "DISRUPT", "BLOCK", "REDIRECT", "REACTION"]
 
 func card_keywords() -> Array:
 	var out: Array = []
