@@ -895,6 +895,8 @@ func on_attack_declared(c: Combat) -> void:
 			await _look_top(p)
 		if a.equip != null and a.equip.cid() == "E0-030" and c.target.is_leader:
 			c.atk_mod += 1
+	# REDLINE COMMANDER e WARLORD sono abilità di altre carte: valgono anche se l'attaccante è silenziato
+	if not a.is_leader:
 		for o in players[p].field:            # REDLINE COMMANDER
 			if o != a and o.cid() == "E0-014" and abilities_on(o) and not once_used(o.inst, "cmd"):
 				if await agents[p].want_bonus(self, p, c, "E0-014"):
@@ -1012,8 +1014,9 @@ func resolve_attack(c: Combat) -> void:
 		return
 	var av := atk(a, c)
 	if av <= 0:
-		if not t.is_leader and not a.is_leader and atk(t) >= defense(a):
-			await destroy(a, "combat")
+		# ATK 0: l'attacco non fa niente; contrattacca solo chi ha COUNTER o SPIKES (regole 0.6), come sotto
+		if not t.is_leader:
+			await _strike_back(c, a, t, d)
 		await _survived(c)
 		ev({"t": "fail", "attacker": a, "target": t})
 		return
@@ -1039,8 +1042,25 @@ func resolve_attack(c: Combat) -> void:
 			await destroy(a, "combat")
 		return
 	var df := defense(t, c)
-	# Character vs Character (author 12/12/2026): only COUNTER (ATK) or SPIKES (DEF) strike back; with both the
-	# defender picks one, never summed. Simultaneous check (handoff v1.1 §5); a Champion takes no strike back.
+	await _strike_back(c, a, t, d)
+	if av >= df:
+		if await destroy(t, "combat"):
+			if not a.is_leader and on_field(a):
+				if MVCards.has_kw(a.card(), "MOMENTUM"):
+					add_mod(a, "atk", 1)
+				if a.equip != null and a.equip.cid() == "E0-028" and not once_used(a.equip, "ember"):
+					use_once(a.equip, "ember")
+					players[p].bonus_energy += 1
+		else:
+			await _survived(c)
+	else:
+		ev({"t": "fail", "attacker": a, "target": t})
+		await _survived(c)
+
+
+## Character vs Character (author 12/12/2026): only COUNTER (ATK) or SPIKES (DEF) strike back; with both the
+## defender picks one, never summed. Simultaneous check (handoff v1.1 §5); a Champion takes no strike back.
+func _strike_back(c: Combat, a, t, d: int) -> void:
 	var kinds: Array = []
 	for kk in ["COUNTER", "SPIKES"]:
 		if counter_value(t, a, kk, c) >= 0:
@@ -1055,19 +1075,6 @@ func resolve_attack(c: Combat) -> void:
 	if kind != "" and counter_value(t, a, kind, c) >= defense(a):
 		ev({"t": "strike_back", "unit": t, "attacker": a, "kw": kind})
 		await destroy(a, "combat")
-	if av >= df:
-		if await destroy(t, "combat"):
-			if not a.is_leader and on_field(a):
-				if MVCards.has_kw(a.card(), "MOMENTUM"):
-					add_mod(a, "atk", 1)
-				if a.equip != null and a.equip.cid() == "E0-028" and not once_used(a.equip, "ember"):
-					use_once(a.equip, "ember")
-					players[p].bonus_energy += 1
-		else:
-			await _survived(c)
-	else:
-		ev({"t": "fail", "attacker": a, "target": t})
-		await _survived(c)
 
 
 func _survived(c: Combat) -> void:
