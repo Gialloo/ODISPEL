@@ -75,6 +75,11 @@ func _gui_input(e: InputEvent) -> void:
 		clicked.emit(self)
 		accept_event()
 		return
+	# Al telefono Godot manda per ogni tocco sia l'evento touch sia un click del mouse emulato:
+	# contarli entrambi faceva due click per tocco (selezione e subito deselezione o giocata), quindi si ignora il mouse emulato.
+	if e is InputEventMouseButton and e.device == InputEvent.DEVICE_ID_EMULATION:
+		accept_event()
+		return
 	if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch:
 		if e.pressed:
 			_press_ms = Time.get_ticks_msec()
