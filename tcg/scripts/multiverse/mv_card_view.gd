@@ -457,6 +457,9 @@ func _draw_leader(k: float) -> void:
 
 
 func _draw_back(k: float) -> void:
+	if FANTASY_FRAME:
+		_draw_back_fantasy(k)
+		return
 	draw_style_box(UIKit.box(Color(0.1, 0.08, 0.2), Color(0.55, 0.45, 0.95), int(12 * k), maxi(2, int(4 * k))), Rect2(Vector2.ZERO, size))
 	var c := size / 2.0
 	var rr := 38 * k
@@ -641,6 +644,7 @@ func _close(p: PackedVector2Array) -> PackedVector2Array:
 
 
 func _draw_leader_fantasy(k: float) -> void:
+	var sub_skip := false
 	var l: Dictionary = unit.card()
 	var ac := arch_color()
 	if not _has_art:
@@ -680,15 +684,18 @@ func _draw_leader_fantasy(k: float) -> void:
 	var nm := MVCards.name(l)
 	var nf := UIKit.font("fantasy")
 	var nfs := _fs(15, k, 9)
-	while nfs > 7 and nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 164 * k:
+	while nfs > 5 and nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 168 * k:
 		nfs -= 1
 	_shadow_text(nf, Vector2(0, (by + bh / 2) * k + nfs * 0.36), nm, nfs, Color(1, 0.96, 0.88), k)
 	# sottotitolo inciso tra due filetti
+	if size.x < 120:        # Champion piccolo nell'HUD: solo nome, ATK e Sigilli, niente sottotitolo
+		sub_skip = true
 	var sub := (tr("CHAMPION · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(l["arch"]), "")))).to_upper()
 	var sfs := _fs(9, k, 8)
 	var sw := nf.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
-	_shadow_text(nf, Vector2(0, 237 * k), sub, sfs, F_GOLD_HI, k)
-	for sx in ([-1.0, 1.0] if sw + 70 * k < size.x - 24 * k else []):
+	if not sub_skip:
+		_shadow_text(nf, Vector2(0, 237 * k), sub, sfs, F_GOLD_HI, k)
+	for sx in ([-1.0, 1.0] if sw + 70 * k < size.x - 24 * k and not sub_skip else []):
 		var a: Vector2 = Vector2(size.x / 2 + sx * (sw / 2 + 6 * k), 234 * k)
 		draw_line(a, a + Vector2(sx * 22 * k, 0), F_GOLD, maxf(1.0, 1.2 * k), true)
 		draw_colored_polygon(_diamond(a + Vector2(sx * 25 * k, 0), 2.5 * k), F_GOLD)
@@ -766,10 +773,10 @@ func _draw_card_fantasy(k: float) -> void:
 	draw_line(Vector2(22, by) * k, Vector2(186, by) * k, F_GOLD, maxf(1.5, 2 * k), true)
 	draw_line(Vector2(22, by + bh) * k, Vector2(186, by + bh) * k, F_GOLD, maxf(1.5, 2 * k), true)
 	var nm := MVCards.name(card)
-	var nfs := _fs(13, k, 9)
-	while nfs > 7 and nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 140 * k:
+	var nfs := _fs(13, k, 10)      # sul campo (carta piccola) il nome resta ad almeno 10 px finché ci sta
+	while nfs > 7 and nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 146 * k:
 		nfs -= 1
-	var nx := 40.0 * k + (144.0 * k - nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x) / 2.0
+	var nx := 38.0 * k + (148.0 * k - nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x) / 2.0
 	for o in [Vector2(0, 2), Vector2(1, 1)]:
 		draw_string(nf, Vector2(nx, (by + bh / 2) * k + nfs * 0.36) + o * maxf(1.0, k), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(0, 0, 0, 0.85))
 	draw_string(nf, Vector2(nx, (by + bh / 2) * k + nfs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(1, 0.96, 0.88))
@@ -788,6 +795,10 @@ func _draw_card_fantasy(k: float) -> void:
 	draw_string(df, gc + Vector2(-cw / 2, cfs * 0.36), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color.WHITE if not cost_blocked else Color(1, 0.6, 0.55))
 	if _compact():
 		_draw_compact_body(k, ac)
+		_draw_stats_fantasy(k)
+		_overlays(k)
+		return
+	if size.x < 100:        # carta minuscola (scarti, anteprime): nome, arte e statistiche, niente testo illeggibile
 		_draw_stats_fantasy(k)
 		_overlays(k)
 		return
@@ -864,3 +875,33 @@ func _draw_stats_fantasy(k: float) -> void:
 		var er := Rect2(Vector2(50, 244) * k, Vector2(100, 26) * k)
 		draw_style_box(UIKit.box(Color(0.12, 0.1, 0.05, 0.95), F_GOLD, int(6 * k), 2), er)
 		draw_string(bold, er.position + Vector2(0, 18 * k), MVCards.name(unit.equip.card), HORIZONTAL_ALIGNMENT_CENTER, er.size.x, _fs(10, k, 9), F_GOLD_HI)
+
+
+## Retro fantasy: cuoio scuro, cornice d'oro, rosone al centro con la gemma del Multiverso.
+func _draw_back_fantasy(k: float) -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	draw_style_box(UIKit.box(Color(0.09, 0.05, 0.05), F_GOLD_DK, int(12 * k), maxi(3, int(6 * k))), r)
+	_vgrad(6 * k, size.y / 2, Color(0.2, 0.08, 0.07, 0.0), Color(0.25, 0.1, 0.08, 0.5))
+	_vgrad(size.y / 2, size.y - 6 * k, Color(0.25, 0.1, 0.08, 0.5), Color(0.2, 0.08, 0.07, 0.0))
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), F_GOLD, int(10 * k), maxi(1, int(2 * k))), r.grow(-3.5 * k))
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(F_GOLD, 0.45), int(8 * k), 1), r.grow(-12 * k))
+	for cn in [[Vector2(6, 6), 1, 1], [Vector2(194, 6), -1, 1], [Vector2(6, 274), 1, 1 * -1], [Vector2(194, 274), -1, -1]]:
+		_corner(cn[0] * k, cn[1], cn[2], k)
+	var c := size / 2.0
+	var w := maxf(1.0, 1.6 * k)
+	# rosone: due anelli, otto raggi, gemma viola al centro
+	draw_arc(c, 46 * k, 0, TAU, 48, F_GOLD, w * 1.4, true)
+	draw_arc(c, 38 * k, 0, TAU, 48, Color(F_GOLD, 0.6), w, true)
+	for i in 8:
+		var a := TAU * i / 8.0
+		var d := Vector2(cos(a), sin(a))
+		draw_line(c + d * 24 * k, c + d * 58 * k, Color(F_GOLD, 0.75 if i % 2 == 0 else 0.4), w, true)
+		if i % 2 == 0:
+			draw_colored_polygon(_diamond(c + d * 62 * k, 4 * k), F_GOLD)
+	draw_colored_polygon(_diamond(c, 26 * k), F_GOLD_DK)
+	draw_colored_polygon(_diamond(c, 21 * k), Color(0.45, 0.3, 0.85))
+	draw_colored_polygon(_diamond(c + Vector2(-4, -8) * k, 6 * k), Color(1, 1, 1, 0.45))
+	draw_polyline(_close(_diamond(c, 26 * k)), F_GOLD_HI, w * 1.3, true)
+	if size.x >= 120:
+		var nf := UIKit.font("fantasy")
+		_shadow_text(nf, Vector2(0, size.y - 34 * k), "MULTIVERSE", _fs(11, k, 8), F_GOLD_HI, k)
