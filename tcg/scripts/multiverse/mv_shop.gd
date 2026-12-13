@@ -28,12 +28,21 @@ func _build() -> void:
 	UIKit.page_header(body, tr("SHOP"), func(): UIKit.go(get_tree(), "menu"), MVEconomy.wallet_bar(), MVEconomy.GOLD_COL)
 	# due sezioni, come negli store di Shadowverse e Yu-Gi-Oh: Booster e Structure Deck (richiesta dell'autore, 11/12/2026)
 	var tabs := HBoxContainer.new()
-	tabs.position = Vector2(24, 78)
 	tabs.add_theme_constant_override("separation", 10)
-	body.add_child(tabs)
+	if get_viewport_rect().size.x < 900.0:
+		var tab_scroll := ScrollContainer.new()
+		tab_scroll.position = Vector2(12, 78)
+		tab_scroll.size = Vector2(get_viewport_rect().size.x - 24, 54)
+		tab_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		tab_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		body.add_child(tab_scroll)
+		tab_scroll.add_child(tabs)
+	else:
+		tabs.position = Vector2(24, 78)
+		body.add_child(tabs)
 	for tb in [["booster", tr("BOOSTER")], ["structure", tr("STRUCTURE DECKS")], ["special", tr("SPECIAL DECKS")]]:
 		var key: String = tb[0]
-		var b := UIKit.button(tb[1], func(): _tab = key; _build(), Vector2(260, 48), 20)
+		var b := UIKit.button(tb[1], func(): _tab = key; _build(), Vector2(220 if get_viewport_rect().size.x < 900.0 else 260, 48), 18)
 		if _tab == key:
 			UIKit.select_style(b, MVEconomy.GOLD_COL, 10)
 		tabs.add_child(b)
@@ -60,10 +69,15 @@ func _build_special() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	sc.add_child(vb)
 	vb.add_child(UIKit.section_title("DARK MOLA CHAMPIONS", Color("9B6BFF"), 20))
+	var product_scroll := ScrollContainer.new()
+	product_scroll.custom_minimum_size = Vector2(0, 320)
+	product_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	product_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(product_scroll)
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 24)
-	vb.add_child(row)
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	row.add_theme_constant_override("separation", 16)
+	product_scroll.add_child(row)
 	for p in MVCards.products:
 		row.add_child(_special_cell(p))
 	var note := UIKit.label(tr("Each Special Deck: FOIL Leader + 40-card Main Deck, ready in My decks. The Mega Pack contains the three Special Decks. Prices not decided yet: free in the Closed Alpha."), 14, UIKit.MUTED)
@@ -174,21 +188,34 @@ func _reveal_leaders(pid: String) -> void:
 
 
 func _build_boosters() -> void:
-	var row := HBoxContainer.new()
-	row.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	row.offset_top = 136
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 24)
-	body.add_child(row)
-	row.add_child(_booster_panel("standard"))
-	row.add_child(_booster_panel("premium"))
-	var odds := UIKit.label(_odds_text(), 14, UIKit.MUTED)
-	odds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	odds.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	odds.offset_left = 40
-	odds.offset_right = -40
-	odds.offset_top = -70
-	body.add_child(odds)
+	var viewport := get_viewport_rect().size
+	if viewport.x < 620.0:
+		var stack := VBoxContainer.new()
+		stack.position = Vector2(16, 136)
+		stack.size = Vector2(viewport.x - 32, viewport.y - 224)
+		stack.add_theme_constant_override("separation", 14)
+		body.add_child(stack)
+		stack.add_child(_booster_panel("standard", true))
+		stack.add_child(_booster_panel("premium", true))
+		var odds_mobile := UIKit.label(_odds_text(), 13, UIKit.MUTED)
+		odds_mobile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stack.add_child(odds_mobile)
+	else:
+		var row := HBoxContainer.new()
+		row.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		row.offset_top = 136
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 24)
+		body.add_child(row)
+		row.add_child(_booster_panel("standard"))
+		row.add_child(_booster_panel("premium"))
+		var odds := UIKit.label(_odds_text(), 14, UIKit.MUTED)
+		odds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		odds.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		odds.offset_left = 40
+		odds.offset_right = -40
+		odds.offset_top = -70
+		body.add_child(odds)
 
 
 ## Scaffale degli Structure Deck: una fila per linea, ogni mazzo è una scatola fisica con la carta più rara
@@ -208,10 +235,15 @@ func _build_structures() -> void:
 	sc.add_child(vb)
 	for line in ["Starter", "Thematic", "Competitive"]:
 		vb.add_child(UIKit.section_title(tr(line).to_upper(), {"Starter": UIKit.ACCENT, "Thematic": Color("B07CFF"), "Competitive": Color("FF6A5C")}.get(line, UIKit.ACCENT), 20))
+		var row_scroll := ScrollContainer.new()
+		row_scroll.custom_minimum_size = Vector2(0, 360)
+		row_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		row_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		vb.add_child(row_scroll)
 		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 30)
-		vb.add_child(row)
+		row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		row.add_theme_constant_override("separation", 18)
+		row_scroll.add_child(row)
 		for d in MVCards.decks:
 			if MVEconomy.LINE.get(d["id"], "") == line:
 				row.add_child(_structure_cell(d))
@@ -307,10 +339,13 @@ func _show_list(did: String) -> void:
 			flow.add_child(holder)
 
 
-func _booster_panel(kind: String) -> PanelContainer:
+func _booster_panel(kind: String, compact: bool = false) -> PanelContainer:
 	var p := PanelContainer.new()
 	var col: Color = MVEconomy.GOLD_COL if kind == "standard" else MVEconomy.GEMS_COL
 	p.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("0B111A", 0.98), col, 16, true))
+	if compact:
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p.custom_minimum_size = Vector2(0, 150)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
 	p.add_child(vb)
@@ -318,7 +353,7 @@ func _booster_panel(kind: String) -> PanelContainer:
 	vb.add_child(UIKit.label(tr("Expansion 0 · 8 cards") + ("" if kind == "standard" else "\n" + tr("Same cards and odds, more premium variants")), 15, UIKit.TEXT))
 	var price := "%d GOLD" % MVEconomy.BOOSTER_GOLD if kind == "standard" else "%d GEMS" % MVEconomy.BOOSTER_GEMS
 	var can := MVEconomy.gold() >= MVEconomy.BOOSTER_GOLD if kind == "standard" else MVEconomy.gems() >= MVEconomy.BOOSTER_GEMS
-	var b := UIKit.button(tr("Open") + " · " + price, func(): _open(kind), Vector2(300, 52), 20)
+	var b := UIKit.button(tr("Open") + " · " + price, func(): _open(kind), Vector2( minf(300.0, get_viewport_rect().size.x - 72.0) if compact else 300.0, 52), 20)
 	b.disabled = not can
 	vb.add_child(b)
 	return p
