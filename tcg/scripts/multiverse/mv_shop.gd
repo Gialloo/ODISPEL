@@ -452,8 +452,12 @@ func _flip(slot: Control, cv: MVCardView, it: Dictionary, is_new: bool) -> void:
 			vt.position = Vector2(0, -20)
 			vt.size = Vector2(slot.size.x, 18)
 			slot.add_child(vt)
-		if high or bool(it["variant"]):
-			UIKit.sfx("win", 1.2))
+		if bool(it["variant"]) or MVEconomy.RARITIES.find(rar) == MVEconomy.RARITIES.size() - 1:
+			UIKit.sfx("legend", 1.0))
+		elif high:
+			UIKit.sfx("rare", 1.0))
+		else:
+			UIKit.sfx("draw", 0.9))
 	tw.tween_property(slot, "scale:x", 1.0, 0.14)
 	if high:
 		tw.tween_property(slot, "scale", Vector2(1.08, 1.08), 0.12)
