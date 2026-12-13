@@ -79,6 +79,15 @@ func _start(theme: String) -> void:
 	_player.play()
 
 
+func refresh_settings() -> void:
+	if _player == null:
+		return
+	if not _enabled():
+		_player.stop()
+	elif _player.playing:
+		_player.volume_db = _vol("music_volume", 0.6) - 4.0
+
+
 func stop() -> void:
 	_current = ""
 	_player.stop()
