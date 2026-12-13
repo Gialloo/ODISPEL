@@ -291,6 +291,7 @@ Verifica d'ascolto, test script/runtime con Godot 4.7.2 e controllo mix su PC/mo
 Sesto passaggio di presentazione: transizioni più fluide tra schermate e una galleria Champion con ingressi visivi scanditi.
 
 - Navigazione: `UIKit.go()` introduce una dissolvenza breve verso il nero e una riapertura progressiva della nuova schermata. La transizione usa un overlay dedicato e blocca richieste duplicate mentre è in corso.
+- Durata delle dissolvenze adattata al preset animazioni già disponibile: Completa, Bilanciata o Competitiva.
 - La navigazione mantiene le stesse destinazioni e gli stessi callback; nessuna schermata o funzione di gioco viene rimossa.
 - Galleria Champion: le carte entrano con un reveal sequenziale, scala morbida e aura di fazione più intensa.
 - Ogni anteprima riceve un anello di risonanza coordinato al colore della propria Fazione; gli effetti restano dietro la carta e non intercettano input.
