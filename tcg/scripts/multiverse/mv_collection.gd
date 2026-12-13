@@ -90,32 +90,40 @@ func _build() -> void:
 
 ## Layout verticale per telefoni e finestre strette: filtri, griglia e dettagli condividono uno scroll.
 func _build_compact(vs: Vector2) -> void:
+	var filter_scroll := ScrollContainer.new()
+	filter_scroll.position = Vector2(10, 76)
+	filter_scroll.size = Vector2(vs.x - 20, 140)
+	filter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var filters := VBoxContainer.new()
-	filters.position = Vector2(10, 76)
-	filters.size = Vector2(vs.x - 20, 108)
+	filters.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	filters.add_theme_constant_override("separation", 4)
-	var row1 := HFlowContainer.new()
-	row1.add_theme_constant_override("h_separation", 4)
-	row1.add_theme_constant_override("v_separation", 4)
+	filter_scroll.add_child(filters)
+	var faction_row := HFlowContainer.new()
+	faction_row.add_theme_constant_override("h_separation", 4)
+	faction_row.add_theme_constant_override("v_separation", 4)
 	for a in [["", "All"], ["AS", "ASSAULT"], ["DO", "DOMINION"], ["DE", "DECEPTION"]]:
-		row1.add_child(_chip(tr(a[1]), arch_f == a[0], _set_f.bind("arch", a[0])))
+		faction_row.add_child(_chip(tr(a[1]), arch_f == a[0], _set_f.bind("arch", a[0])))
+	filters.add_child(faction_row)
+	var type_row := HFlowContainer.new()
+	type_row.add_theme_constant_override("h_separation", 4)
+	type_row.add_theme_constant_override("v_separation", 4)
 	for ty in [["", "All"], ["CH", "Character"], ["TC", "Technique"], ["EQ", "Equipment"]]:
-		row1.add_child(_chip(tr(ty[1]), type_f == ty[0], _set_f.bind("type", ty[0])))
-	filters.add_child(row1)
-	var row2 := HFlowContainer.new()
-	row2.add_theme_constant_override("h_separation", 4)
-	row2.add_theme_constant_override("v_separation", 4)
-	row2.add_child(_chip(tr("All"), rar_f == "", _set_f.bind("rar", "")))
+		type_row.add_child(_chip(tr(ty[1]), type_f == ty[0], _set_f.bind("type", ty[0])))
+	filters.add_child(type_row)
+	var rarity_row := HFlowContainer.new()
+	rarity_row.add_theme_constant_override("h_separation", 4)
+	rarity_row.add_theme_constant_override("v_separation", 4)
+	rarity_row.add_child(_chip(tr("All"), rar_f == "", _set_f.bind("rar", "")))
 	for rarity in MVEconomy.RARITIES:
-		row2.add_child(_chip(rarity, rar_f == rarity, _set_f.bind("rar", rarity)))
-	row2.add_child(_chip(tr("Owned only"), owned_only, _set_f.bind("owned", "")))
-	filters.add_child(row2)
-	body.add_child(filters)
-	search.position = Vector2(10, 188)
+		rarity_row.add_child(_chip(rarity, rar_f == rarity, _set_f.bind("rar", rarity)))
+	rarity_row.add_child(_chip(tr("Owned only"), owned_only, _set_f.bind("owned", "")))
+	filters.add_child(rarity_row)
+	body.add_child(filter_scroll)
+	search.position = Vector2(10, 224)
 	search.size = Vector2(vs.x - 20, 40)
 	var sc := ScrollContainer.new()
-	sc.position = Vector2(10, 236)
-	sc.size = Vector2(vs.x - 20, vs.y - 246)
+	sc.position = Vector2(10, 272)
+	sc.size = Vector2(vs.x - 20, vs.y - 282)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(sc)
 	_sc = sc
@@ -267,7 +275,7 @@ func _side(vs: Vector2, compact: bool = false, target: Control = null) -> void:
 	var bk := UIKit.button(tr("Craft (%d SHARDS)") % cost, func():
 		if MVEconomy.craft(sel_id):
 			UIKit.sfx("win", 1.3)
-		_build(), Vector2(310, 44), 15)
+		_build(), Vector2(panel_w, 44), 15)
 	bk.disabled = MVEconomy.shards() < cost
 	bk.clip_text = true
 	bk.add_theme_font_size_override("font_size", 14)
