@@ -35,6 +35,8 @@ var _seed := 0
 var _replay_log: Array = []      # risposte date in questa partita: {k, v, t}
 var _replay_queue: Array = []    # risposte da rigiocare dopo un Annulla
 var _replaying := false
+var _tutorial := false           # partita guidata (Tutorial): un consiglio alla prima occasione di ogni mossa
+var _tips_seen := {}
 var _ai_delay := 0.0
 var difficulty := "normal"
 var req: Dictionary = {}
@@ -99,6 +101,7 @@ func _ready() -> void:
 	MVCards.load_all()
 	var cfg: Dictionary = UIKit.profile().match_config if UIKit.profile().match_config != null else {}
 	difficulty = cfg.get("difficulty", "normal")
+	_tutorial = bool(cfg.get("mv_tutorial", false))
 	_seed = int(cfg.get("mv_seed", 0))
 	_replay_queue = (cfg.get("mv_replay", []) as Array).duplicate(true) if cfg.get("mv_replay", null) is Array else []
 	var undo_cpu := String(cfg.get("mv_replay_cpu", ""))
@@ -1137,6 +1140,8 @@ func _on_request(r: Dictionary, p: int = 0) -> void:
 	_dirty = true
 	if r["kind"] in ["main", "dp"]:
 		UIKit.sfx("click")
+	if _tutorial:
+		_tutorial_tip(r)
 
 
 func _answer(v) -> void:
@@ -1161,6 +1166,36 @@ func _answer(v) -> void:
 	if not hotseat:
 		_replay_log.append({"k": _k, "v": MVNetCodec.ref(g, v), "t": g.turn})
 	(agents[HUMAN] if hotseat else human).answer(v)
+
+
+## Partita guidata: il consiglio giusto, una volta sola per tipo di mossa.
+func _tutorial_tip(r: Dictionary) -> void:
+	var k := String(r.get("kind", ""))
+	if k == "hand_pick":
+		k += ":" + String(r.get("key", ""))
+	if k == "main":
+		var can_attack := false
+		for u in g.players[HUMAN].field + [g.players[HUMAN].leader]:
+			if not g.attack_targets(HUMAN, u).is_empty():
+				can_attack = true
+		if can_attack:
+			k = "main_attack"
+	var tips := {
+		"hand_pick:mulligan": tr("TIP: this is your opening hand. Tap the expensive cards you can't play soon, then Redraw. Or keep them all."),
+		"dp": tr("TIP: choose your Development Points. Early on, Energy helps you play more; later, cards give you options."),
+		"main": tr("TIP: the green cards can be played. Tap one, then tap it again (or drag it to the field)."),
+		"main_attack": tr("TIP: you can attack! Tap a ready Character, then the target. The label on the target tells you how it ends."),
+		"hand_pick:dp_bottom": tr("TIP: you drew 3 cards. Put at the bottom the one you need least."),
+		"guard": tr("TIP: GUARD. Discard a cheap Character from your hand to stop this attack. Worth it to save your Champion."),
+		"defend": tr("TIP: you are attacked. You can use a BLOCK or REACTION card from your hand, or pass."),
+		"counter_choice": tr("TIP: your Character has both COUNTER and SPIKES. Pick the higher value."),
+		"power": tr("TIP: your Champion's ability can be used now, once per turn."),
+		"targets": tr("TIP: choose the targets of the effect by tapping them."),
+	}
+	if not tips.has(k) or _tips_seen.has(k):
+		return
+	_tips_seen[k] = true
+	_modal(String(tips[k]), [[tr("Got it"), func(): pass]])
 
 
 func _end_replay() -> void:

@@ -1,14 +1,17 @@
 extends Control
-## Tutorial: le regole in 7 pagine brevi, con carte d'esempio.
+## Tutorial di Multiverse (regole 0.8, 13/12/2026): 8 pagine brevi con carte d'esempio e, alla fine,
+## una partita guidata contro la CPU con un consiglio alla prima occasione di ogni mossa.
+## Il vecchio Tutorial spiegava il Digital TCG 1.x (Block, 2 Sigilli): è nella storia git.
 
 const PAGES := [
-	["Energia", "Non ci sono carte Energia. L'Energia cresce da sola: 2 al tuo primo turno, poi 3, 4, 5 e 6 dal quinto turno in poi.\n\nA inizio turno l'Energia torna al massimo. Quella che non usi resta disponibile durante il turno avversario per le Reazioni, poi al tuo turno si riparte dal limite: non si accumula.", ["S01-001", "S01-051"]],
-	["Carte", "Personaggi: costo, ATK, DEF e Block. Entrano esausti (salvo Scatto) e possono attaccare una volta per turno. Massimo 3 in campo.\n\nEquipaggiamenti: uno per Personaggio, il nuovo sostituisce il vecchio. Alcuni possono andare sul Leader.\n\nTattiche: Main nella tua fase principale, Reazioni durante i combattimenti.\n\nOgni carta ha un valore Block. Mazzo da 40, massimo 3 copie, mano massima 6 a fine turno.", ["S01-002", "S01-013", "S01-009"]],
-	["Attacchi", "Il combattimento è binario: se l'ATK supera la DEF totale, il bersaglio è eliminato; se è uguale o inferiore, sopravvive. Non ci sono danni accumulati.\n\nChi attacca si esaurisce. Il Leader combatte di persona: attacca una volta per turno e non occupa uno dei tre posti Personaggio.", ["S01-005", "S01-052"]],
-	["Intercettazioni", "Quando l'avversario attacca, puoi far intercettare un tuo Personaggio pronto: diventa lui il bersaglio e si esaurisce. Il bersaglio originale non subisce l'attacco.\n\nUn combattente esausto non attacca e non intercetta, ma si difende. Il Leader non può intercettare.", ["S01-019", "S01-022"]],
-	["Block", "Quando difendi puoi impegnare carte dalla mano, coperte e senza pagare Energia: il loro valore Block si somma alla DEF.\n\nI Block si rivelano dopo la finestra Reazioni e poi vanno negli scarti. Una carta usata come Block non si può giocare in quel combattimento.", ["S01-017", "S01-050"]],
-	["Reazioni", "Dopo i Block si apre la finestra Reazioni: inizia il difensore, poi si alterna. Giocare costa Energia; quando entrambi passano di fila la finestra si chiude.\n\nLe Reazioni si risolvono al contrario (LIFO): l'ultima giocata si risolve per prima. Poi si confrontano ATK e DEF.", ["S01-025", "S01-041", "S01-010"]],
-	["Sigilli e vittoria", "Ogni Leader ha 2 Sigilli. Ogni attacco riuscito contro il Leader ne spezza uno; senza Sigilli il Leader resta in gioco, ma il prossimo attacco riuscito lo sconfigge: servono 3 attacchi riusciti.\n\nUn attacco intercettato non toglie Sigilli. Se devi pescare da un mazzo vuoto perdi. Due vittorie simultanee: pareggio.", ["S01-007", "S01-024"]],
+	["Lo scopo", "Ognuno guida un Champion protetto dai Sigilli (4 o 5, li vedi accanto a lui).\n\nOgni attacco riuscito contro il Champion spezza un Sigillo. Quando non ne ha più, il colpo successivo vince la partita.\n\nChi inizia ha un Sigillo in meno: così nessuno parte avvantaggiato.", ["E0-L01", "E0-L02", "E0-L03"]],
+	["Il turno e il DP", "A inizio turno scegli come usare i 2 Punti Sviluppo (DP):\n• 2 Energia;\n• 1 Energia e 1 carta;\n• pesca 3 carte e mettine 1 in fondo al mazzo.\n\nL'Energia base cresce da sola di 1 a turno, fino a 10, e si ricarica ogni turno. Quella dei DP vale solo per il turno in cui la prendi.", []],
+	["Le carte", "Personaggi: costo, ATK e DEF. Entrano esausti (salvo RUSH) e attaccano una volta per turno. Il campo ha 5 posti: se è pieno, il nuovo Personaggio prende il posto di uno dei tuoi.\n\nTecniche: MAIN si giocano nel tuo turno, REACTION quando ti attaccano.\n\nEquipaggiamenti: uno per Personaggio, restano finché resta lui.", ["E0-002", "E0-016", "E0-054"]],
+	["Attaccare", "Si attacca dal terzo turno di gioco. Tocca un tuo Personaggio pronto, poi il bersaglio.\n\nIl combattimento è a soglia: se l'ATK raggiunge la DEF, il bersaglio è distrutto. Contro il Champion serve un'ATK almeno pari alla sua. Non ci sono danni da contare.\n\nSul bersaglio una scritta ti dice prima come andrà: Distrugge, Sopravvive, −1 Sigillo, Non basta.", ["E0-009", "E0-037"]],
+	["Il contrattacco", "Chi viene attaccato risponde solo con COUNTER (usa la sua ATK) o SPIKES (usa la sua DEF): se basta contro la DEF di chi attacca, lo distrugge.\n\nAnche il Champion con COUNTER contrattacca, ma solo se è pronto: se nel tuo turno non attacca con lui, resta in guardia.", ["E0-006", "E0-033"]],
+	["Difendersi dalla mano", "Quando ti attaccano puoi usare le carte in mano:\n• BLOCK aggiunge DEF;\n• REACTION ha il suo effetto;\n• la Guardia: scarti un Personaggio da costo 1 (+2 DEF) o da costo 2 (+1 DEF) per fermare l'attacco.\n\nTenere qualche carta in mano non è tempo perso.", ["E0-048", "E0-001"]],
+	["I tre archetipi", "ASSAULT attacca forte e presto.\nDOMINION costruisce muri e risponde.\nDECEPTION sposta gli attacchi e disturba.\n\nOgnuno ne batte uno e soffre l'altro: DOMINION batte ASSAULT, ASSAULT batte DECEPTION, DECEPTION batte DOMINION.", ["E0-L01", "E0-L02", "E0-L03"]],
+	["Prima partita", "All'inizio puoi rimettere nel mazzo le carte che non vuoi e pescarne altrettante, una volta.\n\nContro la CPU puoi annullare l'ultima mossa del turno. Su PC: Spazio finisce il turno, 1-9 scelgono le carte, Tab gli attaccanti, Ctrl+Z annulla.\n\nPronto? Prova la partita guidata: ti do un consiglio alla prima occasione di ogni mossa.", []],
 ]
 
 var page := 0
@@ -32,34 +35,34 @@ func _show() -> void:
 		ch.queue_free()
 	var vs := get_viewport_rect().size
 	var p: Array = PAGES[page]
-	var t := UIKit.title("%d / %d · %s" % [page + 1, PAGES.size(), p[0]], 36)
+	var t := UIKit.title("%d / %d · %s" % [page + 1, PAGES.size(), tr(p[0])], 36)
 	t.size = Vector2(vs.x, 50)
 	t.position = Vector2(0, 84)
 	holder.add_child(t)
-	var body := UIKit.label(p[1], 20, UIKit.TEXT)
+	var body := UIKit.label(tr(p[1]), 20, UIKit.TEXT)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.position = Vector2(60, 150)
 	body.size = Vector2(vs.x * 0.5 - 40, vs.y - 260)
 	holder.add_child(body)
 	var x := vs.x * 0.5 + 40
 	for pid in p[2]:
-		var cv := CardView.new()
-		cv.interactive = false
-		cv.setup(pid, Vector2(170, 238))
+		var cd: Dictionary = MVCards.leader(pid) if String(pid).contains("-L") else MVCards.card(pid)
+		var cv := MVCardView.new().setup_card(cd, Vector2(170, 238))
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cv.position = Vector2(x, 160)
 		holder.add_child(cv)
 		x += 186
 	var nav := HBoxContainer.new()
 	nav.position = Vector2(vs.x * 0.5 - 230, vs.y - 90)
-	var prev := UIKit.button("Indietro", func():
+	var prev := UIKit.button(tr("Indietro"), func():
 		page = maxi(0, page - 1)
 		_show(), Vector2(200, 60))
 	prev.disabled = page == 0
 	nav.add_child(prev)
 	var last := page == PAGES.size() - 1
-	nav.add_child(UIKit.button("Fine" if last else "Avanti", func():
+	nav.add_child(UIKit.button(tr("Guided match") if last else tr("Avanti"), func():
 		if last:
-			UIKit.go(get_tree(), "menu")
+			_guided_match()
 		else:
 			page += 1
 			_show(), Vector2(260, 60)))
@@ -69,3 +72,9 @@ func _show() -> void:
 	if page == PAGES.size() - 1:
 		tut["done"] = true
 	UIKit.profile().pd.save()
+
+
+## Partita guidata: il tuo mazzo ASSAULT contro DOMINION, CPU facile, consigli attivi (mv_battle: mv_tutorial).
+func _guided_match() -> void:
+	UIKit.profile().match_config = {"mv_deck": "A1", "mv_cpu_deck": "D1", "difficulty": "easy", "mv_tutorial": true}
+	UIKit.go(get_tree(), "mv_battle")

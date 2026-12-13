@@ -409,5 +409,17 @@
  "Tap the card to put at the bottom of your deck.": "Tocca la carta da mettere in fondo al mazzo.",
  "3 Draw, 1 to the bottom": "Pesca 3, una in fondo",
  "P%d mulligans %d cards": "P%d rimette %d carte nel mazzo",
- "P%d replaces %s": "P%d sostituisce %s"
+ "P%d replaces %s": "P%d sostituisce %s",
+ "TIP: this is your opening hand. Tap the expensive cards you can't play soon, then Redraw. Or keep them all.": "CONSIGLIO: questa è la tua mano iniziale. Tocca le carte costose che non giocherai presto, poi Ripesca. Oppure tienile tutte.",
+ "TIP: choose your Development Points. Early on, Energy helps you play more; later, cards give you options.": "CONSIGLIO: scegli i Punti Sviluppo. All'inizio l'Energia ti fa giocare di più; più avanti le carte ti danno scelte.",
+ "TIP: the green cards can be played. Tap one, then tap it again (or drag it to the field).": "CONSIGLIO: le carte verdi si possono giocare. Toccane una e poi toccala di nuovo, oppure trascinala sul campo.",
+ "TIP: you can attack! Tap a ready Character, then the target. The label on the target tells you how it ends.": "CONSIGLIO: puoi attaccare! Tocca un Personaggio pronto, poi il bersaglio. La scritta sul bersaglio ti dice come finisce.",
+ "TIP: you drew 3 cards. Put at the bottom the one you need least.": "CONSIGLIO: hai pescato 3 carte. Metti in fondo al mazzo quella che ti serve meno.",
+ "TIP: GUARD. Discard a cheap Character from your hand to stop this attack. Worth it to save your Champion.": "CONSIGLIO: GUARDIA. Scarta un Personaggio economico dalla mano per fermare questo attacco. Conviene per salvare il Champion.",
+ "TIP: you are attacked. You can use a BLOCK or REACTION card from your hand, or pass.": "CONSIGLIO: ti attaccano. Puoi usare una carta BLOCK o REACTION dalla mano, oppure passare.",
+ "TIP: your Character has both COUNTER and SPIKES. Pick the higher value.": "CONSIGLIO: il tuo Personaggio ha sia COUNTER sia SPIKES. Scegli il valore più alto.",
+ "TIP: your Champion's ability can be used now, once per turn.": "CONSIGLIO: puoi usare adesso l'abilità del tuo Champion, una volta per turno.",
+ "TIP: choose the targets of the effect by tapping them.": "CONSIGLIO: scegli i bersagli dell'effetto toccandoli.",
+ "Got it": "Ho capito",
+ "Guided match": "Partita guidata"
 }

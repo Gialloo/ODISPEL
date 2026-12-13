@@ -69,7 +69,7 @@ func _ready() -> void:
 	right.position = Vector2(vs.x - 28 - 290, 196 + oy * 0.6)
 	add_child(right)
 	if not UIKit.profile().pd.data["tutorial"].get("done", false):
-		var tip := UIKit.label("Prima partita? Apri il Tutorial: 7 pagine brevi.", 16, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		var tip := UIKit.label("Prima partita? Apri il Tutorial: 8 pagine e una partita guidata.", 16, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 		tip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		tip.offset_top = -32
 		add_child(tip)
