@@ -1113,6 +1113,15 @@ func _build_side() -> void:
 			info.text = _combat_text(g.combat)
 		return
 	match k:
+		"hand_pick":
+			if String(req.get("key", "")) == "mulligan":
+				banner.text = tr("Opening hand")
+				info.text = tr("Tap the cards to put back: you draw as many new ones. Once only.")
+				_btn(tr("Keep hand") if picked.is_empty() else tr("Redraw %d") % picked.size(), func(): _answer(picked.duplicate()), true)
+			else:
+				banner.text = tr("2 DRAW · you drew 3")
+				info.text = tr("Tap the card to put at the bottom of your deck.")
+				_btn(tr("To the bottom"), func(): _answer(picked.duplicate()), true).disabled = picked.size() < int(req.get("min", 0))
 		"mulligan":
 			banner.text = tr("Opening hand")
 			info.text = tr("Keep them, or redraw 5 once.")
@@ -1124,7 +1133,7 @@ func _build_side() -> void:
 			info.text = tr("Base Energy this turn: %d. Spend 2 Development Points: extra Energy lasts only this turn.") % base_next
 			_btn(tr("2 Energy"), func(): _answer("2E"), true)
 			_btn(tr("1 Energy + 1 Draw"), func(): _answer("1E1D"))
-			_btn(tr("2 Draw"), func(): _answer("2D"))
+			_btn(tr("3 Draw, 1 to the bottom"), func(): _answer("2D"))
 		"main":
 			banner.text = tr("YOUR MAIN PHASE")
 			if sel_card != null:
@@ -1390,10 +1399,12 @@ func _tutorial_tip(r: Dictionary) -> void:
 		if can_attack:
 			k = "main_attack"
 	var tips := {
+		"hand_pick:mulligan": tr("TIP: this is your opening hand. Tap the expensive cards you can't play soon, then Redraw. Or keep them all."),
 		"mulligan": tr("TIP: you can redraw your entire opening hand once. Keep all five, or shuffle all five back and draw five new cards."),
 		"dp": tr("TIP: choose your Development Points. Early on, Energy helps you play more; later, cards give you options."),
 		"main": tr("TIP: the green cards can be played. Tap one, then tap it again (or drag it to the field)."),
 		"main_attack": tr("TIP: you can attack! Tap a ready Character, then the target. The label on the target tells you how it ends."),
+		"hand_pick:dp_bottom": tr("TIP: you drew 3 cards. Put at the bottom the one you need least."),
 		"guard": tr("TIP: GUARD. Discard a cheap Character from your hand to stop this attack. Worth it to save your Champion."),
 		"defend": tr("TIP: you are attacked. You can use a BLOCK or REACTION card from your hand, or pass."),
 		"counter_choice": tr("TIP: your Character has both COUNTER and SPIKES. Pick the higher value."),
