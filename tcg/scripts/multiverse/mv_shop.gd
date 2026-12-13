@@ -382,14 +382,23 @@ func _open(kind: String) -> void:
 	(overlay as ColorRect).color = Color(Color("11151B"), 0.96)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(overlay)
-	var cs := Vector2(140, 196)
-	var w := get_viewport_rect().size.x
-	var x0 := w * 0.5 - (4 * cs.x + 3 * 18) * 0.5
+	var viewport := get_viewport_rect().size
+	var cols := 2 if viewport.x < 620.0 else 4
+	var rows := int(ceil(8.0 / float(cols)))
+	var gap := 10.0 if cols == 2 else 18.0
+	var card_w := minf(140.0, (viewport.x - 40.0 - gap * (cols - 1)) / float(cols))
+	var card_h := minf(card_w * 1.4, (viewport.y - 150.0 - gap * (rows - 1)) / float(rows))
+	card_w = card_h / 1.4
+	var cs := Vector2(card_w, card_h)
+	var grid_w := cols * cs.x + (cols - 1) * gap
+	var grid_h := rows * cs.y + (rows - 1) * gap
+	var x0 := (viewport.x - grid_w) * 0.5
+	var y0 := maxf(24.0, (viewport.y - grid_h - 96.0) * 0.5)
 	var backs: Array = []
 	for i in 8:
 		var it: Dictionary = res["cards"][i]
 		var slot := Control.new()
-		slot.position = Vector2(x0 + (i % 4) * (cs.x + 18), 70 + (i / 4) * (cs.y + 46))
+		slot.position = Vector2(x0 + (i % cols) * (cs.x + gap), y0 + (i / cols) * (cs.y + gap))
 		slot.size = cs
 		slot.pivot_offset = cs * 0.5
 		overlay.add_child(slot)
@@ -412,17 +421,17 @@ func _open(kind: String) -> void:
 		btn.pressed.connect(func(): _flip(slot, back, it, res["new"].has(it["id"])))
 		slot.add_child(btn)
 		backs.append([slot, back, it])
+	var button_w := minf(240.0, (viewport.x - 40.0) * 0.5)
 	var hb := HBoxContainer.new()
-	hb.position = Vector2(w * 0.5 - 260, get_viewport_rect().size.y - 80)
-	hb.add_theme_constant_override("separation", 20)
+	hb.position = Vector2((viewport.x - button_w * 2.0 - 12.0) * 0.5, viewport.y - 68.0)
+	hb.add_theme_constant_override("separation", 12)
 	hb.add_child(UIKit.button(tr("Reveal all"), func():
 		for b in backs:
-			_flip(b[0], b[1], b[2], res["new"].has(b[2]["id"])), Vector2(240, 56)))
+			_flip(b[0], b[1], b[2], res["new"].has(b[2]["id"])), Vector2(button_w, 52), 16))
 	hb.add_child(UIKit.button(tr("Done"), func():
 		overlay.queue_free()
-		_build(), Vector2(240, 56)))
+		_build(), Vector2(button_w, 52), 16))
 	overlay.add_child(hb)
-
 
 func _flip(slot: Control, cv: MVCardView, it: Dictionary, is_new: bool) -> void:
 	if slot.has_meta("open"):
