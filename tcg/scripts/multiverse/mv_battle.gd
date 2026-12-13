@@ -55,6 +55,7 @@ var _seen_events := 0
 var board: Control
 var hand_box: Control
 var side: VBoxContainer
+var side_scroll: ScrollContainer
 var info: Label
 var banner: Label
 var log_box: RichTextLabel
@@ -360,9 +361,15 @@ func _build_ui() -> void:
 	log_box.add_theme_font_override("bold_font", UIKit.font("bold"))
 	log_box.add_theme_color_override("default_color", Color(0.78, 0.8, 0.9))
 	add_child(log_box)
+	side_scroll = ScrollContainer.new()
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	side_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(side_scroll)
 	side = VBoxContainer.new()
 	side.add_theme_constant_override("separation", 8)
-	add_child(side)
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_scroll.add_child(side)
 	var menu_b := UIKit.button("Menu", _battle_menu, Vector2(64, 40), 15)
 	_style_battle_button(menu_b, GOLD_ACCENT)
 	menu_b.position = Vector2(8, 8)
@@ -722,12 +729,15 @@ func refresh() -> void:
 	for b in side.get_children():
 		if not b.is_queued_for_deletion():
 			sh += (b as Control).custom_minimum_size.y + 8
-	side.position = Vector2(rx - 2, h - 118 - sh)
-	side.size = Vector2(right_w - 8, sh)
+	# Le scelte numerose (difese, bersagli, abilità) scorrono nel pannello invece di invadere mano e tavolo.
+	var side_h := minf(sh, maxf(112.0, h - _toast_top - 132.0))
+	side_scroll.position = Vector2(rx - 2, h - 118 - side_h)
+	side_scroll.size = Vector2(right_w - 8, side_h)
+	side.size = Vector2(right_w - 22, sh)
 	action_bg.visible = sh > 0.0
-	action_bg.position = side.position - Vector2(5, 9)
-	action_bg.size = side.size + Vector2(10, 18)
-	_toast_bottom = side.position.y - 8
+	action_bg.position = side_scroll.position - Vector2(5, 9)
+	action_bg.size = side_scroll.size + Vector2(10, 18)
+	_toast_bottom = side_scroll.position.y - 8
 	_show_events()
 
 
