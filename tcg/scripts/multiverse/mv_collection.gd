@@ -68,13 +68,13 @@ func _build() -> void:
 		fl2.add_child(_chip(r, rar_f == r, _set_f.bind("rar", r)))
 	fl2.add_child(_chip(tr("Owned only"), owned_only, _set_f.bind("owned", "")))
 	body.add_child(fl2)
-	var sx := 16.0 + fl2.get_combined_minimum_size().x + 10.0
-	search.position = Vector2(sx, 122)
-	search.size = Vector2(maxf(160, vs.x - 380 - 16 - sx + 16), 40)
+	# ricerca su una riga dedicata: non invade il pannello dettagli sui display intermedi.
+	search.position = Vector2(16, 166)
+	search.size = Vector2(maxf(160.0, vs.x - 412.0), 40)
 	# griglia
 	var sc := ScrollContainer.new()
-	sc.position = Vector2(16, 172)
-	sc.size = Vector2(vs.x - 380, vs.y - 182)
+	sc.position = Vector2(16, 216)
+	sc.size = Vector2(vs.x - 380, vs.y - 226)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(sc)
 	_sc = sc
