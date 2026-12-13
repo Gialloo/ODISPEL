@@ -116,7 +116,7 @@ static func reveal(parent: Control, card_rect: Rect2, col: Color, delay: float) 
 	var center := card_rect.get_center()
 	var half := maxf(card_rect.size.x, card_rect.size.y) * 0.72
 	_shape(parent, center, half, func(s: Control, k: float):
-		var rect := Rect2(center - card_rect.position - s.size * 0.5, card_rect.size)
+		var rect := Rect2(card_rect.position - center + s.size * 0.5, card_rect.size)
 		var x := lerpf(-rect.size.x * 0.25, rect.size.x * 1.25, ease(k, 0.65))
 		var band := Rect2(rect.position.x + x - rect.size.x * 0.12, rect.position.y, rect.size.x * 0.24, rect.size.y)
 		s.draw_rect(band, Color(col.lightened(0.55), 0.16 * (1.0 - k)))
