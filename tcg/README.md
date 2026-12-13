@@ -286,6 +286,19 @@ Quinto passaggio di presentazione: i segnali sonori seguono gli eventi già prod
 
 Verifica d'ascolto, test script/runtime con Godot 4.7.2 e controllo mix su PC/mobile ancora da eseguire.
 
+## Versione 3.0 (13/12/2026): Cinematic Experience & Champion Showcase
+
+Sesto passaggio di presentazione: transizioni più fluide tra schermate e una galleria Champion con ingressi visivi scanditi.
+
+- Navigazione: `UIKit.go()` introduce una dissolvenza breve verso il nero e una riapertura progressiva della nuova schermata. La transizione usa un overlay dedicato e blocca richieste duplicate mentre è in corso.
+- La navigazione mantiene le stesse destinazioni e gli stessi callback; nessuna schermata o funzione di gioco viene rimossa.
+- Galleria Champion: le carte entrano con un reveal sequenziale, scala morbida e aura di fazione più intensa.
+- Ogni anteprima riceve un anello di risonanza coordinato al colore della propria Fazione; gli effetti restano dietro la carta e non intercettano input.
+- Layout e dimensioni delle carte, dati dei Leader, statistiche e abilità restano invariati.
+- Nessuna modifica a regole, carte, mazzi, economia, progressione o combattimento.
+
+Verifica delle transizioni, test runtime e controllo prestazioni con Godot 4.7.2 su desktop e dispositivi mobili ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
