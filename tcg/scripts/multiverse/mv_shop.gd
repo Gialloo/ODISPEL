@@ -70,7 +70,7 @@ func _build_special() -> void:
 	sc.add_child(vb)
 	vb.add_child(UIKit.section_title("DARK MOLA CHAMPIONS", Color("9B6BFF"), 20))
 	var product_scroll := ScrollContainer.new()
-	product_scroll.custom_minimum_size = Vector2(0, 320)
+	product_scroll.custom_minimum_size = Vector2(0, 430)
 	product_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	product_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(product_scroll)
@@ -82,7 +82,7 @@ func _build_special() -> void:
 		row.add_child(_special_cell(p))
 	var note := UIKit.label(tr("Each Special Deck: FOIL Leader + 40-card Main Deck, ready in My decks. The Mega Pack contains the three Special Decks. Prices not decided yet: free in the Closed Alpha."), 14, UIKit.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(700, 0)
+	note.custom_minimum_size = Vector2(maxf(0.0, get_viewport_rect().size.x - 64.0), 0)
 	vb.add_child(note)
 
 
@@ -259,7 +259,7 @@ func _build_structures() -> void:
 	for line in ["Starter", "Thematic", "Competitive"]:
 		vb.add_child(UIKit.section_title(tr(line).to_upper(), {"Starter": UIKit.ACCENT, "Thematic": Color("B07CFF"), "Competitive": Color("FF6A5C")}.get(line, UIKit.ACCENT), 20))
 		var row_scroll := ScrollContainer.new()
-		row_scroll.custom_minimum_size = Vector2(0, 360)
+		row_scroll.custom_minimum_size = Vector2(0, 420)
 		row_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		row_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		vb.add_child(row_scroll)
