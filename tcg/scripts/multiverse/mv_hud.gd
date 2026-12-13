@@ -168,8 +168,7 @@ func _draw_energy(pulse: float) -> void:
 	var f := UIKit.font("text")
 	var b := UIKit.font("bold")
 	var e := player.energy()
-	draw_string(b, Vector2(12, 24), tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(GEM_ON, 0.95))
-	draw_string(UIKit.font("text"), Vector2(12, 42), tr("AVAILABLE THIS TURN"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(UIKit.MUTED, 0.82))
+	draw_string(b, Vector2(12, 24), tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(GEM_ON, 0.95))
 	var cost_s := ""
 	if preview_cost > 0:
 		cost_s = "  -%d" % preview_cost
