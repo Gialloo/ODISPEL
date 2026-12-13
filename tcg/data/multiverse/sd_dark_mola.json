@@ -98,7 +98,7 @@
     "MAGE"
    ],
    "cost": 3,
-   "atk": 2,
+   "atk": 3,
    "def": 3,
    "block": 1,
    "keywords": [],
@@ -123,7 +123,7 @@
     "MAGE"
    ],
    "cost": 3,
-   "atk": 1,
+   "atk": 2,
    "def": 4,
    "block": null,
    "keywords": [],
@@ -171,7 +171,7 @@
     "CONSTRUCT"
    ],
    "cost": 4,
-   "atk": 2,
+   "atk": 3,
    "def": 5,
    "block": null,
    "keywords": [

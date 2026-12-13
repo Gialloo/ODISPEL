@@ -246,7 +246,7 @@ func _combat(a, t) -> MVGame.Combat:
 func test_sd01_equipment() -> void:
 	var g := new_game()
 	var u := put(g, 0, "SD01-004", true, "SD01-016")
-	ok(g.atk(u) == 3, "UMBRAL BLADE +1 ATK")
+	ok(g.atk(u) == 4, "UMBRAL BLADE +1 ATK")
 	var m := put(g, 0, "SD01-004", true, "SD01-017")
 	ok(g.defense(m) == 3 + 1 + 1, "MANTLE: +1 DEF e FORTIFY da Pronto")
 	m.ready = false
