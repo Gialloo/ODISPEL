@@ -146,6 +146,15 @@ Nessuna modifica a regole, effetti delle carte, costi, keyword o bilanciamento. 
 
 Verifica runtime e screenshot Godot ancora da eseguire.
 
+## Versione 1.7 (13/12/2026): accessibilità e Deck Builder
+
+- Le carte mostrano un anello di focus azzurro e bianco, distinto dal bordo oro usato per la selezione: tastiera e controller risultano più leggibili anche quando la carta è già selezionata.
+- Gli stati vuoti del Deck Builder distinguono tra collezione senza carte e filtri/ricerca che non restituiscono risultati.
+- Se la collezione è vuota viene proposto l'accesso allo Shop; se le carte esistono ma non corrispondono ai filtri, è disponibile un comando per azzerare ricerca e filtri.
+- Nessuna modifica alle regole di costruzione, ai limiti di copia o alle carte possedute.
+
+Verifica runtime e screenshot Godot ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
