@@ -168,15 +168,16 @@ func _draw_energy(pulse: float) -> void:
 	var f := UIKit.font("text")
 	var b := UIKit.font("bold")
 	var e := player.energy()
-	draw_string(b, Vector2(12, 24), tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(GEM_ON, 0.95))
+	# Nome del giocatore su una riga dedicata: non collide con l'Energia temporanea.
+	if title != "":
+		draw_string(f, Vector2(0, 13), title, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 11, Color(arch.lightened(0.4), 0.9))
+	draw_string(b, Vector2(12, 32), tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(GEM_ON, 0.95))
 	var cost_s := ""
 	if preview_cost > 0:
 		cost_s = "  -%d" % preview_cost
-	draw_string(b, Vector2(12 + b.get_string_size(tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 8, 24), cost_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD if preview_cost <= e else UIKit.DANGER)
-	if title != "":
-		draw_string(f, Vector2(0, size.y - 8), title, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, Color(arch.lightened(0.4), 0.9))
+	draw_string(b, Vector2(12 + b.get_string_size(tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 8, 32), cost_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD if preview_cost <= e else UIKit.DANGER)
 	if player.max_energy > 0:   # author, 11/12/2026: base Energy ramps 1..10
-		draw_string(f, Vector2(0, 24), tr("max %d/%d") % [player.max_energy, MVGame.MAX_ENERGY], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, Color(GEM_ON, 0.75))
+		draw_string(f, Vector2(0, 32), tr("max %d/%d") % [player.max_energy, MVGame.MAX_ENERGY], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, Color(GEM_ON, 0.75))
 	var small := size.y < 85   # quella della CPU è più piccola: in primo piano c'è la tua
 	_big_number(Vector2(34 if small else 40, size.y * 0.5 + (10 if small else 12)), 22 if small else 28, e)
 	_gem_row(Vector2(74 if small else 88, size.y * 0.5 + (4 if small else -2)), 8.0 if small else 9.5, 16.0 if small else 19.0, 5, pulse)
