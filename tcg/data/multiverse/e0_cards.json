@@ -1,5 +1,5 @@
 {
- "version": "E0 v1.0 (+ v1.0.2 texts for E0-010, E0-049, E0-083; v1.1 COUNTER/SPIKES)",
+ "version": "E0 v1.0 (+ v1.0.2 texts for E0-010, E0-049, E0-083; v1.1 COUNTER/SPIKES; v1.2 E0-045)",
  "cards": [
   {
    "id": "E0-001",
@@ -820,10 +820,12 @@
     "INTERCEPT"
    ],
    "timing": null,
-   "text": "While this Character is Ready, your Champion cannot be chosen as the target of opposing effects.",
+   "text": "While this Character is Ready, attacks against your Champion need +1 ATK to remove a Seal.",
    "text_v1_0": "While this Character is Ready, your Leader cannot be chosen as the target of opposing effects.",
    "name_it": "L'ULTIMO BALUARDO",
-   "text_it": "Finché questo Personaggio è Pronto, il tuo Champion non può essere scelto come bersaglio di effetti avversari."
+   "text_it": "Finché questo Personaggio è Pronto, gli attacchi contro il tuo Champion devono avere +1 ATK per togliere un Sigillo.",
+   "text_v1_1": "While this Character is Ready, your Champion cannot be chosen as the target of opposing effects.",
+   "text_it_v1_1": "Finché questo Personaggio è Pronto, il tuo Champion non può essere scelto come bersaglio di effetti avversari."
   },
   {
    "id": "E0-046",

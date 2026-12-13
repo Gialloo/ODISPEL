@@ -137,7 +137,7 @@ func best_attack(g: MVGame, p: int) -> Array:
 			var est := g.atk(a) + _est_bonus(g, a, t)
 			var v := 0.0
 			if t.is_leader:
-				if est < t.base_atk():
+				if est < g.seal_threshold(t):
 					continue
 				v = 106.0 if t.seals == 0 else 4.0
 				if g.counter_kills(t, a):
@@ -176,7 +176,7 @@ func _attack(g: MVGame, p: int) -> bool:
 
 func _buff_helps(g: MVGame, p: int, u, x: int) -> bool:
 	for t in g.attack_targets(p, u):
-		var need: int = t.base_atk() if t.is_leader else g.defense(t)
+		var need: int = g.seal_threshold(t) if t.is_leader else g.defense(t)
 		if g.atk(u) < need and need <= g.atk(u) + x:
 			return true
 	return false
@@ -236,7 +236,7 @@ func want_def_bonus(g: MVGame, p: int, c, _src := "") -> bool:
 func fails_against(g: MVGame, c, t) -> bool:
 	var a := g.atk(c.attacker, c)
 	if t.is_leader:
-		return a < t.base_atk()
+		return a < g.seal_threshold(t)
 	return a < g.defense(t)
 
 
@@ -266,7 +266,7 @@ func defender_response(g: MVGame, d: int, c, options: Array):
 		return null
 	var a := g.atk(c.attacker, c)
 	var t = c.target
-	var need: int = (a - t.base_atk() + 1) if t.is_leader else (a - g.defense(t, c) + 1)
+	var need: int = (a - g.seal_threshold(t) + 1) if t.is_leader else (a - g.defense(t, c) + 1)
 	if not t.is_leader and unit_value(t) < 2:
 		return null
 	var blocks := options.filter(func(o): return o[0] == "BLOCK")
