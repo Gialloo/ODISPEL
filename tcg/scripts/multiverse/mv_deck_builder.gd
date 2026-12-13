@@ -108,8 +108,9 @@ func _build() -> void:
 		_build())
 	rowa.add_child(co)
 	body.add_child(rowa)
-	if search.get_parent() == null:
-		add_child(search)
+	if search.get_parent() != null:
+		search.get_parent().remove_child(search)
+	add_child(search)
 	move_child(search, get_child_count() - 1)
 	var sx := 16.0 + row.get_combined_minimum_size().x + 10.0
 	search.position = Vector2(sx, 76)
