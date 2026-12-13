@@ -41,7 +41,18 @@ func _ready() -> void:
 	mouse_entered.connect(func(): _hover = true; queue_redraw())
 	mouse_exited.connect(func(): _hover = false; queue_redraw())
 	resized.connect(_place_cover)
-	if cover_id != "":
+	var lid := String(deck.get("leader", ""))
+	if lid.begins_with("SD") and MVCardView.art_texture(lid) != null:
+		# Special Deck: in copertina il Champion con la sua illustrazione (autore, 13/12/2026)
+		var ld := MVGame.Leader.new()
+		ld.card_data = MVCards.leader(lid)
+		ld.seals = int(ld.card_data.get("seals", 5))
+		var lv := MVCardView.new()
+		lv.setup_unit(null, ld, Vector2(100, 140))
+		lv.interactive = false
+		lv.name = "Cover"
+		add_child(lv)
+	elif cover_id != "":
 		var cv := MVCardView.new().setup_card(MVCards.card(cover_id), Vector2(100, 140))
 		cv.interactive = false
 		cv.name = "Cover"
@@ -101,7 +112,7 @@ func _draw() -> void:
 	var top_band := Rect2(fr.position + Vector2(6, 6), Vector2(fr.size.x - 12, fr.size.y * 0.11))
 	draw_rect(top_band, Color(0, 0, 0, 0.55))
 	var line := String(MVEconomy.LINE.get(String(deck.get("id", "")), ""))
-	draw_string(font, top_band.position + Vector2(8, top_band.size.y * 0.72), tr("STRUCTURE DECK"), HORIZONTAL_ALIGNMENT_LEFT, top_band.size.x - 16, 13, UIKit.GOLD)
+	draw_string(font, top_band.position + Vector2(8, top_band.size.y * 0.72), tr("SPECIAL DECK" if String(deck.get("leader", "")).begins_with("SD") else "STRUCTURE DECK"), HORIZONTAL_ALIGNMENT_LEFT, top_band.size.x - 16, 13, UIKit.GOLD)
 	draw_string(font, top_band.position + Vector2(8, top_band.size.y * 0.72), tr(line).to_upper(), HORIZONTAL_ALIGNMENT_RIGHT, top_band.size.x - 16, 12, arch_col.lightened(0.45))
 	var bot := Rect2(Vector2(fr.position.x + 6, fr.end.y - fr.size.y * 0.21), Vector2(fr.size.x - 12, fr.size.y * 0.21 - 6))
 	draw_rect(bot, Color(0, 0, 0, 0.62))
