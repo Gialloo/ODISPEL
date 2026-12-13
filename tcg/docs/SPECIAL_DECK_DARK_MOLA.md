@@ -80,3 +80,10 @@ Simulazione dopo (40 partite per verso): Kappa 74%, Niko 81%, Flame 65%. Tra lor
 Aggiornamento (autore: 12-14 carte con BLOCK per mazzo): Kappa 13 copie (WAYFARER ×2, SQUIRE ×3, ENVOY ×3 BLOCK 1; UMBRAL BLADE ×2, SEVERED FATE ×2, NIGHT WITHOUT END ×1 BLOCK 2), Niko 12 (+ KING'S CROWN ×2 BLOCK 1), Flame 13 (+ ASHEN SENTINEL ×3 BLOCK 1).
 Simulazione: Kappa 77%, Niko 79%, Flame 66%.
 DARK RECALL (autore, 13/12): dopo il rientro dà anche -1 DEF a un Character avversario. Simulazione: Kappa 79%, Niko 79%, Flame 66%; Kappa-Niko 40/58, Kappa-Flame 33/65. Kappa resta sotto negli scontri con Niko (35/55) e Flame (28/68): più BLOCK non lo cambiano, la causa è altrove (probabilmente l'IA di DARK RECALL).
+
+## SD04 TURTLESTICK (13/12/2026, scheda rivista approvata dall'autore)
+- Regola M6: `played_before(p)` e `dm_tech_before(p)` contano le carte giocate dalla mano nel proprio turno (Character, Equipment, Tecniche MAIN). Non contano BURST, giocate da Leader o effetti, token, REACTION. La carta che si risolve non conta se stessa.
+- 17 carte (SD04-001..017), Leader SLEIGHT OF HAND (1 Energia + Leader Esausto, pesca 1, serve una Tecnica DARK MOLA prima), prodotto SD-PROD-04 a sé (non nel Mega Pack). FALSE TRAIL usa la regola di E0-077.
+- BLOCK dalla mano: GUTTER SHADE, WHISPERGLASS, QUICK FEINT, RAZORLINE (+1), SMOKEWEAVE CLOAK (+2): 13 copie.
+- Statistiche: con quelle dell'handover vinceva il 31% (0-8% contro gli altri Special Deck); con +1 ATK e/o DEF ai Character vince il 59% su 480 partite, ma resta sotto gli altri tre negli scontri diretti (23-33%). Costi più bassi a FALSE LEDGER, BLACKOUT e VENOM EDGE non cambiavano nulla e sono stati tolti. Probabile causa: l'IA non sa preparare la sequenza.
+- Leader senza illustrazione: usa l'arte procedurale finché l'autore non la manda.
