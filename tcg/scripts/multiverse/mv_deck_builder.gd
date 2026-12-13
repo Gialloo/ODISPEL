@@ -75,7 +75,17 @@ func _build() -> void:
 		else:
 			b.add_theme_stylebox_override("normal", UIKit.box(col.darkened(0.75), col.darkened(0.15), 10, 2))
 		row.add_child(b)
-	body.add_child(row)
+	# i Leader (anche quelli dei Special Deck) scorrono in orizzontale: la ricerca ha sempre il suo posto
+	# e non finisce più sopra il pannello «IL TUO MAZZO» (telefono in orizzontale, 13/12/2026)
+	var search_w := 230.0
+	var row_w := maxf(200.0, vs.x - 364.0 - 16.0 - search_w - 10.0)
+	var row_sc := ScrollContainer.new()
+	row_sc.position = Vector2(16, 76)
+	row_sc.size = Vector2(minf(row_w, row.get_combined_minimum_size().x), 46)
+	row_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	row.position = Vector2.ZERO
+	row_sc.add_child(row)
+	body.add_child(row_sc)
 	var rowa := HBoxContainer.new()
 	rowa.position = Vector2(16, 122)
 	rowa.add_theme_constant_override("separation", 4)
@@ -112,9 +122,9 @@ func _build() -> void:
 		search.get_parent().remove_child(search)
 	add_child(search)
 	move_child(search, get_child_count() - 1)
-	var sx := 16.0 + row.get_combined_minimum_size().x + 10.0
+	var sx := 16.0 + row_sc.size.x + 10.0
 	search.position = Vector2(sx, 76)
-	search.size = Vector2(maxf(160, vs.x - 364 - sx), 40)
+	search.size = Vector2(maxf(160.0, vs.x - 364.0 - 16.0 - sx), 40)
 	# carte possedute: un clic aggiunge
 	var sc := ScrollContainer.new()
 	sc.position = Vector2(16, 172)
