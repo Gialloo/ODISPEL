@@ -570,9 +570,9 @@ func _draw_frame(r: Rect2, rc: Color, k: float) -> void:
 
 ## Scia luminosa continua per SSR/UR/MR e Full Art; le MR aggiungono scintille discrete sull'illustrazione.
 func _draw_premium_sheen(r: Rect2, k: float, rc: Color) -> void:
-	var per := 2.0 * (r.size.x + r.size.y)
-	var phase := fposmod(Time.get_ticks_msec() / 1000.0 * (185.0 * k), per)
 	var border := r.grow(-2.0 * k)
+	var per := 2.0 * (border.size.x + border.size.y)
+	var phase := fposmod(Time.get_ticks_msec() / 1000.0 * (185.0 * k), per)
 	for i in 10:
 		var p := _border_point(border, fposmod(phase - i * 5.0 * k, per))
 		var fade := 1.0 - float(i) / 10.0
