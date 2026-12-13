@@ -31,7 +31,7 @@ func _ready() -> void:
 		var p := PanelContainer.new()
 		p.custom_minimum_size = Vector2(colw, 440 if row.columns == 1 else 420)
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p.add_theme_stylebox_override("panel", UIKit.box(Color("090E16", 0.96), Color(sig, 0.58), 16, 2))
+		p.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("080D16", 0.98), sig, 18, true))
 		row.add_child(p)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 5)
