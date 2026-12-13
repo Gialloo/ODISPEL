@@ -141,6 +141,7 @@ Nessuna modifica a regole, effetti delle carte, costi, keyword o bilanciamento. 
 - Il pannello delle decisioni contestuali ora scorre verticalmente quando una scelta presenta molte opzioni (per esempio difese, reazioni o selezioni multiple), evitando di coprire mano e tavolo.
 - Altezza e area visibile del pannello si adattano allo spazio residuo sotto le istruzioni del turno.
 - I pulsanti mantengono il testo completo disponibile tramite tooltip quando la larghezza non consente di mostrarlo interamente.
+- Navigazione da tastiera: il focus evidenzia chiaramente il pulsante attivo e il pannello segue automaticamente la scelta selezionata anche quando serve scorrere.
 - Nessuna modifica alle risposte disponibili, alle priorità di risoluzione o alle regole: cambia soltanto la presentazione delle scelte.
 
 Verifica runtime e screenshot Godot ancora da eseguire.
