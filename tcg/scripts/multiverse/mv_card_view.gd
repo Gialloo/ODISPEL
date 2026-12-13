@@ -403,7 +403,13 @@ func _draw_stats(k: float) -> void:
 		draw_string(bold, er.position + Vector2(0, 18 * k), MVCards.name(unit.equip.card), HORIZONTAL_ALIGNMENT_CENTER, er.size.x, _fs(10, k, 9), UIKit.GOLD)
 
 
+const FANTASY_FRAME := true     # cornice fantasy (prima espansione); false = cornice classica
+
+
 func _draw_leader(k: float) -> void:
+	if FANTASY_FRAME:
+		_draw_leader_fantasy(k)
+		return
 	var l: Dictionary = unit.card()
 	var ac := arch_color()
 	var bold := UIKit.font("bold")
@@ -591,3 +597,124 @@ func _make_custom_tooltip(for_text: String) -> Object:
 	l.custom_minimum_size = Vector2(340, 0)
 	pc.add_child(l)
 	return pc
+
+
+# --- Cornice fantasy (prova sul Champion, 13/12/2026) ---------------------------------------------
+const F_GOLD := Color(0.86, 0.69, 0.36)
+const F_GOLD_HI := Color(1.0, 0.9, 0.62)
+const F_GOLD_DK := Color(0.42, 0.29, 0.12)
+
+
+## Testo con ombra scura sotto: resta leggibile sopra qualsiasi illustrazione.
+func _shadow_text(font: Font, pos: Vector2, text: String, fs: int, col: Color, k: float) -> void:
+	for o in [Vector2(0, 2), Vector2(1, 1), Vector2(-1, 1)]:
+		draw_string(font, pos + o * maxf(1.0, k), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, Color(0, 0, 0, 0.85))
+	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, col)
+
+
+func _vgrad(y0: float, y1: float, c0: Color, c1: Color) -> void:
+	draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(size.x, y0), Vector2(size.x, y1), Vector2(0, y1)]),
+		PackedColorArray([c0, c0, c1, c1]))
+
+
+func _diamond(c: Vector2, r: float) -> PackedVector2Array:
+	return PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.8, 0), c + Vector2(0, r), c + Vector2(-r * 0.8, 0)])
+
+
+func _corner(c: Vector2, sx: float, sy: float, k0: float) -> void:
+	# filigrana d'angolo: due volute e una gemma (più piccola in basso, dove stanno ATK e Sigilli)
+	var k := k0 * (1.0 if sy > 0 else 0.6)
+	var w := maxf(1.5, 2.2 * k0)
+	draw_arc(c + Vector2(sx * 15, sy * 6) * k, 9 * k, 0, TAU, 24, F_GOLD, w, true)
+	draw_arc(c + Vector2(sx * 6, sy * 15) * k, 9 * k, 0, TAU, 24, F_GOLD, w, true)
+	draw_colored_polygon(_diamond(c + Vector2(sx, sy) * 7 * k, 7 * k), F_GOLD_DK)
+	draw_polyline(_close(_diamond(c + Vector2(sx, sy) * 7 * k, 7 * k)), F_GOLD_HI, w, true)
+
+
+func _close(p: PackedVector2Array) -> PackedVector2Array:
+	var q := p.duplicate()
+	q.append(p[0])
+	return q
+
+
+func _draw_leader_fantasy(k: float) -> void:
+	var l: Dictionary = unit.card()
+	var ac := arch_color()
+	if not _has_art:
+		_draw_emblem(Rect2(Vector2(4, 30) * k, Vector2(192, 156) * k), true)
+	# luce: cielo un po' più scuro in alto, base scura per il testo
+	_vgrad(4 * k, 60 * k, Color(0, 0, 0, 0.45), Color(0, 0, 0, 0))
+	_vgrad(150 * k, 276 * k, Color(0, 0, 0, 0), Color(0.02, 0.01, 0.02, 0.92))
+	# cornice: bronzo scuro, filo d'oro, filo interno
+	var r := Rect2(Vector2.ZERO, size)
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), F_GOLD_DK, int(14 * k), maxi(4, int(7 * k))), r)
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), F_GOLD, int(12 * k), maxi(2, int(2.5 * k))), r.grow(-4 * k))
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(F_GOLD_HI, 0.55), int(10 * k), 1), r.grow(-8 * k))
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(ac, 0.7), int(9 * k), 1), r.grow(-10 * k))
+	for cn in [[Vector2(6, 6), 1, 1], [Vector2(194, 6), -1, 1], [Vector2(6, 274), 1, -1], [Vector2(194, 274), -1, -1]]:
+		_corner(cn[0] * k, cn[1], cn[2], k)
+	# stemma in alto: gemma dell'archetipo incastonata, con ali
+	var top := Vector2(100, 12) * k
+	for sx in [-1.0, 1.0]:
+		draw_line(top + Vector2(sx * 14, 2) * k, top + Vector2(sx * 52, 2) * k, F_GOLD, maxf(1.5, 2 * k), true)
+		draw_line(top + Vector2(sx * 14, 6) * k, top + Vector2(sx * 36, 6) * k, Color(F_GOLD, 0.6), maxf(1.0, 1.2 * k), true)
+	draw_colored_polygon(_diamond(top + Vector2(0, 3) * k, 13 * k), F_GOLD_DK)
+	draw_colored_polygon(_diamond(top + Vector2(0, 3) * k, 10 * k), ac)
+	draw_colored_polygon(_diamond(top + Vector2(-2, 0) * k, 4 * k), Color(1, 1, 1, 0.55))
+	draw_polyline(_close(_diamond(top + Vector2(0, 3) * k, 13 * k)), F_GOLD_HI, maxf(1.5, 2 * k), true)
+	# nastro col nome
+	var by := 196.0
+	var bh := 26.0
+	var band := ac.darkened(0.55)
+	for sx in [-1.0, 1.0]:
+		var ex: float = 100.0 + sx * 96.0
+		var ix: float = 100.0 + sx * 82.0
+		draw_colored_polygon(Transform2D.IDENTITY.scaled(Vector2(k, k)) * PackedVector2Array([Vector2(ix, by + 5), Vector2(ex, by + 5), Vector2(ex - sx * 7, by + bh / 2 + 5), Vector2(ex, by + bh + 5), Vector2(ix, by + bh + 5)]), band.darkened(0.45))
+	draw_rect(Rect2(Vector2(14, by) * k, Vector2(172, bh) * k), band)
+	draw_rect(Rect2(Vector2(14, by) * k, Vector2(172, bh * 0.45) * k), Color(1, 1, 1, 0.07))
+	draw_line(Vector2(14, by) * k, Vector2(186, by) * k, F_GOLD, maxf(1.5, 2 * k), true)
+	draw_line(Vector2(14, by + bh) * k, Vector2(186, by + bh) * k, F_GOLD, maxf(1.5, 2 * k), true)
+	var nm := MVCards.name(l)
+	var nf := UIKit.font("fantasy")
+	var nfs := _fs(15, k, 9)
+	while nfs > 7 and nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 164 * k:
+		nfs -= 1
+	_shadow_text(nf, Vector2(0, (by + bh / 2) * k + nfs * 0.36), nm, nfs, Color(1, 0.96, 0.88), k)
+	# sottotitolo inciso tra due filetti
+	var sub := (tr("CHAMPION · ") + MVCards.term(String(MVCards.ARCH_NAME.get(String(l["arch"]), "")))).to_upper()
+	var sfs := _fs(9, k, 8)
+	var sw := nf.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+	_shadow_text(nf, Vector2(0, 237 * k), sub, sfs, F_GOLD_HI, k)
+	for sx in ([-1.0, 1.0] if sw + 70 * k < size.x - 24 * k else []):
+		var a: Vector2 = Vector2(size.x / 2 + sx * (sw / 2 + 6 * k), 234 * k)
+		draw_line(a, a + Vector2(sx * 22 * k, 0), F_GOLD, maxf(1.0, 1.2 * k), true)
+		draw_colored_polygon(_diamond(a + Vector2(sx * 25 * k, 0), 2.5 * k), F_GOLD)
+	# ATK in uno scudo araldico
+	var sc := Vector2(38, 257) * k
+	var shield := PackedVector2Array([sc + Vector2(-16, -16) * k, sc + Vector2(16, -16) * k, sc + Vector2(16, 2) * k, sc + Vector2(0, 18) * k, sc + Vector2(-16, 2) * k])
+	draw_colored_polygon(shield, Color(0.55, 0.08, 0.06))
+	draw_colored_polygon(PackedVector2Array([shield[0], shield[1], sc + Vector2(16, -6) * k, sc + Vector2(-16, -6) * k]), Color(1, 1, 1, 0.12))
+	draw_polyline(_close(shield), F_GOLD_HI, maxf(2.0, 2.5 * k), true)
+	var df := UIKit.font("fantasy_deco")
+	var afs := _fs(18, k, 10)
+	var at := str(int(l["atk"]))
+	var aw := df.get_string_size(at, HORIZONTAL_ALIGNMENT_LEFT, -1, afs).x
+	for o in [Vector2(0, 2), Vector2(1, 1)]:
+		draw_string(df, sc + Vector2(-aw / 2, afs * 0.3) + o * k, at, HORIZONTAL_ALIGNMENT_LEFT, -1, afs, Color(0, 0, 0, 0.8))
+	draw_string(df, sc + Vector2(-aw / 2, afs * 0.3), at, HORIZONTAL_ALIGNMENT_LEFT, -1, afs, Color.WHITE)
+	# Sigilli: gemme incastonate (accese = colore dell'archetipo, spente = vetro scuro)
+	var n := int(unit.seals)
+	var tot := int(l["seals"])
+	var x0 := 114.0 - (tot - 1) * 9.5
+	for i in tot:
+		var c := Vector2(x0 + i * 19, 257) * k
+		var on := i < n
+		if on:
+			draw_circle(c, 11 * k, Color(ac.lightened(0.3), 0.22))
+		draw_colored_polygon(_diamond(c, 9 * k), F_GOLD_DK)
+		draw_colored_polygon(_diamond(c, 7 * k), ac.lightened(0.15) if on else Color(0.12, 0.1, 0.14))
+		if on:
+			draw_colored_polygon(_diamond(c + Vector2(-1.5, -2.5) * k, 2.5 * k), Color(1, 1, 1, 0.7))
+		draw_polyline(_close(_diamond(c, 9 * k)), F_GOLD if on else Color(F_GOLD, 0.45), maxf(1.0, 1.5 * k), true)
+	if not unit.ready:
+		_shadow_text(nf, Vector2(0, 44) * k, tr("EXHAUSTED"), _fs(13, k, 9), Color(1, 0.6, 0.5), k)
