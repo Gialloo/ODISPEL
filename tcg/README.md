@@ -236,6 +236,18 @@ Primo passaggio di consolidamento della direzione commerciale: meno stili isolat
 
 Verifica visiva, controllo script e test runtime con Godot 4.7.2 ancora da eseguire.
 
+## Versione 2.6 (13/12/2026): collezione, Deck Builder e Shop premium
+
+Secondo passaggio della presentazione commerciale, dedicato ai sistemi che il giocatore consulta e usa più spesso fuori dalla battaglia.
+
+- Collezione: cornici obsidian con accento della rarità, contatore delle copie possedute e varianti in un chip dedicato; la selezione resta evidenziata senza coprire la carta.
+- Pannello dettagli della Collezione e riepilogo del Deck Builder aggiornati alle superfici premium condivise.
+- Deck Builder: carte della raccolta presentate in tile incorniciate con accento della Fazione e indicatore copie inserite rispetto al limite effettivo posseduto; miniature, testi e aree interattive restano separati.
+- Shop: pannelli booster e finestra elenco mazzo con superfici premium; le carte del reveal booster ricevono una cornice legata alla rarità.
+- Nessuna modifica a proprietà, possesso, limiti copie, validazione mazzi, prezzi, probabilità, ricompense o economia.
+
+Verifica visiva, controllo script e test runtime con Godot 4.7.2 ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
