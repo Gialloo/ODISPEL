@@ -179,15 +179,18 @@ func _build_foil() -> void:
 	if variant:
 		fs = maxf(fs, 0.34)
 	if _has_art:
-		fs *= 0.4    # sull'illustrazione vera il foil è un riflesso, non un arcobaleno che la copre
+		fs *= 0.58    # sull'illustrazione vera il foil resta un riflesso, ma ora è leggibile anche sulle carte fisiche
 	if fs > 0.0:
 		_foil = ColorRect.new()
 		_foil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_foil.show_behind_parent = true
 		var fm := ShaderMaterial.new()
 		fm.shader = UIKit.shader("foil")
-		fm.set_shader_parameter("strength", fs * MVFx.level() if unit != null else fs)
-		fm.set_shader_parameter("speed", 0.25 + 0.05 * tier())
+		fm.set_shader_parameter("strength", fs * MVFx.level())
+		fm.set_shader_parameter("speed", 0.22 + 0.045 * tier())
+		fm.set_shader_parameter("tier_level", float(tier()))
+		fm.set_shader_parameter("premium", 1.0 if variant else 0.0)
+		fm.set_shader_parameter("has_art", 1.0 if _has_art else 0.0)
 		_foil.material = fm
 		add_child(_foil)
 	_layout()
@@ -565,6 +568,30 @@ func _draw_frame(r: Rect2, rc: Color, k: float) -> void:
 			draw_circle(r.position + sp, (1.5 + sin(tt * 4.0 + i)) * k, Color(1, 0.95, 0.7, 0.7))
 
 
+## Scia luminosa continua per SSR/UR/MR e Full Art; le MR aggiungono scintille discrete sull'illustrazione.
+func _draw_premium_sheen(r: Rect2, k: float, rc: Color) -> void:
+	var per := 2.0 * (r.size.x + r.size.y)
+	var phase := fposmod(Time.get_ticks_msec() / 1000.0 * (185.0 * k), per)
+	var border := r.grow(-2.0 * k)
+	for i in 10:
+		var p := _border_point(border, fposmod(phase - i * 5.0 * k, per))
+		var fade := 1.0 - float(i) / 10.0
+		draw_circle(p, (3.2 - i * 0.22) * k, Color(1.0, 0.96, 0.82, 0.82 * fade))
+		if i < 5:
+			draw_circle(p, (5.0 - i * 0.45) * k, Color(rc.lightened(0.45), 0.12 * fade))
+	if tier() >= 4:
+		var tt := Time.get_ticks_msec() / 1000.0
+		var spark_h := r.size.y * (0.56 if not variant else 0.82)
+		for i in 5:
+			var x := fposmod(23.0 + i * 37.0 + tt * (8.0 + i * 1.7) + sin(tt * 1.4 + i * 2.2) * 13.0, maxf(1.0, r.size.x - 18.0 * k))
+			var y := fposmod(17.0 + i * 29.0 + tt * (5.0 + i * 1.3), maxf(1.0, spark_h - 12.0 * k))
+			var p := r.position + Vector2(x + 9.0 * k, y + 6.0 * k)
+			var twinkle := 0.45 + 0.55 * sin(tt * (3.0 + i * 0.25) + i * 1.7)
+			var ray := (2.0 + twinkle * 2.0) * k
+			draw_line(p - Vector2(ray, 0), p + Vector2(ray, 0), Color(1.0, 0.94, 0.72, 0.72 * twinkle), maxf(1.0, k), true)
+			draw_line(p - Vector2(0, ray), p + Vector2(0, ray), Color(1.0, 0.98, 0.86, 0.62 * twinkle), maxf(1.0, k), true)
+			draw_circle(p, 1.4 * k * twinkle, Color.WHITE)
+
 func _border_point(r: Rect2, d: float) -> Vector2:
 	if d < r.size.x:
 		return r.position + Vector2(d, 0)
@@ -803,11 +830,8 @@ func _draw_card_fantasy(k: float) -> void:
 	draw_circle(rarity_pos, 7.5 * k, Color(0, 0, 0, 0.72))
 	draw_colored_polygon(_diamond(rarity_pos, 5.5 * k), rc)
 	draw_polyline(_close(_diamond(rarity_pos, 7.5 * k)), Color(F_GOLD_HI, 0.85), maxf(1.0, 1.2 * k), true)
-	if tier() >= 3 or variant:   # SSR/UR/MR e Full Art: la luce che corre lungo il bordo resta
-		var per := 2.0 * (r.size.x + r.size.y)
-		var pos := fmod(Time.get_ticks_msec() / 1000.0 * (220.0 * k), per)
-		for i in 6:
-			draw_circle(_border_point(r.grow(-2), fmod(pos - i * 6.0 * k, per)), (3.0 - i * 0.4) * k, Color(1, 0.95, 0.8, 0.9 - i * 0.14))
+	if tier() >= 3 or variant:
+		_draw_premium_sheen(r, k, rc)
 	for cn in [[Vector2(6, 274), 1, -1], [Vector2(194, 274), -1, -1]]:
 		_corner(cn[0] * k, cn[1], cn[2], k * 0.8)
 	# riquadro dell'illustrazione: filo d'oro
