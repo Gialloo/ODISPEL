@@ -33,6 +33,7 @@ var forecast_good := true
 var interactive := true
 var _art: ColorRect
 var _hover := false
+var _hover_tween: Tween
 var _press_ms := 0
 var cancel_click := false       # messo dalla battaglia quando il tocco è diventato un trascinamento
 var cost_blocked := false       # costo più alto dell'Energia: il rombo del costo si spegne
@@ -71,8 +72,8 @@ func setup_unit(g: MVGame, u, size_px: Vector2 = BASE) -> MVCardView:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
 	tooltip_text = " "           # accende _get_tooltip: spiegazione delle parole chiave al passaggio del mouse
-	mouse_entered.connect(func(): _hover = true; queue_redraw())
-	mouse_exited.connect(func(): _hover = false; queue_redraw())
+	mouse_entered.connect(func(): _set_hover(true))
+	mouse_exited.connect(func(): _set_hover(false))
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
 	resized.connect(_layout)
@@ -107,6 +108,19 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
 		long_pressed.emit(self)
 		accept_event()
+
+
+func _set_hover(on: bool) -> void:
+	_hover = on
+	queue_redraw()
+	if not interactive or size.x < 90:
+		return
+	if _hover_tween != null and _hover_tween.is_running():
+		_hover_tween.kill()
+	pivot_offset = size * 0.5
+	_hover_tween = create_tween()
+	_hover_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_hover_tween.tween_property(self, "scale", Vector2(1.035, 1.035) if on else Vector2.ONE, 0.12)
 
 
 func arch_color() -> Color:
@@ -186,6 +200,7 @@ func is_leader() -> bool:
 func _layout() -> void:
 	if _art == null:
 		return
+	pivot_offset = size * 0.5
 	var k := size.x / BASE.x
 	var bg := get_node_or_null("Bg")
 	if bg != null:
@@ -570,7 +585,7 @@ func _halo(r: Rect2, col: Color, a: float, k: float) -> void:
 
 
 func _process(_d: float) -> void:
-	if highlight.a > 0 or selected or (face_up and (tier() >= 3 or variant)):
+	if highlight.a > 0 or selected or is_leader() or (face_up and (tier() >= 3 or variant)):
 		queue_redraw()
 
 
@@ -671,6 +686,13 @@ func _draw_leader_fantasy(k: float) -> void:
 	# luce: cielo un po' più scuro in alto, base scura per il testo
 	_vgrad(4 * k, 60 * k, Color(0, 0, 0, 0.45), Color(0, 0, 0, 0))
 	_vgrad(150 * k, 276 * k, Color(0, 0, 0, 0), Color(0.02, 0.01, 0.02, 0.92))
+	# anelli di risonanza del Champion: il battito segue la firma della sua Fazione
+	var beat := float(MVFx.LEADER_SIGNATURE.get(String(l.get("id", "")), {"beat": 2.0})["beat"])
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU / beat)
+	var ring_center := Vector2(100, 112) * k
+	for ri in 2:
+		var rr := (66.0 + ri * 9.0) * k
+		draw_arc(ring_center, rr, -PI * 0.82 + ri * 0.7, PI * 0.72 + ri * 0.7, 48, Color(ac.lightened(0.3), (0.12 + pulse * 0.12) * (1.0 if ri == 0 else 0.55)), maxf(1.0, 1.5 * k), true)
 	# cornice: bronzo scuro, filo d'oro, filo interno
 	var r := Rect2(Vector2.ZERO, size)
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), F_GOLD_DK, int(14 * k), maxi(4, int(7 * k))), r)
@@ -772,6 +794,14 @@ func _draw_card_fantasy(k: float) -> void:
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), F_GOLD_DK, int(12 * k), maxi(3, int(6 * k))), r)
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), F_GOLD, int(10 * k), maxi(1, int(2 * k))), r.grow(-3.5 * k))
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(rc, 0.9), int(8 * k), maxi(1, int(1.5 * k))), r.grow(-6.5 * k))
+	# firma della Fazione: una lamina verticale sottile sul lato, leggibile anche nelle miniature
+	draw_rect(Rect2(Vector2(7, 42) * k, Vector2(2.5, 88) * k), Color(ac.lightened(0.35), 0.9))
+	draw_rect(Rect2(Vector2(7, 42) * k, Vector2(2.5, 18) * k), Color.WHITE)
+	# gemma della rarità nell'angolo alto destro: colore distinto, nessun valore di gioco aggiunto
+	var rarity_pos := Vector2(184, 43) * k
+	draw_circle(rarity_pos, 7.5 * k, Color(0, 0, 0, 0.72))
+	draw_colored_polygon(_diamond(rarity_pos, 5.5 * k), rc)
+	draw_polyline(_close(_diamond(rarity_pos, 7.5 * k)), Color(F_GOLD_HI, 0.85), maxf(1.0, 1.2 * k), true)
 	if tier() >= 3 or variant:   # SSR/UR/MR e Full Art: la luce che corre lungo il bordo resta
 		var per := 2.0 * (r.size.x + r.size.y)
 		var pos := fmod(Time.get_ticks_msec() / 1000.0 * (220.0 * k), per)
