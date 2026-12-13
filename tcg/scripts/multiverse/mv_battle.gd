@@ -1630,6 +1630,7 @@ func _show_events() -> void:
 			"attack":
 				_anim_attack(e["attacker"], e["target"])
 			"turn":
+				UIKit.sfx("turn")
 				if e["p"] == HUMAN:
 					_splash(tr("YOUR TURN"), UIKit.GOLD)
 			"technique", "equip":
@@ -1648,9 +1649,10 @@ func _show_events() -> void:
 				if lp != null:
 					_float(tr("-1 Seal"), (lp as Vector2) + Vector2(50, 40), UIKit.GOLD, 24, _anim_delay + _t(0.2))
 				_toast((tr("Seal broken! %s has %d left") % [_who(CPU), e["left"]]) if e["p"] == CPU else (tr("Seal broken! You have %d left") % e["left"]), UIKit.GOLD)
-				UIKit.sfx("hit")
+				UIKit.sfx("seal")
 				_buzz(90 if e["p"] == HUMAN else 40)
 			"destroy":
+				UIKit.sfx("eliminate")
 				_anim_destroy(e["unit"])
 				var dp = _pos_of(e["unit"])
 				if dp != null:
@@ -1658,22 +1660,26 @@ func _show_events() -> void:
 				_toast(tr("%s destroyed") % e["unit"].name(), UIKit.DANGER)
 				_buzz(35)
 			"counter":
+				UIKit.sfx("attack")
 				_anim_attack(g.players[e["p"]].leader, e["unit"])
 				_toast(tr("Champion counterattack!"), UIKit.DANGER)
 			"strike_back":
 				_toast(tr("%s strikes back") % e["unit"].name(), Color(1, 0.6, 0.4))
 			"redirect":
+				UIKit.sfx("block")
 				_toast(tr("%s: attack redirected") % e["source"], UIKit.ACCENT)
 			"reaction":
+				UIKit.sfx("reaction")
 				if e["p"] == CPU:
 					_show_played(e["card"].card)
 				_toast("%s: %s" % [_who(e["p"]), e["card"].card["name"]], UIKit.ACCENT)
 			"guard":
+				UIKit.sfx("block")
 				if e["p"] == CPU:
 					_show_played(e["card"].card)
 				_toast(tr("%s: GUARD with %s (+%d DEF)") % [_who(e["p"]), e["card"].card["name"], int(e["value"])], UIKit.ACCENT)
 			"awaken":
-				UIKit.sfx("win")
+				UIKit.sfx("legend")
 				_toast(tr("%s AWAKENS: Champion ability twice per turn") % g.players[e["p"]].leader.name(), UIKit.GOLD)
 			"shield":
 				_toast(tr("%s: Champion protected from attacks until the next turn") % _who(e["p"]), UIKit.ACCENT)
