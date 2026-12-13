@@ -17,15 +17,24 @@ func _ready() -> void:
 	# le due colonne in una fila centrata che si adatta alla larghezza dello schermo:
 	# prima la colonna di destra usciva dallo schermo su tablet e telefoni (segnalazione dell'autore, 11/12/2026)
 	var compact := get_viewport_rect().size.x < 900.0
-	_row = VBoxContainer.new() if compact else HBoxContainer.new()
-	_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_row.offset_top = 88
-	_row.offset_left = 12
-	_row.offset_right = -12
-	if _row is HBoxContainer:
+	if compact:
+		var sc := ScrollContainer.new()
+		sc.position = Vector2(12, 88)
+		sc.size = Vector2(get_viewport_rect().size.x - 24, get_viewport_rect().size.y - 100)
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		add_child(sc)
+		_row = VBoxContainer.new()
+		_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(_row)
+	else:
+		_row = HBoxContainer.new()
+		_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		_row.offset_top = 88
+		_row.offset_left = 12
+		_row.offset_right = -12
 		(_row as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+		add_child(_row)
 	_row.add_theme_constant_override("separation", 14 if compact else 28)
-	add_child(_row)
 	vb.add_theme_constant_override("separation", 14)
 	_row.add_child(_panel(vb, tr("AUDIO AND SCREEN"), UIKit.ACCENT))
 	var lh := _setting_row()
@@ -170,7 +179,7 @@ func _slider(t: String, v: float, lo: float, hi: float, cb: Callable) -> Control
 func _mv_column(P, s: Dictionary) -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
-	col.custom_minimum_size = Vector2(300, 0)
+	col.custom_minimum_size = Vector2(minf(300.0, get_viewport_rect().size.x - 48.0), 0)
 	_row.add_child(_panel(col, tr("GAME AND ACCESSIBILITY"), UIKit.GOLD))
 	col.add_child(_lab("Effetti di battaglia"))
 	var ao := OptionButton.new()
@@ -178,7 +187,7 @@ func _mv_column(P, s: Dictionary) -> void:
 	for n in ["Completa", "Bilanciata", "Competitiva"]:
 		ao.add_item(n)
 	ao.select(maxi(0, akeys.find(String(s.get("mv_anim", "full")))))
-	ao.custom_minimum_size = Vector2(260, 46)
+	ao.custom_minimum_size = Vector2(minf(260.0, get_viewport_rect().size.x - 48.0), 46)
 	ao.item_selected.connect(func(i): P.set_setting("mv_anim", akeys[i]))
 	col.add_child(ao)
 	col.add_child(_lab("Dimensione del testo"))
@@ -187,7 +196,7 @@ func _mv_column(P, s: Dictionary) -> void:
 	for n in ["Normale", "Grande", "Molto grande"]:
 		to.add_item(n)
 	to.select(maxi(0, tvals.find(float(s.get("text_scale", 1.0)))))
-	to.custom_minimum_size = Vector2(260, 46)
+	to.custom_minimum_size = Vector2(minf(260.0, get_viewport_rect().size.x - 48.0), 46)
 	to.item_selected.connect(func(i):
 		P.set_setting("text_scale", tvals[i])
 		get_tree().reload_current_scene())
@@ -208,21 +217,21 @@ func _mv_column(P, s: Dictionary) -> void:
 	col.add_child(vo)
 	var note := UIKit.label("Gli effetti non cambiano mai regole, tempi o risultati.", 14, UIKit.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(260, 0)
+	note.custom_minimum_size = Vector2(minf(260.0, get_viewport_rect().size.x - 48.0), 0)
 	col.add_child(note)
 	# server online (Closed Alpha): vuoto = server ODISPEL predefinito; per le prove in locale ws://IP:9080
 	col.add_child(_lab("Server online"))
 	var srv := LineEdit.new()
 	srv.placeholder_text = MVNet.DEFAULT_URL
 	srv.text = String(UIKit.profile().settings().get("mv_server", ""))
-	srv.custom_minimum_size = Vector2(260, 40)
+	srv.custom_minimum_size = Vector2(minf(260.0, get_viewport_rect().size.x - 48.0), 40)
 	srv.text_changed.connect(_set_server)
 	col.add_child(srv)
 	MVCards.load_all()
 	var ver := MVNetCodec.versions()
 	var vl := UIKit.label("Versione %s · regole %s · protocollo %s\nCarte %s" % [ver["client"], ver["rules"], ver["proto"], ver["cards"]], 13, UIKit.MUTED)
 	vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vl.custom_minimum_size = Vector2(300, 0)
+	vl.custom_minimum_size = Vector2(minf(300.0, get_viewport_rect().size.x - 48.0), 0)
 	col.add_child(vl)
 
 
