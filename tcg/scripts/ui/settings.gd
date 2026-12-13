@@ -41,9 +41,16 @@ func _ready() -> void:
 	audio.text = "Audio"
 	audio.button_pressed = s.get("audio", true)
 	audio.add_theme_font_size_override("font_size", 22)
-	audio.toggled.connect(func(v): P.set_setting("audio", v))
+	audio.toggled.connect(func(v):
+		P.set_setting("audio", v)
+		Music.refresh_settings())
 	vb.add_child(audio)
-	vb.add_child(_slider("Volume generale", float(s.get("master_volume", 0.8)), 0.0, 1.0, func(v): P.set_setting("master_volume", v)))
+	vb.add_child(_slider("Volume generale", float(s.get("master_volume", 0.8)), 0.0, 1.0, func(v):
+		P.set_setting("master_volume", v)
+		Music.refresh_settings()))
+	vb.add_child(_slider("Volume musica", float(s.get("music_volume", 0.6)), 0.0, 1.0, func(v):
+		P.set_setting("music_volume", v)
+		Music.refresh_settings()))
 	vb.add_child(_slider("Volume effetti", float(s.get("sfx_volume", 0.8)), 0.0, 1.0, func(v):
 		P.set_setting("sfx_volume", v)
 		UIKit.sfx("click")))
@@ -110,7 +117,7 @@ func _ready() -> void:
 ## Pannello a strati con intestazione sfumata che racchiude una colonna di impostazioni.
 func _panel(content: VBoxContainer, title: String, col: Color) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.94), Color(col, 0.6), 14, 2))
+	p.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("090F18", 0.98), col, 14, true))
 	content.add_child(UIKit.section_title(title, col, 18))
 	content.move_child(content.get_child(content.get_child_count() - 1), 0)
 	p.add_child(content)
