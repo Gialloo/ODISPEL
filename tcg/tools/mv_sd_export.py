@@ -144,7 +144,7 @@ TOKENS = [
 LEADERS = [
     {"id": "SD01-LDR", "name": "KAPPA PILGRIMS", "title": "THE DARK BLADE", "set": "SD01", "ability": "DARK RECALL", "seals": 5,
      "ability_cost": 2,
-     "text": "DARK RECALL — Once per turn during your Main Phase, you may pay 2 Energy to return 1 Character you control to your hand. Then, you may play a different Character from your hand with an Energy Cost equal to or lower than the returned Character's Energy Cost without paying its Energy Cost."},
+     "text": "DARK RECALL — Once per turn during your Main Phase, you may pay 2 Energy to return 1 Character you control to your hand. Then, you may play a different Character from your hand with an Energy Cost equal to or lower than the returned Character's Energy Cost without paying its Energy Cost. Then, choose 1 opposing Character. It gets -1 DEF until the end of the turn."},
     {"id": "SD02-LDR", "name": "NIKO STONE", "title": "THE CHESS ARCHITECT", "set": "SD02", "ability": "CHESSMAKER", "seals": 4,
      "ability_options": [["TK-001", 2], ["TK-002", 4], ["TK-003", 6], ["TK-004", 8], ["TK-005", 10]],
      "text": "CHESSMAKER — Once per turn during your Main Phase, you may pay Energy to create one Construct Token: 2 Energy, PAWN; 4 Energy, KNIGHT; 6 Energy, BISHOP; 8 Energy, QUEEN; 10 Energy, KING."},

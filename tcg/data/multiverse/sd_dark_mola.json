@@ -1321,7 +1321,7 @@
    "seals": 5,
    "keywords": [],
    "ability": "DARK RECALL",
-   "text": "DARK RECALL — Once per turn during your Main Phase, you may pay 2 Energy to return 1 Character you control to your hand. Then, you may play a different Character from your hand with an Energy Cost equal to or lower than the returned Character's Energy Cost without paying its Energy Cost.",
+   "text": "DARK RECALL — Once per turn during your Main Phase, you may pay 2 Energy to return 1 Character you control to your hand. Then, you may play a different Character from your hand with an Energy Cost equal to or lower than the returned Character's Energy Cost without paying its Energy Cost. Then, choose 1 opposing Character. It gets -1 DEF until the end of the turn.",
    "set": "SD01",
    "version": "0.1",
    "provisional": [

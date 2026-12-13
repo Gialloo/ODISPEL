@@ -1713,6 +1713,10 @@ func activate(p: int, aid: String) -> bool:
 		var pick: Array = await _pick_cards(p, "recall_play", opts, 1)
 		if not pick.is_empty():
 			await play_character_free(p, pick[0], "leader")
+		# 13/12 (autore): poi -1 DEF a un Character avversario
+		for t in await _target_opposing(p, "ability", "debuff_def", func(_x): return true, 1, "DARK RECALL"):
+			add_mod(t, "def", -1)
+		check_end()
 		return true
 	if aid.begins_with("L:TK-"):
 		pay(p, cost)

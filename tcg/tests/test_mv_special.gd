@@ -262,7 +262,8 @@ func test_dark_recall() -> void:
 	var back := put(g, 0, "SD01-005", false)
 	var sq := hand(g, 0, "SD01-002")
 	var too_big := hand(g, 0, "SD01-010")
-	ag(g, 0).prefer = [back, sq]
+	var foe := put(g, 1, "E0-032", true)
+	ag(g, 0).prefer = [back, sq, foe]
 	var e0: int = g.players[0].energy()
 	var acts := g.activatables(0)
 	ok(acts.size() == 1 and acts[0]["id"] == "L:recall" and int(acts[0]["cost"]) == 2, "DARK RECALL disponibile, costo 2")
@@ -274,6 +275,7 @@ func test_dark_recall() -> void:
 	ok(not g.players[0].field.any(func(x): return x.inst == too_big), "costo più alto: non offerto")
 	ok(g.players[0].hand.size() == 3, "SQUIRE: pesca 1 senza scartare (mano 3)")
 	ok(g.activatables(0).is_empty(), "una volta per turno")
+	ok(g.defense(foe) == int(foe.card()["def"]) - 1, "DARK RECALL: -1 DEF a un Character avversario")
 	# la stessa carta non può tornare e rientrare
 	var g2 := new_game()
 	var only := put(g2, 0, "SD01-004")
