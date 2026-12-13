@@ -4,7 +4,7 @@ extends Control
 const RESOLUTIONS := ["1280x720", "1366x768", "1600x900", "1920x1080"]
 
 
-var _row: HBoxContainer
+var _row: Control
 
 func _ready() -> void:
 	var P = UIKit.profile()
@@ -16,22 +16,26 @@ func _ready() -> void:
 	# le due colonne (660 + 300 px) centrate insieme: prima la colonna di destra usciva dallo schermo (segnalazione dell'autore, 11/12/2026)
 	# le due colonne in una fila centrata che si adatta alla larghezza dello schermo:
 	# prima la colonna di destra usciva dallo schermo su tablet e telefoni (segnalazione dell'autore, 11/12/2026)
-	_row = HBoxContainer.new()
+	var compact := get_viewport_rect().size.x < 900.0
+	_row = VBoxContainer.new() if compact else HBoxContainer.new()
 	_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_row.offset_top = 88
-	_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_row.add_theme_constant_override("separation", 28)
+	_row.offset_left = 12
+	_row.offset_right = -12
+	if _row is HBoxContainer:
+		(_row as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+	_row.add_theme_constant_override("separation", 14 if compact else 28)
 	add_child(_row)
 	vb.add_theme_constant_override("separation", 14)
 	_row.add_child(_panel(vb, tr("AUDIO AND SCREEN"), UIKit.ACCENT))
-	var lh := HBoxContainer.new()
+	var lh := _setting_row()
 	lh.add_child(_lab("Lingua"))
 	var lo := OptionButton.new()
 	lo.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # i nomi delle lingue restano nella loro lingua
 	for code in Lang.CODES:
 		lo.add_item(Lang.NAMES[code])
 	lo.select(maxi(0, Lang.CODES.find(TranslationServer.get_locale().substr(0, 2))))
-	lo.custom_minimum_size = Vector2(220, 46)
+	lo.custom_minimum_size = Vector2(minf(220.0, get_viewport_rect().size.x - 48.0), 46)
 	lo.item_selected.connect(func(i):
 		P.set_setting("language", Lang.CODES[i])
 		get_tree().reload_current_scene())
@@ -71,13 +75,13 @@ func _ready() -> void:
 		vb.add_child(cbx)
 	var desktop := OS.get_name() in ["Windows", "Linux", "macOS"]
 	if desktop:
-		var rh := HBoxContainer.new()
+		var rh := _setting_row()
 		rh.add_child(_lab("Risoluzione"))
 		var ro := OptionButton.new()
 		for r in RESOLUTIONS:
 			ro.add_item(r)
 		ro.select(maxi(0, RESOLUTIONS.find(s.get("resolution", "1280x720"))))
-		ro.custom_minimum_size = Vector2(220, 46)
+		ro.custom_minimum_size = Vector2(minf(220.0, get_viewport_rect().size.x - 48.0), 46)
 		ro.item_selected.connect(func(i): P.set_setting("resolution", RESOLUTIONS[i]))
 		rh.add_child(ro)
 		var fs := CheckButton.new()
@@ -87,7 +91,7 @@ func _ready() -> void:
 		fs.toggled.connect(func(v): P.set_setting("fullscreen", v))
 		rh.add_child(fs)
 		vb.add_child(rh)
-	var fh := HBoxContainer.new()
+	var fh := _setting_row()
 	fh.add_child(_lab("FPS massimi"))
 	var fo := OptionButton.new()
 	var fps_names := {"auto": "Automatico", "schermo": "Come lo schermo (V-Sync)", "60": "60", "120": "120", "144": "144", "240": "240", "360": "360", "illimitati": "Illimitati"}
@@ -95,19 +99,19 @@ func _ready() -> void:
 	for c in choices:
 		fo.add_item(fps_names[c])
 	fo.select(maxi(0, choices.find(String(s.get("fps", "auto")))))
-	fo.custom_minimum_size = Vector2(300, 46)
+	fo.custom_minimum_size = Vector2(minf(300.0, get_viewport_rect().size.x - 48.0), 46)
 	fo.item_selected.connect(func(i): P.set_setting("fps", choices[i]))
 	fh.add_child(fo)
 	vb.add_child(fh)
 	_mv_column(P, s)
-	var dh := HBoxContainer.new()
+	var dh := _setting_row()
 	dh.add_child(_lab("Difficoltà predefinita"))
 	var dopt := OptionButton.new()
 	var keys := ["easy", "normal", "hard"]
 	for k in ["Facile", "Normale", "Difficile"]:
 		dopt.add_item(k)
 	dopt.select(maxi(0, keys.find(s.get("default_difficulty", "normal"))))
-	dopt.custom_minimum_size = Vector2(220, 46)
+	dopt.custom_minimum_size = Vector2(minf(220.0, get_viewport_rect().size.x - 48.0), 46)
 	dopt.item_selected.connect(func(i): P.set_setting("default_difficulty", keys[i]))
 	dh.add_child(dopt)
 	vb.add_child(dh)
@@ -124,27 +128,41 @@ func _panel(content: VBoxContainer, title: String, col: Color) -> PanelContainer
 	return p
 
 
+func _setting_row() -> Control:
+	var row: Control = VBoxContainer.new() if get_viewport_rect().size.x < 900.0 else HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	return row
+
+
 func _lab(t: String) -> Label:
-	var l := UIKit.label(t, 22, UIKit.TEXT)
-	l.custom_minimum_size = Vector2(280, 0)
+	var l := UIKit.label(t, 18 if get_viewport_rect().size.x < 900.0 else 22, UIKit.TEXT)
+	l.custom_minimum_size = Vector2(minf(280.0, get_viewport_rect().size.x - 48.0), 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
-func _slider(t: String, v: float, lo: float, hi: float, cb: Callable) -> HBoxContainer:
-	var h := HBoxContainer.new()
+func _slider(t: String, v: float, lo: float, hi: float, cb: Callable) -> Control:
+	var compact := get_viewport_rect().size.x < 900.0
+	var h: Control = VBoxContainer.new() if compact else HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
 	h.add_child(_lab(t))
+	var controls := HBoxContainer.new()
+	controls.add_theme_constant_override("separation", 8)
 	var s := HSlider.new()
 	s.min_value = lo
 	s.max_value = hi
 	s.step = 0.05
 	s.value = v
-	s.custom_minimum_size = Vector2(300, 40)
-	var val := UIKit.label("%.2f" % v, 20, UIKit.ACCENT)
+	s.custom_minimum_size = Vector2(maxf(120.0, get_viewport_rect().size.x - 112.0) if compact else 300.0, 40)
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var val := UIKit.label("%.2f" % v, 18, UIKit.ACCENT)
+	val.custom_minimum_size.x = 48
 	s.value_changed.connect(func(x):
 		val.text = "%.2f" % x
 		cb.call(x))
-	h.add_child(s)
-	h.add_child(val)
+	controls.add_child(s)
+	controls.add_child(val)
+	h.add_child(controls)
 	return h
 
 
