@@ -660,7 +660,10 @@ func refresh() -> void:
 	for i in n:
 		var inst = me.hand[i]
 		var is_sel: bool = inst == sel_card and _drag_view == null
-		var sz := Vector2(hw, hh) * (1.32 if is_sel and compact_battle else 1.5 if is_sel else 1.0)
+		var selected_scale := 1.0
+		if is_sel:
+			selected_scale = 1.32 if compact_battle else 1.5
+		var sz := Vector2(hw, hh) * selected_scale
 		var cv := MVCardView.new().setup_card(inst.card, sz)
 		cv.inst = inst
 		var target := Vector2(hx + i * step, hand_top)
