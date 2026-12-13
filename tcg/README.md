@@ -123,6 +123,19 @@ Primo passaggio di restyling dell'interfaccia Multiverse, senza interventi su co
 
 Verifica: modifiche revisionate sul branch dedicato; test Godot e controllo visivo runtime ancora da eseguire.
 
+## Versione 1.5 (13/12/2026): restyling carte, Champion e navigazione
+
+Secondo passaggio di restyling, con priorità alla gerarchia visiva e all'uso su schermi piccoli.
+
+- Carte: firma cromatica della Fazione sul bordo, gemma di rarità dedicata, ingrandimento leggero al passaggio del puntatore e mantenimento delle cornici/foil per rarità.
+- Champion: anelli di risonanza animati legati al ritmo della firma del Leader; aura con archi e scintille orbitanti, senza intercettare input o cambiare regole.
+- Menu mobile: layout verticale scorrevole, vetrina del Champion, wallet che va a capo e sezioni di navigazione a due colonne.
+- Scelta del mazzo: anteprime delle carte Leader, indicazione chiara della selezione, descrizione del Champion e impostazioni partita in un flusso adattivo.
+- Deck Builder mobile: selezione visiva del Champion, filtri a capo, griglia carte e riepilogo mazzo/progressione nello stesso flusso verticale.
+- Galleria Champion: schede più ampie e griglia adattiva a 1/2/3 colonne in base alla larghezza disponibile.
+
+Nessuna modifica a regole, effetti delle carte, costi, keyword o bilanciamento. Verifica visiva e test in Godot 4.7.2 ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
