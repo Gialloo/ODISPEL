@@ -880,7 +880,7 @@ func _draw_card_fantasy(k: float) -> void:
 	draw_polyline(_close(_diamond(rarity_pos, 7.5 * k)), Color(F_GOLD_HI, 0.85), maxf(1.0, 1.2 * k), true)
 	if tier() >= 3 or variant:
 		_draw_premium_sheen(r, k, rc)
-	if tier() >= 4 or variant:
+	if size.x >= 120 and (tier() >= 4 or variant):
 		_draw_mythic_frame(r, k, rc)
 	for cn in [[Vector2(6, 274), 1, -1], [Vector2(194, 274), -1, -1]]:
 		_corner(cn[0] * k, cn[1], cn[2], k * 0.8)
