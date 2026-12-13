@@ -742,7 +742,9 @@ func refresh() -> void:
 	side_scroll.size = Vector2(right_w - 8, side_h)
 	side_scroll.visible = sh > 0.0
 	side_scroll.scroll_vertical = 0
-	side.size = Vector2(right_w - 22, sh)
+	# Il contenuto deve avere la stessa larghezza del viewport: prima i pulsanti
+	# da 196 px superavano il VBox da 184 px e potevano venire tagliati sui telefoni.
+	side.size = Vector2(right_w - 8, sh)
 	action_bg.visible = sh > 0.0
 	action_bg.position = side_scroll.position - Vector2(5, 9)
 	action_bg.size = side_scroll.size + Vector2(10, 18)
@@ -1085,7 +1087,9 @@ func _style_battle_button(b: Button, accent: Color = GOLD_ACCENT) -> void:
 
 func _btn(text: String, cb: Callable, gold := false) -> Button:
 	text = MVCards.localize(text)
-	var b := UIKit.button(text, cb, Vector2(196, 50), 14 if text.length() > 20 else 17)
+	var compact_ui := H() < 520.0
+	var button_font := (13 if text.length() > 20 else 15) if compact_ui else (14 if text.length() > 20 else 17)
+	var b := UIKit.button(text, cb, Vector2(196, 50), button_font)
 	b.clip_text = true
 	b.tooltip_text = text  # il testo completo resta disponibile anche quando il pulsante è stretto
 	b.custom_minimum_size = Vector2(196, 58 if gold else 48)
@@ -1151,9 +1155,10 @@ func _build_side() -> void:
 					var aid := String(ab["id"])
 					_btn("%s (%d E)" % [ab["label"], int(ab["cost"])], func(): _answer({"type": "ability", "id": aid}))
 				var eb := _btn(tr("End turn"), _try_end_turn, true)
-				eb.custom_minimum_size = Vector2(196, 76)
-				eb.add_theme_font_size_override("font_size", 23)
-				eb.pivot_offset = Vector2(98, 38)
+				var end_turn_h := 60.0 if H() < 520.0 else 76.0
+				eb.custom_minimum_size = Vector2(196, end_turn_h)
+				eb.add_theme_font_size_override("font_size", 18 if H() < 520.0 else 23)
+				eb.pivot_offset = Vector2(98, end_turn_h * 0.5)
 				var nothing_left := true
 				for inst in g.players[HUMAN].hand:
 					if g.can_play(HUMAN, inst):
