@@ -56,14 +56,14 @@ func _ready() -> void:
 	audio.add_theme_font_size_override("font_size", 22)
 	audio.toggled.connect(func(v):
 		P.set_setting("audio", v)
-		Music.refresh_settings())
+		_refresh_music())
 	vb.add_child(audio)
 	vb.add_child(_slider("Volume generale", float(s.get("master_volume", 0.8)), 0.0, 1.0, func(v):
 		P.set_setting("master_volume", v)
-		Music.refresh_settings()))
+		_refresh_music()))
 	vb.add_child(_slider("Volume musica", float(s.get("music_volume", 0.6)), 0.0, 1.0, func(v):
 		P.set_setting("music_volume", v)
-		Music.refresh_settings()))
+		_refresh_music()))
 	vb.add_child(_slider("Volume effetti", float(s.get("sfx_volume", 0.8)), 0.0, 1.0, func(v):
 		P.set_setting("sfx_volume", v)
 		UIKit.sfx("click")))
@@ -238,3 +238,10 @@ func _mv_column(P, s: Dictionary) -> void:
 func _set_server(t: String) -> void:
 	UIKit.profile().settings()["mv_server"] = t.strip_edges()
 	UIKit.profile().pd.save()
+
+
+## La musica è un autoload: si raggiunge dal nodo, così lo script compila anche senza autoload (prove senza testa).
+func _refresh_music() -> void:
+	var m := get_node_or_null("/root/Music")
+	if m != null and m.has_method("refresh_settings"):
+		m.refresh_settings()

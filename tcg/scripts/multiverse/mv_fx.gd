@@ -127,7 +127,8 @@ static func reveal(parent: Control, card_rect: Rect2, col: Color, delay: float) 
 		for i in 4:
 			var corner: Vector2 = corners[i]
 			var inward := (rect.get_center() - corner).normalized()
-			s.draw_line(corner, corner + inward * 15.0 * (1.0 - k), Color(col.lightened(0.45), 0.7 * intensity * (1.0 - k)), 1.5, true)), 0.42, delay)
+			s.draw_line(corner, corner + inward * 15.0 * (1.0 - k), Color(col.lightened(0.45), 0.7 * intensity * (1.0 - k)), 1.5, true)
+	, 0.42, delay)
 	ring(parent, center, card_rect.size.x * 0.34, card_rect.size.x * 0.62, Color(col, 0.5 * intensity), 2.0 * intensity, 0.3, delay + dur(0.08))
 
 
@@ -273,7 +274,7 @@ static func impact(parent: Control, at: Vector2, kind: String, col: Color, delay
 				for i in 2:
 					var branch := a.lerp(b, 0.38 + i * 0.24)
 					var side := Vector2(-1.0 if i == 0 else 1.0, 0.0)
-					s.draw_line(branch, branch + side * h * 0.34 + Vector2(0, -h * 0.18), Color(col.lightened(0.35), 0.72 * sin(k * PI)), 2.0, true)), 0.5 * maxf(0.6, L), delay)
+					s.draw_line(branch, branch + side * h * 0.34 + Vector2(0, -h * 0.18), Color(col.lightened(0.35), 0.72 * sin(k * PI)), 2.0, true), 0.5 * maxf(0.6, L), delay)
 			particles(parent, at, col, 20, delay + dur(0.25))
 		"dark":
 			_shape(parent, at, 70, func(s: Control, k: float):
