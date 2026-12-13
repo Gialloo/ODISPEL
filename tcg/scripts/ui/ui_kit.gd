@@ -93,6 +93,10 @@ static func go(tree: SceneTree, key: String) -> void:
 	if not SCENES.has(key) or _scene_transition_busy:
 		return
 	sfx("click")
+	var settings_profile = profile()
+	var anim_preset := String(settings_profile.settings().get("mv_anim", "full")) if settings_profile != null else "full"
+	var fade_out_time := 0.08 if anim_preset == "competitive" else (0.12 if anim_preset == "balanced" else 0.16)
+	var fade_in_time := 0.12 if anim_preset == "competitive" else (0.18 if anim_preset == "balanced" else 0.24)
 	var overlay := CanvasLayer.new()
 	overlay.layer = 128
 	var veil := ColorRect.new()
@@ -104,13 +108,13 @@ static func go(tree: SceneTree, key: String) -> void:
 	_scene_transition_busy = true
 	var on_scene_changed := func(_scene: Node):
 		var reveal := veil.create_tween()
-		reveal.tween_property(veil, "color:a", 0.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		reveal.tween_property(veil, "color:a", 0.0, fade_in_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		reveal.tween_callback(func():
 			overlay.queue_free()
 			_scene_transition_busy = false)
 	tree.scene_changed.connect(on_scene_changed, CONNECT_ONE_SHOT)
 	var fade := veil.create_tween()
-	fade.tween_property(veil, "color:a", 1.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	fade.tween_property(veil, "color:a", 1.0, fade_out_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	fade.tween_callback(func():
 		var err := tree.change_scene_to_file(SCENES[key])
 		if err != OK:
