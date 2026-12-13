@@ -1,4 +1,4 @@
-# Digital TCG 1.3
+# Multiverse TCG · UI refresh 1.5
 
 Gioco di carte collezionabili digitale, originale, in stile science fantasy. Godot 4.7.2 (Standard, GDScript), renderer `gl_compatibility`, 1280×720 orizzontale, mouse e touch. Tutto offline, nessun denaro reale, nessun pay-to-win.
 
@@ -109,6 +109,98 @@ Richiesta dell'autore: font poco chiari e scritte troppo piccole.
 - Banner al centro del tavolo a ogni cambio di fase, con titolo e una riga di spiegazione: IL TUO TURNO, TURNO AVVERSARIO, INTERCETTA?, BLOCK («Scarta dalla mano le carte che vuoi usare per difenderti…»), REAZIONI, SCARTA.
 - Fluidità: le illustrazioni delle carte leggono un rumore precalcolato (una texture condivisa) invece di calcolarlo per ogni pixel; impostazione «FPS massimi» (Automatico, come lo schermo, 60, 120, 144, 240, 360, illimitati). Automatico vuol dire 360 FPS senza V-Sync su PC e la frequenza dello schermo su telefono e browser, dove di più non si può. Input più reattivo (`agile_event_flushing`). Misura: `tools/prestazioni.gd` (nel container il disegno è software, i numeri servono solo a confrontare versioni).
 - Arena: nomi dei combattenti a 15 px, abilità a 12 px, etichette che si adattano alla larghezza, bonus +/- con contorno, carta ingrandita più larga (214 px), cronaca e istruzioni più grandi.
+
+## Versione 1.4 (13/12/2026): rifinitura visiva della battaglia
+
+Primo passaggio di restyling dell'interfaccia Multiverse, senza interventi su costi, keyword, combattimento o bilanciamento.
+
+- Pannelli laterali e ispettore carta con superfici più profonde, bordi sobri e accenti oro controllati.
+- Pannello delle azioni contestuali separato visivamente dal tavolo: le decisioni e i pulsanti hanno una gerarchia più chiara.
+- Pulsanti secondari della battaglia uniformati a uno stile tattico scuro; le azioni principali mantengono l'evidenza oro.
+- HUD Energia con maggiore gerarchia tra risorsa disponibile, costo selezionato e gemme; bordo superiore legato alla Fazione.
+- Cornice dell'arena rifinita con linea centrale più discreta e dettagli metallici meno luminosi.
+- La struttura del campo, le dimensioni delle carte, le zone interattive e i flussi di gioco restano invariati.
+
+Verifica: modifiche revisionate sul branch dedicato; test Godot e controllo visivo runtime ancora da eseguire.
+
+## Versione 1.5 (13/12/2026): restyling carte, Champion e navigazione
+
+Secondo passaggio di restyling, con priorità alla gerarchia visiva e all'uso su schermi piccoli.
+
+- Carte: firma cromatica della Fazione sul bordo, gemma di rarità dedicata, ingrandimento leggero al passaggio del puntatore e mantenimento delle cornici/foil per rarità.
+- Champion: anelli di risonanza animati legati al ritmo della firma del Leader; aura con archi e scintille orbitanti, senza intercettare input o cambiare regole.
+- Menu mobile: layout verticale scorrevole, vetrina del Champion, wallet che va a capo e sezioni di navigazione a due colonne.
+- Scelta del mazzo: anteprime delle carte Leader, indicazione chiara della selezione, descrizione del Champion e impostazioni partita in un flusso adattivo.
+- Deck Builder mobile: selezione visiva del Champion, filtri a capo, griglia carte e riepilogo mazzo/progressione nello stesso flusso verticale.
+- Galleria Champion: schede più ampie e griglia adattiva a 1/2/3 colonne in base alla larghezza disponibile.
+
+Nessuna modifica a regole, effetti delle carte, costi, keyword o bilanciamento. Verifica visiva e test in Godot 4.7.2 ancora da eseguire.
+
+## Versione 1.6 (13/12/2026): scelte di battaglia più leggibili
+
+- Il pannello delle decisioni contestuali ora scorre verticalmente quando una scelta presenta molte opzioni (per esempio difese, reazioni o selezioni multiple), evitando di coprire mano e tavolo.
+- Altezza e area visibile del pannello si adattano allo spazio residuo sotto le istruzioni del turno.
+- I pulsanti mantengono il testo completo disponibile tramite tooltip quando la larghezza non consente di mostrarlo interamente.
+- Navigazione da tastiera: il focus evidenzia chiaramente il pulsante attivo e il pannello segue automaticamente la scelta selezionata anche quando serve scorrere.
+- Nessuna modifica alle risposte disponibili, alle priorità di risoluzione o alle regole: cambia soltanto la presentazione delle scelte.
+
+Verifica runtime e screenshot Godot ancora da eseguire.
+
+## Versione 1.7 (13/12/2026): accessibilità e Deck Builder
+
+- Le carte mostrano un anello di focus azzurro e bianco, distinto dal bordo oro usato per la selezione: tastiera e controller risultano più leggibili anche quando la carta è già selezionata.
+- Gli stati vuoti del Deck Builder distinguono tra collezione senza carte e filtri/ricerca che non restituiscono risultati.
+- Se la collezione è vuota viene proposto l'accesso allo Shop; se le carte esistono ma non corrispondono ai filtri, è disponibile un comando per azzerare ricerca e filtri.
+- Nessuna modifica alle regole di costruzione, ai limiti di copia o alle carte possedute.
+
+Verifica runtime e screenshot Godot ancora da eseguire.
+
+## Versione 1.8 (13/12/2026): ispettore carta leggibile
+
+- Il testo descrittivo, le keyword e le informazioni aggiuntive della carta nell'ispettore laterale ora scorrono in verticale quando superano lo spazio disponibile.
+- L'immagine della carta e il nome restano immediatamente visibili; i dettagli lunghi non vengono più tagliati in fondo al pannello.
+- La navigazione del contenuto segue il focus da tastiera/controller e non modifica il campo di battaglia né le regole.
+
+Verifica runtime e screenshot Godot ancora da eseguire.
+
+## Versione 1.9 (13/12/2026): gerarchia del pannello Energia
+
+- Il nome del giocatore CPU ha una riga dedicata sopra all'indicatore Energia.
+- La testata Energia e il valore massimo sono allineati sulla seconda riga.
+- Il nome non collide più con l'indicatore dell'Energia temporanea nella parte inferiore del pannello.
+- Nessuna modifica a Energia base, bonus temporanei, costi o ordine di spesa.
+
+Verifica runtime e screenshot Godot ancora da eseguire.
+
+## Versione 2.0 (13/12/2026): tavolo adattivo per telefoni in orizzontale
+
+- Sotto i 520 px di altezza, le fasce dei Leader, le linee dei Personaggi e la fascia centrale ridimensionano le proprie proporzioni.
+- Il layout riserva uno spazio minimo alla mano, invece di mantenere altezze desktop che possono spingere le zone inferiori fuori dallo schermo.
+- Le carte in mano usano una dimensione minima più adatta agli schermi bassi; la carta selezionata si ingrandisce meno per coprire meno campo.
+- Le zone, il numero di slot, le regole e le interazioni restano invariati.
+
+Verifica visiva su dispositivi reali e test Godot ancora da eseguire.
+
+## Versione 2.1 (13/12/2026): pulsanti e pannello azioni su schermi bassi
+
+- Il contenuto del pannello azioni ora usa la stessa larghezza del viewport scorrevole: i pulsanti non eccedono più il VBox e non rischiano di essere tagliati lateralmente.
+- Sotto i 520 px di altezza, i testi dei pulsanti usano una dimensione leggermente più contenuta per ridurre le etichette troncate.
+- Il pulsante FINE TURNO mantiene un'area tattile ampia, con altezza e corpo del testo adattati agli schermi bassi.
+- Le azioni e le regole non cambiano.
+
+Verifica runtime Godot e controllo su dispositivo reale ancora da eseguire.
+
+## Versione 2.2 (13/12/2026): foil premium e impatti più ricchi
+
+- Shader foil multilivello: banda prismatica diagonale, riflesso metallico, luce sul bordo e micro-lampi, con intensità distinta per rarità e variante Full Art.
+- Il foil rispetta ora sempre il livello animazioni selezionato (Full, Balanced, Competitive), anche sulle carte in mano; sulle illustrazioni reali resta più delicato ma più leggibile.
+- SSR/UR/MR e Full Art hanno una scia luminosa più continua; MR aggiunge scintille sottili sull'illustrazione.
+- Le evocazioni aggiungono tacche runiche orbitanti al portale.
+- Gli impatti hanno un breve flash radiale; energia e squarci dimensionali ricevono dettagli dedicati.
+- L'aura dei Champion ha un'orbita di scintille più articolata.
+- Nessuna modifica a regole, valori, bersagli o risoluzione degli effetti.
+
+Test shader e verifica runtime Godot 4.7.2 ancora da eseguire; controllare in particolare leggibilità e prestazioni su telefono.
 
 ## Limiti noti
 

@@ -55,6 +55,7 @@ var _seen_events := 0
 var board: Control
 var hand_box: Control
 var side: VBoxContainer
+var side_scroll: ScrollContainer
 var info: Label
 var banner: Label
 var log_box: RichTextLabel
@@ -304,7 +305,7 @@ func _build_ui() -> void:
 		[func(x): deck_me = x, func(x): disc_me = x, func(x): seal_me = x, func(x): deck_op = x, func(x): disc_op = x, func(x): seal_op = x][i].call(pl)
 	insp_bg = Panel.new()
 	insp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	insp_bg.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.82), Color(SILVER, 0.16), 12, 1))
+	insp_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.94), Color(GOLD_ACCENT, 0.24), 16, 1))
 	add_child(insp_bg)
 	viewer = Control.new()
 	viewer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -329,12 +330,16 @@ func _build_ui() -> void:
 	# fondi scuri dietro ai testi (richiesta dell'autore: testi leggibili sopra qualsiasi sfondo)
 	log_bg = Panel.new()
 	log_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_bg.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.8), Color(SILVER, 0.13), 12, 1))
+	log_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.96), Color(SILVER, 0.20), 14, 1))
 	add_child(log_bg)
 	info_bg = Panel.new()
 	info_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	info_bg.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.85), Color(SILVER, 0.16), 12, 1))
+	info_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.97), Color(GOLD_ACCENT, 0.34), 14, 1))
 	add_child(info_bg)
+	action_bg = Panel.new()
+	action_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	action_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.94), Color(SILVER, 0.18), 14, 1))
+	add_child(action_bg)
 	for i in 2:
 		var nb := Panel.new()
 		nb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -356,17 +361,27 @@ func _build_ui() -> void:
 	log_box.add_theme_font_override("bold_font", UIKit.font("bold"))
 	log_box.add_theme_color_override("default_color", Color(0.78, 0.8, 0.9))
 	add_child(log_box)
+	side_scroll = ScrollContainer.new()
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	side_scroll.follow_focus = true
+	side_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(side_scroll)
 	side = VBoxContainer.new()
 	side.add_theme_constant_override("separation", 8)
-	add_child(side)
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_scroll.add_child(side)
 	var menu_b := UIKit.button("Menu", _battle_menu, Vector2(64, 40), 15)
+	_style_battle_button(menu_b, GOLD_ACCENT)
 	menu_b.position = Vector2(8, 8)
 	add_child(menu_b)
 	_log_open = not DisplayServer.is_touchscreen_available()   # telefono: registro chiuso, si apre a richiesta
 	log_btn = UIKit.button(tr("Log"), _toggle_log, Vector2(96, 40), 14)
+	_style_battle_button(log_btn, SILVER)
 	log_btn.position = Vector2(76, 8)
 	add_child(log_btn)
 	help_btn = UIKit.button("?", _toggle_rules, Vector2(34, 40), 18)
+	_style_battle_button(help_btn, GOLD_ACCENT)
 	help_btn.position = Vector2(176, 8)
 	add_child(help_btn)
 	if not online.is_empty() and not _spectator:   # emote: 6 frasi fisse, l'avversario si può silenziare (QoL 13/12/2026)
@@ -523,11 +538,14 @@ func refresh() -> void:
 	var fx0 := left_w + 8
 	var fx1 := w - right_w - 8
 	var fw := fx1 - fx0
-	var rowh := 140.0                 # riga del Leader: il Leader è il bersaglio principale (i Sigilli sono le sue vite)
+	# Su telefoni in orizzontale riduco le fasce verticali per mantenere visibili
+	# entrambe le linee di Personaggi, i Leader e una parte utile della mano.
+	var compact_battle := h < 520.0
+	var rowh := clampf(h * 0.19, 68.0, 140.0) if compact_battle else 140.0
 	var lh := rowh
 	var lw := lh / 1.4
-	var band := 26.0
-	var ch_ := clampf((h - 2 * rowh - band - 24) / 2.0, 110, 220)
+	var band := clampf(h * 0.05, 16.0, 26.0) if compact_battle else 26.0
+	var ch_ := clampf((h - 2.0 * rowh - band - 12.0 - 64.0) / 2.0, 48.0, 220.0) if compact_battle else clampf((h - 2 * rowh - band - 24) / 2.0, 110, 220)
 	var cw := minf(ch_ / 1.4, (fw - 6 * 10) / 5.0)
 	ch_ = cw * 1.4
 	var y_op_row := 4.0
@@ -631,7 +649,7 @@ func refresh() -> void:
 		_count_pill(pile.position + Vector2(pile.size.x - 30, pile.size.y - 26), pl.discard.size(), "")
 	# la tua mano: dagli Scarti al bordo del tavolo; la carta scelta sale e si ingrandisce
 	var hand_top := y_me_row + 2
-	var hh := clampf((h - hand_top) / 0.72, 120, 190)
+	var hh := clampf((h - hand_top) * 0.92, 56.0, 150.0) if compact_battle else clampf((h - hand_top) / 0.72, 120.0, 190.0)
 	var hw := hh / 1.4
 	var n := me.hand.size()
 	var hx0 := disc_me.position.x + disc_me.size.x + 12
@@ -642,7 +660,10 @@ func refresh() -> void:
 	for i in n:
 		var inst = me.hand[i]
 		var is_sel: bool = inst == sel_card and _drag_view == null
-		var sz := Vector2(hw, hh) * (1.5 if is_sel else 1.0)
+		var selected_scale := 1.0
+		if is_sel:
+			selected_scale = 1.32 if compact_battle else 1.5
+		var sz := Vector2(hw, hh) * selected_scale
 		var cv := MVCardView.new().setup_card(inst.card, sz)
 		cv.inst = inst
 		var target := Vector2(hx + i * step, hand_top)
@@ -713,10 +734,21 @@ func refresh() -> void:
 	_toast_top = info_bg.position.y + info_bg.size.y + 10
 	var sh := 0.0
 	for b in side.get_children():
-		sh += (b as Control).custom_minimum_size.y + 8
-	side.position = Vector2(rx - 2, h - 118 - sh)
+		if not b.is_queued_for_deletion():
+			sh += (b as Control).custom_minimum_size.y + 8
+	# Le scelte numerose (difese, bersagli, abilità) scorrono nel pannello invece di invadere mano e tavolo.
+	var side_h := minf(sh, maxf(112.0, h - _toast_top - 132.0))
+	side_scroll.position = Vector2(rx - 2, h - 118 - side_h)
+	side_scroll.size = Vector2(right_w - 8, side_h)
+	side_scroll.visible = sh > 0.0
+	side_scroll.scroll_vertical = 0
+	# Il contenuto deve avere la stessa larghezza del viewport: prima i pulsanti
+	# da 196 px superavano il VBox da 184 px e potevano venire tagliati sui telefoni.
 	side.size = Vector2(right_w - 8, sh)
-	_toast_bottom = side.position.y - 8
+	action_bg.visible = sh > 0.0
+	action_bg.position = side_scroll.position - Vector2(5, 9)
+	action_bg.size = side_scroll.size + Vector2(10, 18)
+	_toast_bottom = side_scroll.position.y - 8
 	_show_events()
 
 
@@ -752,6 +784,7 @@ var _log_open := true
 var log_btn: Button
 var help_btn: Button
 var insp_bg: Panel
+var action_bg: Panel
 var pile_top: Control
 var _rules_ov: Control = null
 
@@ -1028,15 +1061,44 @@ func _card_targets(inst) -> Array:
 
 # ------------------------------------------------------------------ side panel (buttons for the current decision)
 
+func _style_battle_button(b: Button, accent: Color = GOLD_ACCENT) -> void:
+	var normal := UIKit.box(Color("151C26", 0.98), Color(SILVER, 0.22), 10, 1)
+	normal.shadow_color = Color(0, 0, 0, 0.38)
+	normal.shadow_size = 3
+	var hover := UIKit.box(Color("202B38", 1.0), Color(accent, 0.78), 10, 2)
+	hover.shadow_color = Color(accent, 0.18)
+	hover.shadow_size = 6
+	var pressed := UIKit.box(Color("0A1018", 1.0), Color(accent, 0.9), 10, 2)
+	var focus := UIKit.box(Color("182331", 1.0), Color(accent.lightened(0.35), 0.98), 10, 2)
+	focus.shadow_color = Color(accent, 0.24)
+	focus.shadow_size = 5
+	var disabled := UIKit.box(Color("10151C", 0.72), Color(SILVER, 0.10), 10, 1)
+	disabled.shadow_size = 0
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("focus", focus)
+	b.add_theme_stylebox_override("disabled", disabled)
+	b.add_theme_color_override("font_color", Color("E8EDF4"))
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", accent.lightened(0.35))
+	b.add_theme_color_override("font_disabled_color", Color("788391"))
+
+
 func _btn(text: String, cb: Callable, gold := false) -> Button:
 	text = MVCards.localize(text)
-	var b := UIKit.button(text, cb, Vector2(196, 50), 14 if text.length() > 20 else 17)
+	var compact_ui := H() < 520.0
+	var button_font := (13 if text.length() > 20 else 15) if compact_ui else (14 if text.length() > 20 else 17)
+	var b := UIKit.button(text, cb, Vector2(196, 50), button_font)
 	b.clip_text = true
+	b.tooltip_text = text  # il testo completo resta disponibile anche quando il pulsante è stretto
 	b.custom_minimum_size = Vector2(196, 58 if gold else 48)
 	if gold:
-		UIKit.select_style(b, UIKit.GOLD, 12)   # pulsante principale: oro pieno con alone, premuto = si abbassa
+		UIKit.select_style(b, UIKit.GOLD, 12)
 		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			b.add_theme_color_override(st, Color(1, 0.97, 0.88))   # pulsante principale: testo pieno, non attenuato
+			b.add_theme_color_override(st, Color(1, 0.97, 0.88))
+	else:
+		_style_battle_button(b)
 	side.add_child(b)
 	return b
 
@@ -1055,15 +1117,6 @@ func _build_side() -> void:
 			info.text = _combat_text(g.combat)
 		return
 	match k:
-		"hand_pick":
-			if String(req.get("key", "")) == "mulligan":
-				banner.text = tr("Opening hand")
-				info.text = tr("Tap the cards to put back: you draw as many new ones. Once only.")
-				_btn(tr("Keep hand") if picked.is_empty() else tr("Redraw %d") % picked.size(), func(): _answer(picked.duplicate()), true)
-			else:
-				banner.text = tr("2 DRAW · you drew 3")
-				info.text = tr("Tap the card to put at the bottom of your deck.")
-				_btn(tr("To the bottom"), func(): _answer(picked.duplicate()), true).disabled = picked.size() < int(req.get("min", 0))
 		"mulligan":
 			banner.text = tr("Opening hand")
 			info.text = tr("Keep them, or redraw 5 once.")
@@ -1075,7 +1128,7 @@ func _build_side() -> void:
 			info.text = tr("Base Energy this turn: %d. Spend 2 Development Points: extra Energy lasts only this turn.") % base_next
 			_btn(tr("2 Energy"), func(): _answer("2E"), true)
 			_btn(tr("1 Energy + 1 Draw"), func(): _answer("1E1D"))
-			_btn(tr("3 Draw, 1 to the bottom"), func(): _answer("2D"))
+			_btn(tr("2 Draw"), func(): _answer("2D"))
 		"main":
 			banner.text = tr("YOUR MAIN PHASE")
 			if sel_card != null:
@@ -1102,9 +1155,10 @@ func _build_side() -> void:
 					var aid := String(ab["id"])
 					_btn("%s (%d E)" % [ab["label"], int(ab["cost"])], func(): _answer({"type": "ability", "id": aid}))
 				var eb := _btn(tr("End turn"), _try_end_turn, true)
-				eb.custom_minimum_size = Vector2(196, 76)
-				eb.add_theme_font_size_override("font_size", 23)
-				eb.pivot_offset = Vector2(98, 38)
+				var end_turn_h := 60.0 if H() < 520.0 else 76.0
+				eb.custom_minimum_size = Vector2(196, end_turn_h)
+				eb.add_theme_font_size_override("font_size", 18 if H() < 520.0 else 23)
+				eb.pivot_offset = Vector2(98, end_turn_h * 0.5)
 				var nothing_left := true
 				for inst in g.players[HUMAN].hand:
 					if g.can_play(HUMAN, inst):
@@ -1340,11 +1394,10 @@ func _tutorial_tip(r: Dictionary) -> void:
 		if can_attack:
 			k = "main_attack"
 	var tips := {
-		"hand_pick:mulligan": tr("TIP: this is your opening hand. Tap the expensive cards you can't play soon, then Redraw. Or keep them all."),
+		"mulligan": tr("TIP: you can redraw your entire opening hand once. Keep all five, or shuffle all five back and draw five new cards."),
 		"dp": tr("TIP: choose your Development Points. Early on, Energy helps you play more; later, cards give you options."),
 		"main": tr("TIP: the green cards can be played. Tap one, then tap it again (or drag it to the field)."),
 		"main_attack": tr("TIP: you can attack! Tap a ready Character, then the target. The label on the target tells you how it ends."),
-		"hand_pick:dp_bottom": tr("TIP: you drew 3 cards. Put at the bottom the one you need least."),
 		"guard": tr("TIP: GUARD. Discard a cheap Character from your hand to stop this attack. Worth it to save your Champion."),
 		"defend": tr("TIP: you are attacked. You can use a BLOCK or REACTION card from your hand, or pass."),
 		"counter_choice": tr("TIP: your Character has both COUNTER and SPIKES. Pick the higher value."),
@@ -1925,12 +1978,19 @@ func _layout_viewer(left_w: float, bottom: float) -> void:
 	v.position = Vector2((left_w - vw) * 0.5 - 6, 0)
 	viewer.add_child(v)
 	var pw := left_w - 28.0
+	var details_scroll := ScrollContainer.new()
+	details_scroll.position = Vector2(6, vh + 6)
+	details_scroll.size = Vector2(pw, maxf(0.0, bottom - 54 - vh - 14))
+	details_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	details_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	details_scroll.follow_focus = true
+	details_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	viewer.add_child(details_scroll)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 4)
-	vb.position = Vector2(6, vh + 6)
-	vb.size = Vector2(pw, bottom - 54 - vh - 14)
-	vb.clip_contents = true
-	viewer.add_child(vb)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.custom_minimum_size.x = pw
+	details_scroll.add_child(vb)
 	var ac: Color = MVCardView.ARCH_COLORS.get(String(cd.get("arch", "")), UIKit.ACCENT)
 	var nm := UIKit.label(MVCards.name(cd), 16, Color.WHITE)
 	nm.add_theme_font_override("font", UIKit.font("bold"))

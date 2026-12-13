@@ -11,56 +11,59 @@ func _ready() -> void:
 	MVCards.load_all()
 	var vs := get_viewport_rect().size
 	UIKit.page_header(self, tr("CHAMPIONS"), func(): UIKit.go(get_tree(), "menu"), null, MVEconomy.GOLD_COL)
-	# tre per riga; sotto, scorrendo, i Leader dei Special Deck che possiedi
+	# Griglia adattiva: tre colonne su desktop, due su tablet, una su telefono.
 	var sc := ScrollContainer.new()
-	sc.position = Vector2(24, 80)
-	sc.size = Vector2(vs.x - 40, vs.y - 84)
+	sc.position = Vector2(16, 76)
+	sc.size = Vector2(vs.x - 32, vs.y - 88)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(sc)
 	var row := GridContainer.new()
-	row.columns = 3
-	row.add_theme_constant_override("h_separation", 20)
-	row.add_theme_constant_override("v_separation", 16)
+	row.columns = 1 if vs.x < 620 else (2 if vs.x < 1080 else 3)
+	row.add_theme_constant_override("h_separation", 14)
+	row.add_theme_constant_override("v_separation", 14)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(row)
-	var colw := (vs.x - 48 - 40 - 16) / 3.0
+	var colw := (vs.x - 32 - 14 * (row.columns - 1) - 16) / float(row.columns)
 	var stats: Dictionary = UIKit.profile().pd.data.get("stats", {}).get("per_leader", {})
 	for lid in MVCards.leader_ids(MVEconomy.owns_leader):
 		var ld := MVCards.leader(lid)
 		var sig: Color = MVFx.LEADER_SIGNATURE.get(lid, {"col": UIKit.ACCENT})["col"]
 		var p := PanelContainer.new()
-		p.custom_minimum_size = Vector2(colw, vs.y - 92)
-		p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.9), Color(sig, 0.6), 14, 2))
+		p.custom_minimum_size = Vector2(colw, 440 if row.columns == 1 else 420)
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p.add_theme_stylebox_override("panel", UIKit.box(Color("090E16", 0.96), Color(sig, 0.58), 16, 2))
 		row.add_child(p)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 5)
 		p.add_child(v)
 		var holder := CenterContainer.new()
-		holder.custom_minimum_size = Vector2(colw - 20, 176)
+		holder.custom_minimum_size = Vector2(colw - 20, 226)
 		v.add_child(holder)
 		var u := MVGame.Leader.new()
 		u.card_data = ld
 		u.seals = int(ld["seals"])
 		var cv := MVCardView.new()
 		cv.interactive = false
-		cv.setup_unit(null, u, Vector2(120, 168))
+		cv.setup_unit(null, u, Vector2(150, 210))
 		holder.add_child(cv)
 		MVFx.attach_aura(cv, lid).boost = 0.4
 		var nm := UIKit.section_title(MVCards.name(ld), sig, 18)
 		nm.get_child(2).clip_text = true
 		v.add_child(nm)
-		var chips := HBoxContainer.new()
-		chips.add_theme_constant_override("separation", 6)
+		var chips := HFlowContainer.new()
+		chips.add_theme_constant_override("h_separation", 6)
+		chips.add_theme_constant_override("v_separation", 4)
 		for ct in [MVCards.term(String(MVCards.ARCH_NAME.get(String(ld["arch"]), ""))), "ATK %d" % int(ld["atk"]), "%d %s" % [int(ld["seals"]), tr("Seals")]]:
 			var cp := PanelContainer.new()
-			var csb := UIKit.box(Color(sig.r * 0.25, sig.g * 0.25, sig.b * 0.25, 0.9), Color(sig, 0.8), 14, 2)
+			var csb := UIKit.box(Color(sig.r * 0.16, sig.g * 0.16, sig.b * 0.16, 0.95), Color(sig, 0.72), 10, 1)
 			csb.content_margin_top = 3
 			csb.content_margin_bottom = 3
 			cp.add_theme_stylebox_override("panel", csb)
-			cp.add_child(UIKit.label(String(ct), 16, UIKit.TEXT))
+			cp.add_child(UIKit.label(String(ct), 14, UIKit.TEXT))
 			chips.add_child(cp)
 		v.add_child(chips)
 		var ab := PanelContainer.new()
-		ab.add_theme_stylebox_override("panel", UIKit.box(Color(0.03, 0.04, 0.09, 0.8), Color(sig, 0.35), 10, 2))
+		ab.add_theme_stylebox_override("panel", UIKit.box(Color(0.03, 0.04, 0.09, 0.8), Color(sig, 0.32), 10, 1))
 		ab.add_child(_wrap(UIKit.label(MVCards.text(ld), 15, Color("D5DCE6")), colw - 24))
 		v.add_child(ab)
 		var info := MVStory.leader(lid)

@@ -16,12 +16,12 @@ const DECK_MIN := 40
 const DECK_MAX := 40              # regole 0.7 (autore, 13/12/2026): mazzo a misura fissa, 40 carte
 const FIRST_PLAYER_SEAL_MALUS := 1 # regole 0.7: chi inizia mette da parte un Sigillo in meno (simulato: dal 66% al 50%)
 const GUARD_ENABLED := true
-const DRAW_DP_CARDS := 3           # regole 0.8: col DP «2D» si pescano 3 carte e se ne mette 1 in fondo al mazzo        # regole 0.7: Guardia dalla mano, attiva nella Closed Alpha per misurarla
+# «2D» pesca esattamente due carte: scelta approvata per il sistema dei Development Points.
 const MAX_COPIES := 3
 const TURN_LIMIT := 80
 const MAX_ENERGY := 10            # author, 11/12/2026: base Energy ramps 1..10
 ## Versione delle regole implementate (tcg/docs/CONTRADDIZIONI.md): i dispositivi in rete devono avere la stessa.
-const RULES_VERSION := "1.0"
+const RULES_VERSION := "1.1"
 
 static var _iid := 0
 
@@ -240,19 +240,17 @@ func setup() -> void:
 	for pl in players:
 		draw(pl.idx, OPENING_HAND)
 	ev({"t": "setup", "first": first})
-	# regole 0.8: mulligan parziale, una volta e senza penalità: si rimettono nel mazzo le carte scelte
-	# e se ne pescano altrettante (prima era tutto o niente, punto 14)
+	# Mulligan approvato: facoltativo, una sola volta, sempre sull'intera mano iniziale da 5.
 	for pl in players:
-		var back: Array = await agents[pl.idx].choose_mulligan(self, pl.idx)
-		back = back.filter(func(x): return x in pl.hand)
-		if not back.is_empty():
-			for x in back:
-				pl.hand.erase(x)
-			pl.deck.append_array(back)
+		var redraw: bool = await agents[pl.idx].want_mulligan(self, pl.idx)
+		if redraw:
+			var opening: Array = pl.hand.duplicate()
+			pl.hand.clear()
+			pl.deck.append_array(opening)
 			_shuffle(pl.deck)
-			draw(pl.idx, back.size())
-			glog(tr("P%d mulligans %d cards") % [pl.idx, back.size()])
-			ev({"t": "mulligan", "p": pl.idx, "n": back.size()})
+			draw(pl.idx, OPENING_HAND)
+			glog(tr("P%d mulligans 5 cards") % pl.idx)
+			ev({"t": "mulligan", "p": pl.idx, "n": OPENING_HAND})
 	# Seals are taken from the top of the Main Deck (System C §6.3)
 	for pl in players:
 		var n := int(pl.leader.card_data["seals"])
@@ -284,17 +282,6 @@ func take_turn(p: int) -> void:
 	draw(p, d)
 	if check_end():
 		return
-	if choice == "2D" and DRAW_DP_CARDS > 2:
-		draw(p, DRAW_DP_CARDS - 2)
-		if check_end():
-			return
-		var bot = await agents[p].choose_bottom(self, p)
-		if bot == null or not bot in pl.hand:
-			bot = pl.hand[pl.hand.size() - 1] if not pl.hand.is_empty() else null
-		if bot != null:
-			pl.hand.erase(bot)
-			pl.deck.append(bot)          # in fondo: si pesca dalla cima (pop_front)
-			ev({"t": "bottom", "p": p})
 	# B. RECHARGE (author's rule, 11/12/2026): max Energy grows by 1 each own turn up to
 	# MAX_ENERGY and refills; the DP Energy (1 or 2) is extra and lasts only this turn.
 	pl.max_energy = mini(pl.own_turns, MAX_ENERGY)

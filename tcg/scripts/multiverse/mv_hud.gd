@@ -42,9 +42,10 @@ func _draw() -> void:
 		return
 	var r := Rect2(Vector2.ZERO, size)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
-	draw_style_box(UIKit.box(Color(Color("11151B"), 0.9), Color(arch, 0.55 + (0.4 * pulse if active else 0.0)), 14, 3 if active else 2), r)
-	# filo luminoso del colore del Champion lungo il bordo alto: dà identità a ogni pannello
-	draw_rect(Rect2(16, 3, maxf(0.0, size.x - 32), 2), Color(arch, 0.85 if active else 0.5))
+	draw_style_box(UIKit.box(Color("0B1018", 0.97), Color(arch, 0.62 if active else 0.30), 14, 2 if active else 1), r)
+	# doppio filo superiore: identità della Fazione, senza rubare attenzione alle carte
+	draw_rect(Rect2(14, 2, maxf(0.0, size.x - 28), 2), Color(arch.lightened(0.25), 0.95 if active else 0.58))
+	draw_rect(Rect2(14, size.y - 3, maxf(0.0, size.x - 28), 1), Color(UIKit.GOLD, 0.30 if active else 0.12))
 	if mode == "energy":
 		_draw_energy(pulse)
 	elif mode == "counters":
@@ -167,15 +168,16 @@ func _draw_energy(pulse: float) -> void:
 	var f := UIKit.font("text")
 	var b := UIKit.font("bold")
 	var e := player.energy()
-	draw_string(b, Vector2(12, 24), tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GEM_ON)
+	# Nome del giocatore su una riga dedicata: non collide con l'Energia temporanea.
+	if title != "":
+		draw_string(f, Vector2(0, 13), title, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 11, Color(arch.lightened(0.4), 0.9))
+	draw_string(b, Vector2(12, 32), tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(GEM_ON, 0.95))
 	var cost_s := ""
 	if preview_cost > 0:
 		cost_s = "  -%d" % preview_cost
-	draw_string(b, Vector2(12 + b.get_string_size(tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 8, 24), cost_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD if preview_cost <= e else UIKit.DANGER)
-	if title != "":
-		draw_string(f, Vector2(0, size.y - 8), title, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, Color(arch.lightened(0.4), 0.9))
+	draw_string(b, Vector2(12 + b.get_string_size(tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 8, 32), cost_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD if preview_cost <= e else UIKit.DANGER)
 	if player.max_energy > 0:   # author, 11/12/2026: base Energy ramps 1..10
-		draw_string(f, Vector2(0, 24), tr("max %d/%d") % [player.max_energy, MVGame.MAX_ENERGY], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, Color(GEM_ON, 0.75))
+		draw_string(f, Vector2(0, 32), tr("max %d/%d") % [player.max_energy, MVGame.MAX_ENERGY], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 12, Color(GEM_ON, 0.75))
 	var small := size.y < 85   # quella della CPU è più piccola: in primo piano c'è la tua
 	_big_number(Vector2(34 if small else 40, size.y * 0.5 + (10 if small else 12)), 22 if small else 28, e)
 	_gem_row(Vector2(74 if small else 88, size.y * 0.5 + (4 if small else -2)), 8.0 if small else 9.5, 16.0 if small else 19.0, 5, pulse)

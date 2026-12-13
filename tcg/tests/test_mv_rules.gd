@@ -22,19 +22,6 @@ class Passive extends MVAI:
 		return null
 
 
-class Picky extends MVAI:
-	## Regole 0.8: rimette nel mazzo le prime 2 carte e mette in fondo la prima della mano.
-	var put_back := 2
-	var bottom_seen = null
-	func choose_mulligan(g, p) -> Array:
-		return g.players[p].hand.slice(0, put_back)
-	func choose_bottom(g, p):
-		bottom_seen = g.players[p].hand[0]
-		return bottom_seen
-	func main_phase(_g, _p) -> void:
-		pass
-
-
 class Scripted extends MVAI:
 	## Sfide: esegue una soluzione scritta. ["tc", indice in mano, indici dei bersagli] o ["atk", indice in campo].
 	var dp := "1E1D"
@@ -234,40 +221,32 @@ func test_both_keywords_defender_chooses_not_summed() -> void:
 
 # ------------------------------------------------------------------ Leader e Sigilli
 
-func test_08_partial_mulligan() -> void:
+func test_08_full_mulligan_once() -> void:
 	var k0 := MVCards.deck("A1")
 	var k1 := MVCards.deck("D1")
-	var pk := Picky.new()
-	pk.think_delay = 0.0
-	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [pk, _fixed()], 3)
+	var yes := _fixed("2E", true)
+	var no := _fixed("2E", false)
+	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [yes, no], 3)
 	g.first = 0
-	for pl in g.players:
-		g.draw(pl.idx, MVGame.OPENING_HAND)
-	var kept: Array = g.players[0].hand.slice(2)
-	var back: Array = await pk.choose_mulligan(g, 0)
-	ok(back.size() == 2, "il giocatore sceglie 2 carte da rimettere")
-	# stessa procedura di setup(): si rimettono le scelte e se ne pescano altrettante
-	var g2 := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [pk, _fixed()], 3)
-	await g2.setup()
-	var h: Array = g2.players[0].hand
-	ok(h.size() == MVGame.OPENING_HAND, "dopo il mulligan parziale la mano ha ancora 5 carte")
+	await g.setup()
+	ok(yes.mull_calls == 1 and no.mull_calls == 1, "ogni giocatore riceve una sola scelta di mulligan")
+	ok(g.players[0].hand.size() == MVGame.OPENING_HAND, "il mulligan completo ridà esattamente 5 carte")
+	ok(g.players[1].hand.size() == MVGame.OPENING_HAND, "chi tiene la mano conserva le 5 carte iniziali")
+	ok(g.log_lines.any(func(line): return "mulligans 5 cards" in String(line)), "il log registra il mulligan completo")
 
 
-func test_08_draw_dp_three_one_bottom() -> void:
+func test_08_draw_dp_two() -> void:
 	var k0 := MVCards.deck("A1")
 	var k1 := MVCards.deck("D1")
-	var pk := Picky.new()
-	pk.think_delay = 0.0
 	var fx := _fixed("2D")
-	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [fx, pk], 5)
+	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [fx, _fixed()], 5)
 	g.first = 0
 	g.turn = 1
 	var h0: int = g.players[0].hand.size()
 	var d0: int = g.players[0].deck.size()
-	# il Fixed sceglie «2D» e (come l'IA) mette in fondo la carta più cara
 	await g.take_turn(0)
-	ok(g.players[0].hand.size() == h0 + 2, "2D: 3 carte pescate, 1 in fondo: +2 in mano")
-	ok(g.players[0].deck.size() == d0 - 2, "il mazzo perde 2 carte in tutto")
+	ok(g.players[0].hand.size() == h0 + 2, "2D pesca esattamente 2 carte")
+	ok(g.players[0].deck.size() == d0 - 2, "il mazzo perde esattamente 2 carte")
 
 
 func test_08_replace_when_field_full() -> void:
