@@ -24,6 +24,17 @@ func _ready() -> void:
 	var arena := MVArenaBG.new()
 	arena.cycle = true
 	add_child(arena)
+	if vs.x < 900.0:
+		_build_mobile_menu(vs)
+		UIKit.music("play", "menu")
+		if not _splash_done:
+			_splash_done = true
+			var st_mobile: Dictionary = UIKit.profile().pd.data["settings"]
+			var first_mobile := not bool(st_mobile.get("mv_logo_seen", false))
+			st_mobile["mv_logo_seen"] = true
+			UIKit.profile().pd.save()
+			MVLogo.splash(self, first_mobile)
+		return
 	var logo := MVLogo.new()
 	logo.size = Vector2(520, 176)
 	logo.position = Vector2(vs.x * 0.5 - 260, 6)
@@ -81,6 +92,97 @@ func _ready() -> void:
 		st["mv_logo_seen"] = true
 		UIKit.profile().pd.save()
 		MVLogo.splash(self, first)
+
+
+## Layout verticale per telefono e finestre strette: niente pannelli laterali tagliati o pulsanti fuori schermo.
+func _build_mobile_menu(vs: Vector2) -> void:
+	MVCards.load_all()
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(10, 8)
+	sc.size = Vector2(vs.x - 20, vs.y - 16)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(sc)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 12)
+	sc.add_child(content)
+	var logo_holder := CenterContainer.new()
+	logo_holder.custom_minimum_size = Vector2(0, 112)
+	var logo := MVLogo.new()
+	logo.size = Vector2(minf(vs.x - 48, 340), 108)
+	logo.show_tcg = true
+	logo_holder.add_child(logo)
+	content.add_child(logo_holder)
+	var sub := UIKit.label("EXPANSION 0 · PLAYABLE BUILD 2.0", 11, Color("AEB9C6"), HORIZONTAL_ALIGNMENT_CENTER)
+	content.add_child(sub)
+	var wallet := CenterContainer.new()
+	wallet.add_child(MVEconomy.wallet_bar())
+	content.add_child(wallet)
+	var showcase := CenterContainer.new()
+	showcase.custom_minimum_size = Vector2(0, 196)
+	var lid := "E0-L01"
+	var ld := MVGame.Leader.new()
+	ld.card_data = MVCards.leader(lid)
+	ld.seals = int(ld.card_data["seals"])
+	var cv := MVCardView.new()
+	cv.interactive = false
+	cv.setup_unit(null, ld, Vector2(126, 176))
+	showcase.add_child(cv)
+	MVFx.attach_aura(cv, lid).boost = 0.35
+	content.add_child(showcase)
+	var champion_name := UIKit.label(MVCards.name(ld.card_data), 17, MVFx.LEADER_SIGNATURE[lid]["col"], HORIZONTAL_ALIGNMENT_CENTER)
+	content.add_child(champion_name)
+	var duel := UIKit.button(tr("DUEL"), _open_play, Vector2(0, 66), 28)
+	duel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UIKit.select_style(duel, Color("E8C77E"), 16)
+	duel.add_theme_color_override("font_color", Color.WHITE)
+	content.add_child(duel)
+	var quick := HFlowContainer.new()
+	quick.add_theme_constant_override("h_separation", 8)
+	quick.add_theme_constant_override("v_separation", 8)
+	var last: Dictionary = UIKit.profile().pd.data["settings"].get("mv_last", {})
+	if not last.is_empty():
+		var again := UIKit.button(tr("Play again"), _play_again, Vector2(0, 44), 15)
+		again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		quick.add_child(again)
+	var quick_match := UIKit.button(tr("Quick match"), _quick_match, Vector2(0, 44), 15)
+	quick_match.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quick.add_child(quick_match)
+	content.add_child(quick)
+	_add_mobile_menu_group(content, tr("PLAY AND BUILD"), Color("5CA8FF"), [
+		["Online", "mv_online"], ["Collection", "mv_collection"], ["Deck Builder", "mv_deck_builder"],
+		["Shop", "mv_shop"], ["Season", "mv_season"], ["Challenges & Arena", "mv_modes"]])
+	_add_mobile_menu_group(content, tr("EXPLORE"), Color("FF7A8A"), [
+		["Story", "mv_story"], ["Leaders", "mv_leaders"], ["Profile", "profile"],
+		["Tutorial", "tutorial"], ["Settings", "settings"]])
+	var exit := UIKit.button(tr("Exit"), func(): get_tree().quit(), Vector2(0, 42), 15)
+	exit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(exit)
+	if not UIKit.profile().pd.data["tutorial"].get("done", false):
+		var tip := UIKit.label(tr("Prima partita? Apri il Tutorial: 8 pagine e una partita guidata."), 13, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		content.add_child(tip)
+
+
+func _add_mobile_menu_group(parent: VBoxContainer, title: String, accent: Color, items: Array) -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UIKit.box(Color("080E17", 0.94), Color(accent, 0.42), 14, 1))
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	panel.add_child(vb)
+	vb.add_child(UIKit.section_title(title, accent, 16))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	vb.add_child(grid)
+	for item in items:
+		var key: String = item[1]
+		var accent_item := accent
+		var b := UIKit.menu_button(item[0], func(): UIKit.go(get_tree(), key), accent_item, Vector2(0, 46), 15)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
+	parent.add_child(panel)
 
 
 ## Pannello di menu: intestazione sfumata e voci con barretta colorata (stile store Shadowverse / Master Duel).
