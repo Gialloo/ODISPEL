@@ -38,11 +38,6 @@ func want_mulligan(g: MVGame, p: int) -> bool:
 	return bool(await ask({"kind": "mulligan"}))
 
 
-func choose_mulligan(g: MVGame, p: int) -> Array:
-	var r = await ask({"kind": "hand_pick", "key": "mulligan", "options": g.players[p].hand.duplicate(), "n": g.players[p].hand.size(), "min": 0})
-	return r if r is Array else []
-
-
 func choose_dp(g: MVGame, p: int) -> String:
 	return String(await ask({"kind": "dp"}))
 
