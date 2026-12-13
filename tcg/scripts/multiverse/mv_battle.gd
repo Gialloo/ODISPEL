@@ -364,6 +364,7 @@ func _build_ui() -> void:
 	side_scroll = ScrollContainer.new()
 	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	side_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	side_scroll.follow_focus = true
 	side_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(side_scroll)
 	side = VBoxContainer.new()
@@ -1060,11 +1061,15 @@ func _style_battle_button(b: Button, accent: Color = GOLD_ACCENT) -> void:
 	hover.shadow_color = Color(accent, 0.18)
 	hover.shadow_size = 6
 	var pressed := UIKit.box(Color("0A1018", 1.0), Color(accent, 0.9), 10, 2)
+	var focus := UIKit.box(Color("182331", 1.0), Color(accent.lightened(0.35), 0.98), 10, 2)
+	focus.shadow_color = Color(accent, 0.24)
+	focus.shadow_size = 5
 	var disabled := UIKit.box(Color("10151C", 0.72), Color(SILVER, 0.10), 10, 1)
 	disabled.shadow_size = 0
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("focus", focus)
 	b.add_theme_stylebox_override("disabled", disabled)
 	b.add_theme_color_override("font_color", Color("E8EDF4"))
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
