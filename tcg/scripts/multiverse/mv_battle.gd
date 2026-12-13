@@ -704,6 +704,7 @@ func refresh() -> void:
 			var tw := cv.create_tween()
 			tw.tween_property(cv, "position", target, _t(0.3)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.parallel().tween_property(cv, "modulate:a", 1.0, _t(0.2))
+			MVFx.card_draw(fx, deck_me.position + deck_me.size * 0.5, target + sz * 0.5, my_col, 0.0)
 		else:
 			cv.position = target
 	if sel_view != null:
@@ -1769,6 +1770,8 @@ func _anim_attack(a, t) -> void:
 		_anim_delay += _t(0.4)
 	var d := _anim_delay
 	_anim_delay += _t(0.32)
+	var attack_col: Color = MVCardView.ARCH_COLORS.get(String(a.card().get("arch", "")), UIKit.GOLD)
+	MVFx.attack_trail(fx, (pa as Vector2) + sz * 0.5, (pt as Vector2) + tsz * 0.5, attack_col, d)
 	if not a.is_leader:   # manifestazione 3D segnaposto dell'attaccante (§6), solo nei livelli Completa/Bilanciata
 		MVFx.manifest(fx, Rect2(pa, sz), MVCardView.ARCH_COLORS.get(String(a.card().get("arch", "")), UIKit.GOLD), int(a.card().get("cost", 3)), d)
 	if va != null and is_instance_valid(va):
@@ -1936,6 +1939,8 @@ func _show_played(c: Dictionary) -> void:
 	big.scale = Vector2(0.6, 0.6)
 	big.modulate.a = 0.0
 	fx.add_child(big)
+	var reveal_col: Color = MVCardView.ARCH_COLORS.get(String(c.get("arch", "")), UIKit.GOLD)
+	MVFx.reveal(fx, Rect2(big.position, big.size), reveal_col, _anim_delay)
 	var tw := big.create_tween()
 	tw.tween_interval(_anim_delay)
 	tw.tween_property(big, "scale", Vector2.ONE, _t(0.2)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
