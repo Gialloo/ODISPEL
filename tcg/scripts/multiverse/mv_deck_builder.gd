@@ -412,7 +412,9 @@ func _clear_filters() -> void:
 	type_f = ""
 	cost_f = -1
 	query = ""
+	search.set_block_signals(true)
 	search.text = ""
+	search.set_block_signals(false)
 	_sc = null
 	_build()
 
