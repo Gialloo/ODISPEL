@@ -1744,6 +1744,7 @@ func _pos_of(u):
 
 ## L'attaccante scatta verso il bersaglio e torna; il bersaglio lampeggia e trema.
 func _anim_attack(a, t) -> void:
+	UIKit.sfx("attack")
 	var va: MVCardView = _views.get(a)
 	var pa = _pos_of(a)
 	var pt = _pos_of(t)
