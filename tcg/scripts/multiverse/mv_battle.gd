@@ -1055,11 +1055,6 @@ func _build_side() -> void:
 			info.text = _combat_text(g.combat)
 		return
 	match k:
-		"hand_pick":
-			if String(req.get("key", "")) == "mulligan":
-				banner.text = tr("Opening hand")
-				info.text = tr("Tap the cards to put back: you draw as many new ones. Once only.")
-				_btn(tr("Keep hand") if picked.is_empty() else tr("Redraw %d") % picked.size(), func(): _answer(picked.duplicate()), true)
 		"mulligan":
 			banner.text = tr("Opening hand")
 			info.text = tr("Keep them, or redraw 5 once.")
@@ -1336,7 +1331,7 @@ func _tutorial_tip(r: Dictionary) -> void:
 		if can_attack:
 			k = "main_attack"
 	var tips := {
-		"hand_pick:mulligan": tr("TIP: this is your opening hand. Tap the expensive cards you can't play soon, then Redraw. Or keep them all."),
+		"mulligan": tr("TIP: you can redraw your entire opening hand once. Keep all five, or shuffle all five back and draw five new cards."),
 		"dp": tr("TIP: choose your Development Points. Early on, Energy helps you play more; later, cards give you options."),
 		"main": tr("TIP: the green cards can be played. Tap one, then tap it again (or drag it to the field)."),
 		"main_attack": tr("TIP: you can attack! Tap a ready Character, then the target. The label on the target tells you how it ends."),
