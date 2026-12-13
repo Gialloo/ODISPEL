@@ -55,6 +55,15 @@ static func noise_texture() -> Texture2D:
 
 ## Font del gioco (Inter, licenza OFL): "text" per i testi, "bold" per nomi e numeri, "display" per i titoli.
 static func font(kind: String = "text") -> Font:
+	if not _fonts.has(kind) and kind.begins_with("fantasy"):
+		# Cinzel (OFL): lettere incise da epigrafe, per la cornice fantasy delle carte (stile E0, U10a)
+		var ff: FontFile = load("res://assets/fonts/CinzelDecorative-Bold.ttf" if kind == "fantasy_deco" else "res://assets/fonts/Cinzel.ttf")
+		ff.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+		var fv := FontVariation.new()
+		fv.base_font = ff
+		if kind != "fantasy_deco":
+			fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 800}
+		_fonts[kind] = fv
 	if not _fonts.has(kind):
 		var path: String = {"text": "res://assets/fonts/Inter-SemiBold.otf", "bold": "res://assets/fonts/Inter-Bold.otf", "display": "res://assets/fonts/InterDisplay-Black.otf"}[kind]
 		var f: FontFile = load(path)

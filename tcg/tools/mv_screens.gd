@@ -111,6 +111,15 @@ func _run(a: Array) -> void:
 					await create_timer(0.3).timeout
 					shots["zoom_unit"] = true
 					await _shot("%02d_zoom_unit_t%d" % [shots.size(), g.turn])
+					# zoom grande con le parole chiave a gettone; si apre la spiegazione della prima
+					b._show_big()
+					await create_timer(0.3).timeout
+					var chips: Array = b.big_ov.find_children("*", "Button", true, false)
+					if not chips.is_empty():
+						(chips[0] as Button).pressed.emit()
+						await create_timer(0.2).timeout
+					shots["zoom_big"] = true
+					await _shot("%02d_zoom_big_t%d" % [shots.size(), g.turn])
 					b._hide_big()
 				b.req = {}
 				var did: bool = await driver._one_action(g, 0)
