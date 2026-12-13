@@ -112,28 +112,40 @@ func _chip(text: String, on: bool, cb: Callable) -> Button:
 
 func _cell(id: String) -> Control:
 	var cs := Vector2(112, 157)
-	var box := Control.new()
-	box.custom_minimum_size = cs + Vector2(0, 18)
+	var tile := Control.new()
+	tile.custom_minimum_size = Vector2(120, 184)
+	var card_data := MVCards.card(id)
+	var accent: Color = MVEconomy.RARITY_COLOR[String(card_data.get("rarity", "Common"))]
+	var frame := Panel.new()
+	frame.size = Vector2(118, 180)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("080E17", 0.98), accent, 10, false))
+	tile.add_child(frame)
 	var cv := MVCardView.new()
-	cv.setup_card(MVCards.card(id), cs)
+	cv.position = Vector2(3, 3)
+	cv.setup_card(card_data, cs)
 	cv.clicked.connect(func(_v): _set_f("sel", id))
 	var n := MVEconomy.owned(id)
 	if n == 0:
 		cv.modulate = Color(1, 1, 1, 0.3)
-	box.add_child(cv)
-	var r: String = MVCards.card(id)["rarity"]
-	var tag := UIKit.label("%s  x%d%s" % [r, n, "  ★" if MVEconomy.variants(id) > 0 else ""], 14, MVEconomy.RARITY_COLOR[r] if n > 0 else UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	tag.position = Vector2(0, cs.y)
-	tag.size = Vector2(cs.x, 18)
-	box.add_child(tag)
+	tile.add_child(cv)
+	var counter := PanelContainer.new()
+	counter.position = Vector2(5, 164)
+	counter.size = Vector2(108, 16)
+	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	counter.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("050A11", 0.98), accent, 7, n > 0))
+	var tag := UIKit.label("%s  ·  x%d%s" % [String(card_data["rarity"]).to_upper(), n, "  ★" if MVEconomy.variants(id) > 0 else ""], 9, accent if n > 0 else UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	counter.add_child(tag)
+	tile.add_child(counter)
 	if id == sel_id:
-		var fr := Panel.new()
-		fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fr.add_theme_stylebox_override("panel", UIKit.box(Color(0, 0, 0, 0), MVEconomy.GOLD_COL, 10, 3))
-		fr.size = cs + Vector2(6, 6)
-		fr.position = Vector2(-3, -3)
-		box.add_child(fr)
-	return box
+		var selected := Panel.new()
+		selected.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		selected.add_theme_stylebox_override("panel", UIKit.box(Color(0, 0, 0, 0), MVEconomy.GOLD_COL, 10, 3))
+		selected.size = Vector2(118, 163)
+		selected.position = Vector2(0, 0)
+		tile.add_child(selected)
+	return tile
 
 
 func _wrap(vb: Control, l: Label) -> void:
@@ -144,7 +156,7 @@ func _wrap(vb: Control, l: Label) -> void:
 
 func _side(vs: Vector2) -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.92), Color("AEB9C6", 0.4), 12, 2))
+	p.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("0B111A", 0.98), Color("8E7BFF"), 14, true))
 	p.position = Vector2(vs.x - 350, 78)
 	p.size = Vector2(334, vs.y - 88)
 	body.add_child(p)
