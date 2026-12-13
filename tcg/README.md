@@ -172,6 +172,15 @@ Verifica runtime e screenshot Godot ancora da eseguire.
 
 Verifica runtime e screenshot Godot ancora da eseguire.
 
+## Versione 2.0 (13/12/2026): tavolo adattivo per telefoni in orizzontale
+
+- Sotto i 520 px di altezza, le fasce dei Leader, le linee dei Personaggi e la fascia centrale ridimensionano le proprie proporzioni.
+- Il layout riserva uno spazio minimo alla mano, invece di mantenere altezze desktop che possono spingere le zone inferiori fuori dallo schermo.
+- Le carte in mano usano una dimensione minima più adatta agli schermi bassi; la carta selezionata si ingrandisce meno per coprire meno campo.
+- Le zone, il numero di slot, le regole e le interazioni restano invariati.
+
+Verifica visiva su dispositivi reali e test Godot ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
