@@ -111,7 +111,7 @@ static func summon(parent: Control, v: Control, pos: Vector2, col: Color, side_d
 		for i in 8:
 			var ang := TAU * i / 8.0 - k * 3.2
 			var direction := Vector2.from_angle(ang)
-			s.draw_line(cc + direction * r * 0.78, cc + direction * r * 1.04, Color(col.lightened(0.55), 0.72 * close), 1.6, true)
+			s.draw_line(cc + direction * r * 0.78, cc + direction * r * 1.04, Color(col.lightened(0.55), 0.72 * close * MVFx.level()), 1.6, true)
 		# colonna di luce della materializzazione
 		var bh := s.size.y * open * close
 		s.draw_rect(Rect2(cc.x - r * 0.35, cc.y - bh * 0.5, r * 0.7, bh), Color(col.lightened(0.5), 0.12)), 0.75 * maxf(0.5, L), delay)
@@ -154,16 +154,17 @@ static func impact_kind(card: Dictionary, is_leader: bool) -> String:
 
 ## Flash di contatto comune: breve stella radiale che rende leggibile il punto d'impatto.
 static func _impact_flash(parent: Control, at: Vector2, col: Color, delay: float) -> void:
+	var intensity := level()
 	_shape(parent, at, 66.0, func(s: Control, k: float):
 		var cc := s.size * 0.5
-		var reach := lerpf(9.0, 54.0, ease(k, 0.45))
+		var reach := lerpf(9.0, 54.0 * intensity, ease(k, 0.45))
 		for i in 8:
 			var ang := TAU * i / 8.0 + 0.18
 			var dir := Vector2.from_angle(ang)
 			var inner := reach * (0.28 + 0.08 * sin(k * PI))
 			var outer := reach * (0.78 + 0.12 * sin(k * PI + i))
-			s.draw_line(cc + dir * inner, cc + dir * outer, Color(col.lightened(0.55), 0.72 * (1.0 - k)), 2.2 * (1.0 - k * 0.45), true)
-		s.draw_circle(cc, 8.0 * (1.0 - k), Color(1.0, 0.96, 0.82, 0.58 * (1.0 - k))), 0.22, delay)
+			s.draw_line(cc + dir * inner, cc + dir * outer, Color(col.lightened(0.55), 0.72 * intensity * (1.0 - k)), 2.2 * (1.0 - k * 0.45), true)
+		s.draw_circle(cc, 8.0 * (1.0 - k), Color(1.0, 0.96, 0.82, 0.58 * intensity * (1.0 - k))), 0.22, delay)
 
 
 static func impact(parent: Control, at: Vector2, kind: String, col: Color, delay: float) -> void:
@@ -383,9 +384,9 @@ class LeaderAura extends Control:
 		var rot := t * TAU / b
 		draw_arc(c, rr, rot, rot + PI * 0.72, 40, Color(sig["col"].lightened(0.35), 0.28 * MVFx.level()), 1.5, true)
 		draw_arc(c, rr * 1.12, -rot * 0.65, -rot * 0.65 + PI * 0.38, 28, Color(UIKit.GOLD, 0.24 * MVFx.level()), 1.0, true)
-		for i in 3:
-			var ang := rot * (1.0 if leader_id != "E0-L03" else 1.35) + TAU * i / 3.0
-			var orbit := rr * (1.0 + i * 0.045)
+		for i in 4:
+			var ang := rot * (1.0 if leader_id != "E0-L03" else 1.35) + TAU * i / 4.0
+			var orbit := rr * (1.0 + i * 0.035)
 			var p := c + Vector2.from_angle(ang) * orbit
 			draw_circle(p, 1.8 + boost * 1.8, Color.WHITE if i == 0 else Color(sig["col"].lightened(0.4), 0.72 * MVFx.level()))
 			draw_circle(p, 4.0 + boost * 2.0, Color(sig["col"], 0.12 * MVFx.level()))
