@@ -314,6 +314,23 @@ Settimo passaggio: rifinitura responsive delle schermate e revisione statica dei
 
 **Stato QA:** revisione del codice e coerenza dei layout eseguite a livello sorgente. Compilazione degli script, suite test, screenshot e prova interattiva con Godot 4.7.2 non sono stati eseguiti in questo ambiente e restano necessari prima del merge.
 
+Comandi di verifica da eseguire dalla cartella `tcg/`:
+
+```bash
+godot --headless -s tools/check_scripts.gd
+godot --headless -s tests/test_mv_rules.gd
+godot --headless -s tests/test_mv_cards.gd
+godot --headless -s tests/test_mv_effects.gd
+godot --headless --path . -s tests/test_economy.gd
+godot --path . -s tools/screens.gd -- user://qa_shots mv_collection 2 lang=it
+godot --path . -s tools/screens.gd -- user://qa_shots mv_shop 2 lang=it
+godot --path . -s tools/screens.gd -- user://qa_shots mv_leaders 2 lang=it
+godot --path . -s tools/screens.gd -- user://qa_shots settings 2 lang=it
+godot --path . -s tools/mv_screens.gd -- user://qa_shots A2 X1 it
+```
+
+Per l'audit visivo, controllare almeno 390×844 mobile, 768×1024 tablet e 1280×720 desktop.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
