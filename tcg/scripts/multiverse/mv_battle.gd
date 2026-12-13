@@ -1063,17 +1063,11 @@ func _card_targets(inst) -> Array:
 # ------------------------------------------------------------------ side panel (buttons for the current decision)
 
 func _style_battle_button(b: Button, accent: Color = GOLD_ACCENT) -> void:
-	var normal := UIKit.box(Color("151C26", 0.98), Color(SILVER, 0.22), 10, 1)
-	normal.shadow_color = Color(0, 0, 0, 0.38)
-	normal.shadow_size = 3
-	var hover := UIKit.box(Color("202B38", 1.0), Color(accent, 0.78), 10, 2)
-	hover.shadow_color = Color(accent, 0.18)
-	hover.shadow_size = 6
-	var pressed := UIKit.box(Color("0A1018", 1.0), Color(accent, 0.9), 10, 2)
-	var focus := UIKit.box(Color("182331", 1.0), Color(accent.lightened(0.35), 0.98), 10, 2)
-	focus.shadow_color = Color(accent, 0.24)
-	focus.shadow_size = 5
-	var disabled := UIKit.box(Color("10151C", 0.72), Color(SILVER, 0.10), 10, 1)
+	var normal := UIKit.premium_surface(Color("151C26", 0.98), SILVER, 10, false)
+	var hover := UIKit.premium_surface(Color("202B38", 1.0), accent.lightened(0.16), 10, true)
+	var pressed := UIKit.premium_surface(Color("0A1018", 1.0), accent, 10, true)
+	var focus := UIKit.premium_surface(Color("182331", 1.0), accent.lightened(0.35), 10, true)
+	var disabled := UIKit.premium_surface(Color("10151C", 0.72), SILVER.darkened(0.35), 10, false)
 	disabled.shadow_size = 0
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
