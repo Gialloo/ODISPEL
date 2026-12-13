@@ -474,16 +474,22 @@ func _deck_option(tag: String, deck_name: String, leader_id: String, chosen: boo
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(cv)
 	var info := VBoxContainer.new()
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	info.add_theme_constant_override("separation", 4)
 	var tag_label := UIKit.label(tag, 10, col.lightened(0.3))
+	tag_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(tag_label)
 	var name_label := UIKit.label(deck_name, 16, UIKit.TEXT)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(name_label)
-	info.add_child(UIKit.label(MVCards.name(ld), 12, UIKit.MUTED))
+	var leader_label := UIKit.label(MVCards.name(ld), 12, UIKit.MUTED)
+	leader_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(leader_label)
 	var stat := UIKit.label(tr("ATK %d · %d Seals") % [int(ld.get("atk", 0)), int(ld.get("seals", 0))], 11, col.lightened(0.35))
+	stat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(stat)
 	row.add_child(info)
 	b.add_child(row)
