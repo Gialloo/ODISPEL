@@ -126,6 +126,44 @@ SD03 = [
      "Equipped Character gets +1 ATK and +2 DEF. Once per turn during your Main Phase, you may pay 1 Energy to choose 1 opposing Character. It gets -1 ATK until the end of the turn."),
 ]
 
+# SD04 TURTLESTICK (Handover SD04 + scheda rivista M6-M11, via dell'autore 13/12/2026). Prodotto a sé, non nel Mega Pack.
+SD04 = [
+    ("SD04-001", "GUTTER SHADE", 3, "C", "CH", 2, 2, 3, None, [], ["ASSASSIN"],
+     "When this Character enters the Field, if you played another card earlier this turn, choose 1 opposing Character. It gets -1 DEF until the end of the turn."),
+    ("SD04-002", "DARK MOLA CUTPURSE", 3, "C", "CH", 2, 3, 2, None, [], ["ASSASSIN"],
+     "When this Character attacks, if you played another card earlier this turn, it gets +2 ATK until the end of the combat."),
+    ("SD04-003", "WHISPERGLASS LOOKOUT", 3, "C", "CH", 2, 2, 3, None, [], ["SPIRIT"],
+     "When this Character enters the Field, look at the top 3 cards of your Main Deck. You may reveal 1 DARK MOLA TECHNIQUE and add it to your hand. Place the remaining cards on the bottom of your Main Deck in any order."),
+    ("SD04-004", "VENOM-TIP DUELIST", 3, "UC", "CH", 3, 3, 3, None, [], ["SWORDSMAN"],
+     "When this Character enters the Field, choose 1 opposing Character. It gets -1 DEF until the end of the turn. If you played a DARK MOLA TECHNIQUE earlier this turn, it gets -2 DEF instead."),
+    ("SD04-005", "SHADOW BROKER", 3, "UC", "CH", 3, 3, 3, None, [], ["MAGE"],
+     "When this Character enters the Field, if you played another card earlier this turn, draw 1 card, then discard 1 card."),
+    ("SD04-006", "SMOKE-STEP INFILTRATOR", 3, "R", "CH", 3, 3, 3, None, [], ["ASSASSIN"],
+     "When this Character enters the Field, if you played a DARK MOLA TECHNIQUE earlier this turn, it gains RUSH until the end of the turn."),
+    ("SD04-007", "NIGHT COURIER", 2, "R", "CH", 4, 4, 3, None, [], ["SPIRIT"],
+     "When this Character enters the Field, if you played a DARK MOLA TECHNIQUE earlier this turn, choose 1 opposing Exhausted Character with an Energy Cost of 3 or less. Return it to its owner's hand."),
+    ("SD04-008", "BLACKGLASS ASSASSIN", 2, "SR", "CH", 4, 4, 3, None, [], ["ASSASSIN"],
+     "When this Character enters the Field, if you played a DARK MOLA TECHNIQUE earlier this turn, choose 1 opposing Exhausted Character with 3 or less DEF. Destroy it."),
+    ("SD04-009", "TURTLESTICK'S FIXER", 2, "SR", "CH", 5, 4, 5, None, [], ["MAGE"],
+     "When this Character enters the Field, look at the top 3 cards of your Main Deck. You may reveal 1 DARK MOLA TECHNIQUE and add it to your hand. Place the remaining cards on the bottom of your Main Deck in any order."),
+    ("SD04-010", "QUICK FEINT", 3, "C", "TC", 1, None, None, None, [], [],
+     "MAIN — Choose 1 opposing Character. It gets -1 DEF until the end of the turn. If you played another card earlier this turn, it gets -2 DEF instead."),
+    ("SD04-011", "NEEDLEPOINT", 2, "UC", "TC", 2, None, None, None, [], [],
+     "MAIN — Choose 1 opposing Exhausted Character. It gets -3 DEF until the end of the turn. If you played a DARK MOLA TECHNIQUE earlier this turn, draw 1 card."),
+    ("SD04-012", "FALSE TRAIL", 2, "R", "TC", 2, None, None, None, [], [],
+     "REACTION — When an opposing Character declares an attack, redirect that attack to another legal target. This cannot redirect an attack that has already been redirected."),
+    ("SD04-013", "FALSE LEDGER", 2, "R", "TC", 3, None, None, None, [], [],
+     "MAIN — Draw 2 cards, then discard 1 card."),
+    ("SD04-014", "BLACKOUT PROTOCOL", 1, "SR", "TC", 4, None, None, None, [], [],
+     "MAIN — Choose up to 2 opposing Characters. Each gets -1 DEF until the end of the turn. If you played another card earlier this turn, choose 1 of them. It gets an additional -2 DEF until the end of the turn."),
+    ("SD04-015", "RAZORLINE DAGGER", 2, "C", "EQ", 2, None, None, None, [], [],
+     "Equipped Character gets +1 ATK. When the equipped Character attacks, if you played another card earlier this turn, it gets +1 ATK until the end of the combat."),
+    ("SD04-016", "VENOM EDGE", 2, "UC", "EQ", 3, None, None, None, [], [],
+     "Equipped Character gets +1 ATK. When the equipped Character attacks an opposing Character, if you played a DARK MOLA TECHNIQUE earlier this turn, that Character gets -1 DEF until the end of the turn."),
+    ("SD04-017", "SMOKEWEAVE CLOAK", 2, "R", "EQ", 3, None, None, None, [], [],
+     "Equipped Character gets +1 DEF. Once per turn, when the equipped Character destroys an opposing Character in combat, draw 1 card, then discard 1 card."),
+]
+
 TOKENS = [
     ("TK-001", "PAWN", "C", 2, 1, 2, [],
      "When this Character enters the Field, if you control another DARK MOLA Construct, that Construct gets +1 DEF until the end of the turn."),
@@ -151,11 +189,16 @@ LEADERS = [
     {"id": "SD03-LDR", "name": "FLAME NOLAN", "title": "THE ETERNAL PYRE", "set": "SD03", "ability": "CINDER SEAL", "seals": 5,
      "ability_cost": 3,
      "text": "CINDER SEAL — Once per turn during your Main Phase, you may pay 3 Energy to choose one: Choose 1 opposing Character. Exhaust it. It cannot become Ready during its controller's next RESTAND Phase. Or: Exhaust this Leader and choose your opponent's Leader. It cannot attack during its controller's next turn."},
+    {"id": "SD04-LDR", "name": "TURTLESTICK", "title": "THE SHADOW CONTRACTOR", "set": "SD04", "ability": "SLEIGHT OF HAND", "seals": 5,
+     "ability_cost": 1,
+     "text": "SLEIGHT OF HAND — Once per turn during your Main Phase, if you played a DARK MOLA TECHNIQUE earlier this turn, you may pay 1 Energy and Exhaust this Leader: Draw 1 card."},
 ]
 
-DECK_NAMES = {"SD01": "Kappa Pilgrims Special Deck", "SD02": "Niko Stone Special Deck", "SD03": "Flame Nolan Special Deck"}
+DECK_NAMES = {"SD01": "Kappa Pilgrims Special Deck", "SD02": "Niko Stone Special Deck", "SD03": "Flame Nolan Special Deck",
+              "SD04": "Turtlestick Special Deck"}
 
 NOTES = [
+    "SD04 TURTLESTICK (13/12/2026, revised sheet M6-M11): standalone product SD-PROD-04, not in the Mega Pack. Characters +1 ATK and/or DEF over the handover after testing (stock stats won 31%). 'Played earlier this turn' counts cards played from hand in your own turn (Characters, Equipment, MAIN Techniques); not BURST, Leader or effect plays, tokens or REACTIONs.",
     "Hand BLOCK (author request 13/12/2026): some non-REACTION cards have block N; discard from hand at no Energy cost when attacked, attacker -N ATK. One defender response per attack, as for every BLOCK.",
     "Review 13/12/2026, Kappa buff (author request): every SD01 Character +1 ATK or +1 DEF and stronger On Entry effects (SQUIRE no discard, ENVOY -2, ARCHIVIST top 3, MANTLE +2, NIGHTFALL cost 4, DRAGON cost 5).",
     "Review 13/12/2026 (M1, M4, M5): Seals 5 Kappa, 4 Niko, 5 Flame; Seals 5 for Flame after testing; CINDER SEAL Leader mode also Exhausts this Leader (Character mode unchanged, full M4 dropped Flame to 46%); FLAMEBOUND JAILER targets only Exhausted Characters.",
@@ -172,6 +215,7 @@ HAND_BLOCK = {   # 13/12 (autore): 12-14 copie per mazzo; Kappa 13, Niko 12, Fla
     "SD01-001": 1, "SD01-002": 1, "SD01-004": 1, "SD01-016": 2, "SD01-013": 2, "SD01-015": 2,
     "SD02-001": 1, "SD02-009": 1, "SD02-014": 1, "SD02-016": 1, "SD02-015": 2,
     "SD03-001": 1, "SD03-002": 1, "SD03-009": 1, "SD03-014": 1, "SD03-015": 2,
+    "SD04-001": 1, "SD04-003": 1, "SD04-010": 1, "SD04-015": 1, "SD04-017": 2,
 }
 
 
@@ -203,7 +247,7 @@ def dsl_line(c):
 def main():
     root = os.path.join(os.path.dirname(__file__), "..", "data", "multiverse")
     cards, decks = [], []
-    for set_id, rows in (("SD01", SD01), ("SD02", SD02), ("SD03", SD03)):
+    for set_id, rows in (("SD01", SD01), ("SD02", SD02), ("SD03", SD03), ("SD04", SD04)):
         ids = []
         for row in rows:
             cards.append(card_record(row, set_id))
@@ -234,7 +278,7 @@ def main():
         {"product_id": "SD-PROD-0%d" % (i + 1), "display_name": DECK_NAMES[s], "kind": "special_deck",
          "deck": s, "leader_prints": [s + "-LDR-VF"], "contains": [],
          "price": {"currency": None, "amount": None}, "purchase_limit": None}
-        for i, s in enumerate(("SD01", "SD02", "SD03"))]
+        for i, s in enumerate(("SD01", "SD02", "SD03", "SD04"))]
     products.append({"product_id": "SD-PROD-MEGA-01", "display_name": "Dark Mola Champions Mega Pack", "kind": "bundle",
                      "deck": None, "leader_prints": [], "contains": ["SD-PROD-01", "SD-PROD-02", "SD-PROD-03"],
                      "price": {"currency": None, "amount": None}, "purchase_limit": None})
