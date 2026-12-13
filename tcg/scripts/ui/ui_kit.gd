@@ -293,14 +293,11 @@ static func _juice(b: Button) -> void:
 
 ## Voce di menu principale: pulsante largo con barretta colorata a sinistra e testo allineato a sinistra.
 static func menu_button(text: String, cb: Callable, accent: Color, min_size: Vector2 = Vector2(250, 58), font_size: int = 22) -> Button:
-	var b := button(text, cb, min_size, font_size)
+	var b := premium_button(text, cb, min_size, font_size, accent, false)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for st in ["normal", "hover", "pressed"]:
-		var sb := btn_box(st, 12)
+		var sb := premium_surface(Color("111923", 0.98) if st != "pressed" else Color("0A111A"), accent.lightened(0.18) if st == "hover" else accent, 12, st != "normal")
 		sb.content_margin_left = 30
-		if st == "hover":
-			sb.border_color = accent.lightened(0.35)
-			sb.shadow_color = Color(accent, 0.55)
 		b.add_theme_stylebox_override(st, sb)
 	var bar := ColorRect.new()
 	bar.color = accent
@@ -389,7 +386,7 @@ static func page_header(parent: Control, title_text: String, back: Callable, rig
 	bar.offset_top = 8
 	bar.offset_bottom = 62
 	bar.add_theme_constant_override("separation", 12)
-	var bk := button("<  " + TranslationServer.translate("Back"), back, Vector2(150, 52), 22)
+	var bk := premium_button("<  " + TranslationServer.translate("Back"), back, Vector2(150, 52), 20, accent, false)
 	bar.add_child(bk)
 	var t := label(title_text, 30, accent.lightened(0.1), HORIZONTAL_ALIGNMENT_CENTER)
 	t.add_theme_font_override("font", font("display"))
