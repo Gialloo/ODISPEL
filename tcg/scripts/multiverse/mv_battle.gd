@@ -1035,6 +1035,9 @@ func _build_side() -> void:
 					info.text = tr("Green: playable. Gold: can attack.") if g.turn > MVGame.NO_ATTACK_GLOBAL_TURNS else tr("Green: playable. No attacks yet.")
 				if _can_undo():
 					_btn(tr("Undo"), _undo)
+				for ab in g.activatables(HUMAN):        # Special Deck: abilità del Leader e delle carte
+					var aid := String(ab["id"])
+					_btn("%s (%d E)" % [ab["label"], int(ab["cost"])], func(): _answer({"type": "ability", "id": aid}))
 				var eb := _btn(tr("End turn"), _try_end_turn, true)
 				eb.custom_minimum_size = Vector2(196, 76)
 				eb.add_theme_font_size_override("font_size", 23)
@@ -1080,6 +1083,19 @@ func _build_side() -> void:
 			for cdx in req["cards"]:
 				var cc = cdx
 				_btn(tr("Top: ") + String(cc.card["name"]), func(): _answer(cc))
+		"card_pick":
+			# Special Deck: scelta fra carte fuori dal tavolo (cima del mazzo, Scarto, mano)
+			banner.text = _key_title(String(req.get("key", "")))
+			info.text = tr("Choose a card.")
+			var seen_c := {}
+			for cdx in req["cards"]:
+				var cc = cdx
+				if seen_c.has(cc.cid()):
+					continue
+				seen_c[cc.cid()] = true
+				_btn("%s (%d E)" % [cc.card["name"], int(cc.card["cost"])], func(): _answer(cc))
+			if req.get("optional", true):
+				_btn(tr("Skip"), func(): _answer(null), true)
 		"bottom_top":
 			banner.text = tr("Top card of your deck")
 			info.text = tr("%s: keep it on top or put it on the bottom?") % req["card"].card["name"]
@@ -1122,7 +1138,12 @@ func _key_title(key: String) -> String:
 	return {"buff_atk": tr("+1 ATK to another Character"), "warpath": tr("WARPATH CAPTAIN: +1 ATK until end of turn"),
 		"exhaust": tr("Exhaust an opposing Character"), "bounce": tr("Return a Character to hand"),
 		"debuff_atk": tr("DISRUPT: -1 ATK to an opposing Character"),
-		"replace": tr("Field full: choose the Character to replace")}.get(key, tr("Choose"))
+		"replace": tr("Field full: choose the Character to replace"),
+		"bounce_own": tr("Return your Character to hand"), "recall_return": tr("DARK RECALL: Character to return"),
+		"recall_play": tr("DARK RECALL: Character to play for free"), "search": tr("Reveal a card and add it to your hand"),
+		"recover": tr("Return a Technique from the Discard"), "discard": tr("Discard a card"),
+		"buff_def": tr("+1 DEF to a Character"), "debuff_def": tr("DEF malus to an opposing Character"),
+		"lock": tr("Opposing Character: no RESTAND"), "destroy": tr("Destroy an opposing Character")}.get(key, tr("Choose"))
 
 
 func _combat_text(c) -> String:

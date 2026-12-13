@@ -57,6 +57,7 @@ class Unit extends RefCounted:
 	var no_attack_until := -1
 	var no_ability_until := -1
 	var entered_turn := 0
+	var via := ""                 # Special Deck: "leader" se è entrato con un'abilità del Leader (UMBRAL SQUIRE)
 
 	func card() -> Dictionary:
 		return inst.card
@@ -75,6 +76,7 @@ class Leader extends RefCounted:
 	var seals := 0
 	var ready := true
 	var defeated := false
+	var no_attack_until := -1     # Special Deck (CINDER SEAL, ABSOLUTE SILENCE): non può attaccare fino a quel turno
 
 	func card() -> Dictionary:
 		return card_data
@@ -363,6 +365,9 @@ const EQUIP_STATS := {
 	"E0-054": [0, 1], "E0-055": [0, 2], "E0-056": [0, 1], "E0-057": [0, 1], "E0-058": [0, 1],
 	"E0-060": [1, 2],
 	"E0-084": [0, 1], "E0-085": [1, 0], "E0-088": [1, 1],
+	# Special Deck DARK MOLA (Handover 12-15)
+	"SD01-016": [1, 0], "SD01-017": [0, 1], "SD02-014": [0, 1], "SD02-015": [2, 0], "SD02-016": [1, 2],
+	"SD03-014": [0, 2], "SD03-016": [1, 2],
 }
 
 
@@ -423,7 +428,21 @@ func has_kw(u, kw: String) -> bool:
 			return true
 		if u.equip != null and u.equip.cid() == "E0-025":
 			return true
+	if u.equip != null:                           # Special Deck: Equipment che danno una keyword esistente
+		var e: String = u.equip.cid()
+		if kw == "FORTIFY" and (e == "SD01-017" or (e == "SD02-016" and is_dm_construct(u))):
+			return true
+		if kw == "INTERCEPT" and e == "SD01-018":
+			return true
 	return false
+
+
+## Special Deck: un Construct DARK MOLA (sottotipo, non keyword).
+func is_dm_construct(u) -> bool:
+	if u == null or u.is_leader:
+		return false
+	var c: Dictionary = u.card()
+	return String(c.get("faction", "")) == "DARK MOLA" and MVCards.has_subtype(c, "CONSTRUCT")
 
 
 func atk(u, c: Combat = null) -> int:
@@ -438,6 +457,10 @@ func atk(u, c: Combat = null) -> int:
 			v += int(m[1])
 	if u.equip != null:
 		v += int(EQUIP_STATS.get(u.equip.cid(), [0, 0])[0])
+	if is_dm_construct(u):                        # OBSIDIAN OVERSEER: continuo, ogni copia conta
+		for o in players[u.controller].field:
+			if o != u and o.cid() == "SD02-007" and abilities_on(o):
+				v += 1
 	if c != null and c.attacker == u:
 		v += c.atk_mod
 		for o in players[u.controller].field:     # BATTLE STANDARD
@@ -453,7 +476,7 @@ func defense(u, c: Combat = null) -> int:
 			v += int(m[1])
 	if u.equip != null:
 		v += int(EQUIP_STATS.get(u.equip.cid(), [0, 0])[1])
-	if MVCards.has_kw(u.card(), "FORTIFY") and u.ready:
+	if has_kw(u, "FORTIFY") and u.ready:
 		v += 1
 	for o in players[u.controller].field:         # CITADEL STANDARD
 		if o != u and o.ready and o.equip != null and o.equip.cid() == "E0-058":
@@ -487,6 +510,9 @@ func leave_field(u: Unit, dest: String) -> void:
 		u.equip.iid = next_iid()
 		players[u.equip.owner].discard.append(u.equip)
 		u.equip = null
+	if MVCards.is_token(u.inst.card):             # Special Deck: un token che lascia il Campo smette di esistere
+		ev({"t": "token_gone", "unit": u})
+		return
 	match dest:
 		"hand":
 			owner.hand.append(u.inst)
@@ -670,12 +696,18 @@ func play_character(p: int, inst: CardInst) -> Unit:
 		leave_field(r[0], "discard")
 	pay(p, int(inst.card["cost"]))
 	pl.hand.erase(inst)
+	return await _enter(p, inst, "")
+
+
+## Mette in Campo un Character (dalla mano già tolto, o un token) e risolve l'ingresso.
+func _enter(p: int, inst: CardInst, via: String) -> Unit:
 	var u := Unit.new()
 	u.inst = inst
 	u.controller = p
 	u.ready = MVCards.has_kw(inst.card, "RUSH")
 	u.entered_turn = turn
-	pl.field.append(u)
+	u.via = via
+	players[p].field.append(u)
 	glog(tr("P%d plays %s") % [p, inst.card["name"]])
 	ev({"t": "play", "p": p, "card": inst, "unit": u})
 	await on_enter(p, u)
@@ -717,7 +749,7 @@ func attack_targets(p: int, attacker) -> Array:
 		return []
 	if not attacker.ready:
 		return []
-	if not attacker.is_leader and attacker.no_attack_until >= turn:
+	if attacker.no_attack_until >= turn:          # Unit (E0-083) e, coi Special Deck, anche il Leader
 		return []
 	return attack_targets_ignoring_turn(p, attacker)
 
@@ -739,7 +771,7 @@ func leader_attackable(p: int, attacker, legal_units: Array) -> bool:
 	if attacker.is_leader:
 		return true
 	for u in players[opp(p)].field:
-		if u.ready and MVCards.has_kw(u.card(), "INTERCEPT") and u in legal_units:
+		if u.ready and has_kw(u, "INTERCEPT") and u in legal_units:
 			return false
 	return true
 
@@ -805,6 +837,8 @@ func on_enter(p: int, u: Unit) -> void:
 		"E0-075":
 			for t in await _target_opposing(p, "ability", "bounce", func(x): return int(x.card()["cost"]) <= 5, 1, u.name()):
 				bounce(t)
+	if cid.begins_with("SD") or cid.begins_with("TK"):
+		await _sd_enter(p, u)
 	if MVCards.has_kw(u.card(), "DISRUPT"):
 		for t in await _target_opposing(p, "ability", "debuff_atk", func(_x): return true, 1, u.name()):
 			add_mod(t, "atk", -1)
@@ -829,6 +863,14 @@ func tech_spec(cid: String) -> Array:
 			return ["opponent", func(x): return not x.ready and int(x.card()["cost"]) <= 4, 1]
 		"E0-079":
 			return ["opponent", func(x): return not x.ready, 1]
+		"SD01-012":
+			return ["friendly", func(_x): return true, 1]
+		"SD01-013":
+			return ["opponent", func(x): return not x.ready, 1]
+		"SD02-011":
+			return ["friendly", func(x): return is_dm_construct(x), 1]
+		"SD03-010", "SD03-011":
+			return ["opponent", func(_x): return true, 1]
 	return []
 
 
@@ -904,6 +946,9 @@ func resolve_technique(p: int, inst: CardInst, choice: Array) -> void:
 			for t in targets:
 				t.no_attack_until = turn + 1
 				t.no_ability_until = turn + 1
+		_:
+			if cid.begins_with("SD"):
+				await _sd_technique(p, cid, targets)
 
 
 func _look_top(p: int) -> void:
@@ -951,6 +996,8 @@ func on_attack_declared(c: Combat) -> void:
 			await _look_top(p)
 		if a.equip != null and a.equip.cid() == "E0-030" and c.target.is_leader:
 			c.atk_mod += 1
+		if a.equip != null and a.equip.cid() == "SD03-015" and not c.target.is_leader:   # PYRE CHAINS
+			add_mod(c.target, "atk", -2)
 	# REDLINE COMMANDER e WARLORD sono abilità di altre carte: valgono anche se l'attaccante è silenziato
 	if not a.is_leader:
 		for o in players[p].field:            # REDLINE COMMANDER
@@ -1181,3 +1228,364 @@ func _survived(c: Combat) -> void:
 	if t.equip != null and t.equip.cid() == "E0-057" and not once_used(t.equip, "mantle"):
 		use_once(t.equip, "mantle")
 		add_mod(t, "atk", 1)
+
+
+# ================================================================== Special Deck DARK MOLA (Handover 12-15)
+# Estensioni approvate dall'autore il 13/12/2026 («Sì, in modo aggiuntivo»): valgono solo per le carte
+# SD01-SD03 e i token TK. Nessuna keyword nuova; le carte E0 e le regole 0.8 non cambiano.
+# Scelte di regola e dubbi: tcg/docs/SPECIAL_DECK_DARK_MOLA.md.
+
+const TOKEN_IDS := ["TK-001", "TK-002", "TK-003", "TK-004", "TK-005"]
+
+
+func dm_constructs(p: int, except = null) -> Array:
+	return players[p].field.filter(func(x): return x != except and is_dm_construct(x))
+
+
+func free_slots(p: int) -> int:
+	return FIELD_SLOTS - players[p].field.size()
+
+
+## «Gain N Energy»: Energia temporanea come E0-028 (scade alla fase END). Non esiste una riserva persistente.
+func gain_energy(p: int, n: int) -> void:
+	players[p].bonus_energy += n
+	glog(tr("P%d gains %d Energy") % [p, n])
+	ev({"t": "energy", "p": p, "n": n})
+
+
+## «It cannot become Ready during its controller's next RESTAND Phase»: usa skip_ready (come E0-079), ma non
+## si somma: due blocchi sullo stesso Character valgono un solo RESTAND (scelta da confermare, vedi doc).
+func lock_ready(u: Unit) -> void:
+	u.skip_ready = maxi(u.skip_ready, 1)
+	ev({"t": "lock", "unit": u})
+
+
+## Crea un token sul Campo: niente posto, niente token (non sostituisce un Character). Entra come un Character
+## normale (Esausto, Pronto se ha RUSH) e risolve il suo ingresso.
+func create_token(p: int, tid: String, via := "") -> Unit:
+	if free_slots(p) <= 0 or not tid in TOKEN_IDS:
+		return null
+	var inst := CardInst.new(MVCards.card(tid), p)
+	stats["tokens"] = int(stats.get("tokens", 0)) + 1
+	return await _enter(p, inst, via)
+
+
+## Gioca dalla mano senza pagare il costo (DARK RECALL): stesse regole di play_character tranne l'Energia.
+func play_character_free(p: int, inst: CardInst, via: String) -> Unit:
+	var pl: Player = players[p]
+	if phase != "main" or p != active or not inst in pl.hand or inst.card["type"] != "CH" or free_slots(p) <= 0:
+		return null
+	pl.hand.erase(inst)
+	return await _enter(p, inst, via)
+
+
+func _pick_cards(p: int, key: String, cards: Array, n: int = 1) -> Array:
+	if cards.is_empty():
+		return []
+	var r = await agents[p].choose_cards(self, p, key, cards, n)
+	return (r as Array).filter(func(x): return x in cards).slice(0, n) if r is Array else []
+
+
+func _discard_one(p: int) -> void:
+	var pl: Player = players[p]
+	if pl.hand.is_empty():
+		return
+	var r: Array = await _pick_cards(p, "discard", pl.hand.duplicate(), 1)
+	var c = r[0] if not r.is_empty() else pl.hand[pl.hand.size() - 1]
+	pl.hand.erase(c)
+	pl.discard.append(c)
+	glog(tr("P%d discards %s") % [p, c.card["name"]])
+	ev({"t": "discard", "p": p, "card": c})
+
+
+## Guarda le prime n carte, ne prende fino a 1 che soddisfa cond, le altre vanno in fondo (nell'ordine attuale).
+func _look_take(p: int, n: int, cond: Callable) -> void:
+	var pl: Player = players[p]
+	var top: Array = pl.deck.slice(0, n)
+	if top.is_empty():
+		return
+	var ok := top.filter(cond)
+	var got: Array = await _pick_cards(p, "search", ok, 1)
+	for x in top:
+		pl.deck.erase(x)
+	for x in top:
+		if x in got:
+			pl.hand.append(x)
+			glog(tr("P%d reveals %s and adds it to the hand") % [p, x.card["name"]])
+			ev({"t": "reveal_card", "p": p, "card": x})
+		else:
+			pl.deck.append(x)
+
+
+func _dm(c: Dictionary, typ: String) -> bool:
+	return String(c.get("faction", "")) == "DARK MOLA" and String(c["type"]) == typ
+
+
+func _sd_enter(p: int, u: Unit) -> void:
+	var cid := u.cid()
+	var me: Player = players[p]
+	match cid:
+		"SD01-001":
+			await _look_take(p, 3, func(x): return _dm(x.card, "TC"))
+		"SD01-002":
+			if u.via == "leader":
+				draw(p, 1)
+				await _discard_one(p)
+		"SD01-003":
+			for t in await _choose(p, "bounce_own", me.field.filter(func(x): return x != u and int(x.card()["cost"]) <= 2)):
+				bounce(t)
+		"SD01-004":
+			for t in await _target_opposing(p, "ability", "debuff_def", func(_x): return true, 1, u.name()):
+				add_mod(t, "def", -1)
+		"SD01-005":
+			await _look_take(p, 2, func(x): return _dm(x.card, "CH"))
+		"SD01-006", "SD03-005":
+			for t in await _target_opposing(p, "ability", "debuff_def", func(x): return not x.ready, 1, u.name()):
+				add_mod(t, "def", -2)
+		"SD01-007":
+			for t in await _choose(p, "buff_def", me.field.filter(func(x): return x != u)):
+				add_mod(t, "def", 1)
+		"SD01-008":
+			var techs: Array = me.discard.filter(func(x): return _dm(x.card, "TC"))
+			for x in await _pick_cards(p, "recover", techs, 1):
+				me.discard.erase(x)
+				me.hand.append(x)
+				glog(tr("P%d returns %s from the Discard to the hand") % [p, x.card["name"]])
+		"SD01-009":
+			for t in await _target_opposing(p, "ability", "exhaust", func(x): return int(x.card()["cost"]) <= 3, 1, u.name()):
+				exhaust(t)
+		"SD01-010":
+			for t in await _target_opposing(p, "ability", "destroy", func(x): return not x.ready and int(x.card()["cost"]) <= 4, 1, u.name()):
+				await destroy(t, "effect")
+		"SD02-001":
+			await create_token(p, "TK-001")
+		"SD02-002":
+			if not dm_constructs(p, u).is_empty():
+				draw(p, 1)
+		"SD02-003":
+			for t in await _choose(p, "buff_atk", me.field.filter(func(x): return x.cid() == "TK-001")):
+				add_mod(t, "atk", 2)
+		"SD02-004":
+			for t in await _choose(p, "buff_def", dm_constructs(p)):
+				add_mod(t, "def", 1)
+		"SD02-005":
+			await _look_take(p, 3, func(x): return _dm(x.card, "CH"))
+		"SD02-006":
+			if dm_constructs(p).size() >= 3:
+				for t in await _target_opposing(p, "ability", "debuff_def", func(_x): return true, 1, u.name()):
+					add_mod(t, "def", -1)
+		"SD02-008":
+			await create_token(p, "TK-001")
+			for t in me.field:
+				if is_dm_construct(t) and MVCards.is_token(t.card()):
+					add_mod(t, "atk", 1)
+		"SD03-001":
+			gain_energy(p, 1)
+		"SD03-002":
+			for t in await _target_opposing(p, "ability", "debuff_atk", func(_x): return true, 1, u.name()):
+				add_mod(t, "atk", -1)
+		"SD03-003":
+			if players[opp(p)].field.any(func(x): return not x.ready):
+				gain_energy(p, 1)
+		"SD03-004":
+			for t in await _target_opposing(p, "ability", "debuff_atk", func(_x): return true, 1, u.name()):
+				add_mod(t, "atk", -2)
+		"SD03-006":
+			for t in await _target_opposing(p, "ability", "lock", func(_x): return true, 1, u.name()):
+				lock_ready(t)
+		"SD03-008":
+			for t in await _target_opposing(p, "ability", "lock", func(_x): return true, 2, u.name()):
+				exhaust(t)
+				lock_ready(t)
+		"TK-001":
+			for t in await _choose(p, "buff_def", dm_constructs(p, u)):
+				add_mod(t, "def", 1)
+		"TK-002":
+			for t in await _choose(p, "buff_atk", dm_constructs(p, u)):
+				add_mod(t, "atk", 1)
+		"TK-003":
+			for t in await _choose(p, "buff_def", dm_constructs(p, u)):
+				add_mod(t, "def", 1)
+		"TK-004":
+			for t in await _choose(p, "buff_atk", dm_constructs(p, u), 2):
+				add_mod(t, "atk", 1)
+		"TK-005":
+			for t in dm_constructs(p, u):
+				add_mod(t, "def", 1)
+
+
+func _sd_technique(p: int, cid: String, targets: Array) -> void:
+	var me: Player = players[p]
+	match cid:
+		"SD01-012":
+			for t in targets:
+				bounce(t)
+			draw(p, 1)
+		"SD01-013":
+			for t in targets: add_mod(t, "def", -2)
+		"SD01-014":
+			draw(p, 2)
+			await _discard_one(p)
+		"SD01-015":
+			for t in await _choose(p, "bounce_own", me.field.duplicate(), 2):
+				if on_field(t):
+					bounce(t)
+			for t in await _target_opposing(p, "technique", "bounce", func(x): return int(x.card()["cost"]) <= 4, 1, "NIGHT WITHOUT END"):
+				bounce(t)
+		"SD02-009":
+			await create_token(p, "TK-001")
+		"SD02-010":
+			if free_slots(p) >= 2:
+				await create_token(p, "TK-001")
+				await create_token(p, "TK-001")
+		"SD02-011":
+			for t in targets:
+				add_mod(t, "atk", 2)
+				add_mod(t, "def", 2)
+		"SD02-012":
+			if free_slots(p) >= 2:
+				await create_token(p, "TK-001")
+				await create_token(p, "TK-002")
+		"SD02-013":
+			for t in dm_constructs(p):
+				add_mod(t, "atk", 1)
+				add_mod(t, "def", 1)
+		"SD03-009":
+			gain_energy(p, 2)
+		"SD03-010":
+			for t in targets:
+				exhaust(t)
+				lock_ready(t)
+		"SD03-011":
+			for t in targets:
+				add_mod(t, "atk", -3)
+				if not t.ready:
+					add_mod(t, "def", -2)
+		"SD03-012":
+			gain_energy(p, 2)
+			for t in await _target_opposing(p, "technique", "debuff_atk", func(_x): return true, 1, "ETERNAL EMBERS"):
+				add_mod(t, "atk", -2)
+		"SD03-013":
+			silence_leader(opp(p))
+			for t in await _target_opposing(p, "technique", "lock", func(_x): return true, 2, "ABSOLUTE SILENCE"):
+				lock_ready(t)
+
+
+## «It cannot attack during its controller's next turn»: vale per il prossimo turno del Leader avversario.
+## Le altre abilità del Leader restano attive.
+func silence_leader(o: int) -> void:
+	var L: Leader = players[o].leader
+	var next_turn := turn + (1 if active != o else 2)
+	L.no_attack_until = maxi(L.no_attack_until, next_turn)
+	glog(tr("%s cannot attack during its next turn") % L.name())
+	ev({"t": "leader_lock", "p": o})
+
+
+# ------------------------------------------------------------------ abilità attivabili (Main Phase)
+
+## Abilità che `p` può usare adesso: [{id, label, cost}]. id: "L:..." Leader, "U:k" Character k, "E:k" Equipment
+## del Character k (indici di campo: uguali sui due dispositivi in rete).
+func activatables(p: int) -> Array:
+	var out: Array = []
+	if phase != "main" or p != active or combat != null or not result.is_empty():
+		return out
+	var pl: Player = players[p]
+	var L: Leader = pl.leader
+	var ld := L.card()
+	var en := pl.energy()
+	var has_opp := not legal_targets(p, "ability", "opponent", func(_x): return true).is_empty()
+	match L.cid():
+		"SD01-LDR":
+			var c := int(ld.get("ability_cost", 2))
+			if not once_used_leader(p, "ability") and en >= c and not pl.field.is_empty():
+				out.append({"id": "L:recall", "label": "DARK RECALL", "cost": c})
+		"SD02-LDR":
+			if not once_used_leader(p, "ability") and free_slots(p) > 0:
+				for o in ld.get("ability_options", []):
+					if en >= int(o[1]):
+						out.append({"id": "L:" + String(o[0]), "label": "CHESSMAKER: " + String(MVCards.card(String(o[0]))["name"]), "cost": int(o[1])})
+		"SD03-LDR":
+			var c3 := int(ld.get("ability_cost", 3))
+			if not once_used_leader(p, "ability") and en >= c3:
+				if has_opp:
+					out.append({"id": "L:seal_char", "label": "CINDER SEAL: Character", "cost": c3})
+				out.append({"id": "L:seal_leader", "label": "CINDER SEAL: Leader", "cost": c3})
+	if en >= 1 and has_opp:
+		for k in pl.field.size():
+			var u: Unit = pl.field[k]
+			if u.cid() == "SD03-007" and abilities_on(u) and not once_used(u.inst, "pyro"):
+				out.append({"id": "U:%d" % k, "label": "OBSIDIAN PYROMANCER", "cost": 1})
+			if u.equip != null and u.equip.cid() == "SD03-016" and not once_used(u.equip, "crown"):
+				out.append({"id": "E:%d" % k, "label": "CROWN OF THE ETERNAL FLAME", "cost": 1})
+	return out
+
+
+## Usa un'abilità. Prima si sceglie il bersaglio (si può rinunciare senza pagare), poi si paga, poi si risolve.
+func activate(p: int, aid: String) -> bool:
+	var item: Dictionary = {}
+	for a in activatables(p):
+		if a["id"] == aid:
+			item = a
+	if item.is_empty():
+		return false
+	var pl: Player = players[p]
+	var cost := int(item["cost"])
+	ev({"t": "ability", "p": p, "id": aid, "label": item["label"]})
+	if aid == "L:recall":
+		var r := await _choose(p, "recall_return", pl.field.duplicate())
+		if r.is_empty() or not on_field(r[0]):
+			return false
+		pay(p, cost)
+		use_leader_once(p, "ability")
+		stats["leader_abilities"] = int(stats.get("leader_abilities", 0)) + 1
+		var back: Unit = r[0]
+		var limit := int(back.card()["cost"])
+		var back_inst := back.inst
+		glog(tr("DARK RECALL: %s returns to the hand") % back.name())
+		bounce(back)
+		var opts: Array = pl.hand.filter(func(x): return x != back_inst and x.card["type"] == "CH" and int(x.card["cost"]) <= limit)
+		var pick: Array = await _pick_cards(p, "recall_play", opts, 1)
+		if not pick.is_empty():
+			await play_character_free(p, pick[0], "leader")
+		return true
+	if aid.begins_with("L:TK-"):
+		pay(p, cost)
+		use_leader_once(p, "ability")
+		stats["leader_abilities"] = int(stats.get("leader_abilities", 0)) + 1
+		await create_token(p, aid.substr(2), "leader")
+		return true
+	if aid == "L:seal_leader":
+		pay(p, cost)
+		use_leader_once(p, "ability")
+		stats["leader_abilities"] = int(stats.get("leader_abilities", 0)) + 1
+		silence_leader(opp(p))
+		return true
+	# bersaglio avversario: L:seal_char, U:k, E:k
+	var cond := func(_x): return true
+	var legal := legal_targets(p, "ability", "opponent", cond)
+	var picked := await _choose(p, "lock" if aid == "L:seal_char" else "debuff_atk", legal, 1)
+	if picked.is_empty():
+		return false
+	pay(p, cost)
+	if aid == "L:seal_char":
+		use_leader_once(p, "ability")
+		stats["leader_abilities"] = int(stats.get("leader_abilities", 0)) + 1
+	else:
+		var u: Unit = pl.field[int(aid.substr(2))]
+		if aid.begins_with("U:"):
+			use_once(u.inst, "pyro")
+		else:
+			use_once(u.equip, "crown")
+	var fin = await apply_targeting(p, "ability", picked, cond, String(item["label"]))
+	if fin == null:
+		return true
+	for t in fin:
+		if not on_field(t):
+			continue
+		if aid == "L:seal_char":
+			exhaust(t)
+			lock_ready(t)
+		else:
+			add_mod(t, "atk", -1)
+	check_end()
+	return true

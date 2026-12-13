@@ -311,6 +311,9 @@ const LEADER_SIGNATURE := {
 	"E0-L01": {"col": Color(0.95, 0.32, 0.22), "beat": 1.6},   # ritmo serrato: aggressione
 	"E0-L02": {"col": Color(1.0, 0.78, 0.25), "beat": 3.0},    # respiro lento: controllo
 	"E0-L03": {"col": Color(0.62, 0.42, 1.0), "beat": 2.2},    # irregolare: inganno
+	"SD01-LDR": {"col": Color(0.45, 0.25, 0.85), "beat": 2.6},  # DARK MOLA: lama di oscurità viva
+	"SD02-LDR": {"col": Color(0.55, 0.6, 0.72), "beat": 2.4},   # ossidiana e scacchi
+	"SD03-LDR": {"col": Color(1.0, 0.45, 0.15), "beat": 1.9},   # brace della pira
 }
 
 
