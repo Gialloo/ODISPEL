@@ -155,6 +155,14 @@ Verifica runtime e screenshot Godot ancora da eseguire.
 
 Verifica runtime e screenshot Godot ancora da eseguire.
 
+## Versione 1.8 (13/12/2026): ispettore carta leggibile
+
+- Il testo descrittivo, le keyword e le informazioni aggiuntive della carta nell'ispettore laterale ora scorrono in verticale quando superano lo spazio disponibile.
+- L'immagine della carta e il nome restano immediatamente visibili; i dettagli lunghi non vengono più tagliati in fondo al pannello.
+- La navigazione del contenuto segue il focus da tastiera/controller e non modifica il campo di battaglia né le regole.
+
+Verifica runtime e screenshot Godot ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
