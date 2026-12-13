@@ -733,6 +733,8 @@ func refresh() -> void:
 	var side_h := minf(sh, maxf(112.0, h - _toast_top - 132.0))
 	side_scroll.position = Vector2(rx - 2, h - 118 - side_h)
 	side_scroll.size = Vector2(right_w - 8, side_h)
+	side_scroll.visible = sh > 0.0
+	side_scroll.scroll_vertical = 0
 	side.size = Vector2(right_w - 22, sh)
 	action_bg.visible = sh > 0.0
 	action_bg.position = side_scroll.position - Vector2(5, 9)
@@ -1074,6 +1076,7 @@ func _btn(text: String, cb: Callable, gold := false) -> Button:
 	text = MVCards.localize(text)
 	var b := UIKit.button(text, cb, Vector2(196, 50), 14 if text.length() > 20 else 17)
 	b.clip_text = true
+	b.tooltip_text = text  # il testo completo resta disponibile anche quando il pulsante è stretto
 	b.custom_minimum_size = Vector2(196, 58 if gold else 48)
 	if gold:
 		UIKit.select_style(b, UIKit.GOLD, 12)
