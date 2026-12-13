@@ -121,8 +121,9 @@ static func reveal(parent: Control, card_rect: Rect2, col: Color, delay: float) 
 		var band := Rect2(rect.position.x + x - rect.size.x * 0.12, rect.position.y, rect.size.x * 0.24, rect.size.y)
 		s.draw_rect(band, Color(col.lightened(0.55), 0.16 * (1.0 - k)))
 		s.draw_line(Vector2(band.position.x, rect.position.y), Vector2(band.position.x, rect.end.y), Color(1.0, 0.97, 0.84, 0.82 * (1.0 - k)), 2.0, true)
+		var corners := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end])
 		for i in 4:
-			var corner := [rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end][i]
+			var corner: Vector2 = corners[i]
 			var inward := (rect.get_center() - corner).normalized()
 			s.draw_line(corner, corner + inward * 15.0 * (1.0 - k), Color(col.lightened(0.45), 0.7 * (1.0 - k)), 1.5, true)), 0.42, delay)
 	ring(parent, center, card_rect.size.x * 0.34, card_rect.size.x * 0.62, Color(col, 0.5), 2.0, 0.3, delay + dur(0.08))
@@ -302,6 +303,9 @@ static func destroy(parent: Control, card: Dictionary, pos: Vector2, sz: Vector2
 	parent.add_child(ghost)
 	var c := pos + sz * 0.5
 	var style := destroy_style(card)
+	# Segnale comune di rottura; il modo di uscita resta specifico e deterministico per ogni carta.
+	_impact_flash(parent, c, col, delay + dur(0.08))
+	particles(parent, c, col, 12, delay + dur(0.14), true, 120.0)
 	var tw := ghost.create_tween()
 	tw.tween_interval(delay)
 	tw.tween_property(ghost, "modulate", Color(1.6, 0.6, 0.55, 1.0), dur(0.1))
