@@ -223,6 +223,19 @@ Verifica visiva, shader e prestazioni su Godot 4.7.2 ancora da eseguire.
 
 Verifica visiva, runtime Godot 4.7.2 e prestazioni su dispositivi reali ancora da eseguire.
 
+## Versione 2.5 (13/12/2026): Premium Product Presentation
+
+Primo passaggio di consolidamento della direzione commerciale: meno stili isolati, più coerenza tra menu, navigazione e galleria Champion.
+
+- Introdotte in `UIKit` superfici premium riutilizzabili: fondi obsidian, bordi metallici sobri, profondità controllata e accenti colore coerenti.
+- Introdotti pulsanti premium con stati normal/hover/pressed/disabled distinti; l'oro è riservato alle azioni primarie, mentre le azioni secondarie mantengono il proprio colore di sezione.
+- Menu principale: DUEL diventa il fulcro visivo, con trattamento primario condiviso tra desktop e mobile; pannelli di navigazione e gruppi mobile usano superfici coerenti.
+- Le voci di navigazione e il comando Back adottano lo stesso linguaggio visivo.
+- La galleria Champion usa pannelli premium con accento cromatico legato alla Fazione.
+- Nessuna modifica a regole, carte, costi, progressione, economia o flussi di gioco.
+
+Verifica visiva, controllo script e test runtime con Godot 4.7.2 ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
