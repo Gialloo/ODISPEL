@@ -15,10 +15,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "BURST — Play this Character for free (it enters Exhausted).",
+   "text": "Seal broken: play it free, Exhausted.",
    "text_v1_0": "",
    "name_it": "INIZIATO DELLA LINEA ROSSA",
-   "text_it": "BURST — Gioca questo Personaggio gratis (entra Esausto).",
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto.",
    "family": "REDLINE"
   },
   {
@@ -36,10 +36,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "BURST — Play this Character for free (it enters Exhausted).",
+   "text": "Seal broken: play it free, Exhausted.",
    "text_v1_0": "",
    "name_it": "CORRIDORE DI BRACE",
-   "text_it": "BURST — Gioca questo Personaggio gratis (entra Esausto).",
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto.",
    "family": "EMBER"
   },
   {
@@ -56,10 +56,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "When this Character attacks an opposing Character, it gets +1 ATK for that combat. BURST — Play this Character for free (it enters Exhausted).",
+   "text": "When this Character attacks an opposing Character, it gets +1 ATK for that combat. Seal broken: play it free, Exhausted.",
    "text_v1_0": "When this Character attacks an opposing Character, it gets +1 ATK for that combat.",
    "name_it": "SEGUGIO DI CENERE",
-   "text_it": "Quando questo Personaggio attacca un Personaggio avversario, ottiene +1 ATK per quel combattimento. BURST — Gioca questo Personaggio gratis (entra Esausto).",
+   "text_it": "Quando questo Personaggio attacca un Personaggio avversario, ottiene +1 ATK per quel combattimento. Sigillo rotto: giocalo gratis, Esausto.",
    "family": "EMBER"
   },
   {
@@ -77,10 +77,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "BURST — Play this Character for free (it enters Exhausted).",
+   "text": "Seal broken: play it free, Exhausted.",
    "text_v1_0": "",
    "name_it": "ESPLORATORE DI BRACE",
-   "text_it": "BURST — Gioca questo Personaggio gratis (entra Esausto).",
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto.",
    "family": "EMBER"
   },
   {
@@ -98,10 +98,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "BURST — Play this Character for free (it enters Exhausted).",
+   "text": "Seal broken: play it free, Exhausted.",
    "text_v1_0": "",
    "name_it": "RISSAIOLO DELLA SOMMOSSA",
-   "text_it": "BURST — Gioca questo Personaggio gratis (entra Esausto)."
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto."
   },
   {
    "id": "E0-006",
@@ -356,10 +356,10 @@
     "BURST"
    ],
    "timing": "MAIN",
-   "text": "MAIN — Destroy an opposing Character with DEF 2 or less. BURST — Resolve its MAIN effect for free.",
+   "text": "MAIN — Destroy an opposing Character with DEF 2 or less. Seal broken: resolve it for free.",
    "text_v1_0": "MAIN — Destroy an opposing Character with DEF 2 or less.",
    "name_it": "SPEZZA LA LORO LINEA",
-   "text_it": "PRINCIPALE — Distruggi un Personaggio avversario con DEF 2 o meno. BURST — Risolvi il suo effetto PRINCIPALE gratis."
+   "text_it": "PRINCIPALE — Distruggi un Personaggio avversario con DEF 2 o meno. Sigillo rotto: risolvila gratis."
   },
   {
    "id": "E0-019",
@@ -579,10 +579,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "BURST — Play this Character for free (it enters Exhausted).",
+   "text": "Seal broken: play it free, Exhausted.",
    "text_v1_0": "",
    "name_it": "INIZIATO DEL CANCELLO",
-   "text_it": "BURST — Gioca questo Personaggio gratis (entra Esausto)."
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto."
   },
   {
    "id": "E0-032",
@@ -599,10 +599,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "BURST — Play this Character for free (it enters Exhausted).",
+   "text": "Seal broken: play it free, Exhausted.",
    "text_v1_0": "",
    "name_it": "EGIDA GIALLA",
-   "text_it": "BURST — Gioca questo Personaggio gratis (entra Esausto).",
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto.",
    "family": "BASTION"
   },
   {
@@ -620,10 +620,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "BURST — Play this Character for free (it enters Exhausted).",
+   "text": "Seal broken: play it free, Exhausted.",
    "text_v1_0": "",
    "name_it": "GUARDIA GIURATA",
-   "text_it": "BURST — Gioca questo Personaggio gratis (entra Esausto).",
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto.",
    "keywords_v1_0": []
   },
   {
@@ -896,10 +896,10 @@
     "BURST"
    ],
    "timing": "MAIN",
-   "text": "MAIN — Exhaust an opposing Character with ATK 2 or less. BURST — Resolve its MAIN effect for free.",
+   "text": "MAIN — Exhaust an opposing Character with ATK 2 or less. Seal broken: resolve it for free.",
    "text_v1_0": "MAIN — Exhaust an opposing Character with ATK 2 or less.",
    "name_it": "ORDINE RESTRITTIVO",
-   "text_it": "PRINCIPALE — Rendi Esausto un Personaggio avversario con ATK 2 o meno. BURST — Risolvi il suo effetto PRINCIPALE gratis."
+   "text_it": "PRINCIPALE — Rendi Esausto un Personaggio avversario con ATK 2 o meno. Sigillo rotto: risolvila gratis."
   },
   {
    "id": "E0-048",
@@ -932,10 +932,10 @@
     "BURST"
    ],
    "timing": "MAIN",
-   "text": "MAIN — Choose an opposing Character. Its abilities have no effect until end of turn. BURST — Resolve its MAIN effect for free.",
+   "text": "MAIN — Choose an opposing Character. Its abilities have no effect until end of turn. Seal broken: resolve it for free.",
    "text_v1_0": "MAIN — Choose an opposing Character. It cannot activate abilities until end of turn.",
    "name_it": "DECRETO DEL SILENZIO",
-   "text_it": "PRINCIPALE — Scegli un Personaggio avversario. Le sue abilità non hanno effetto fino alla fine del turno. BURST — Risolvi il suo effetto PRINCIPALE gratis."
+   "text_it": "PRINCIPALE — Scegli un Personaggio avversario. Le sue abilità non hanno effetto fino alla fine del turno. Sigillo rotto: risolvila gratis."
   },
   {
    "id": "E0-050",
@@ -968,10 +968,10 @@
     "BURST"
    ],
    "timing": "MAIN",
-   "text": "MAIN — Exhaust up to two opposing Characters with ATK 3 or less. BURST — Resolve its MAIN effect for free.",
+   "text": "MAIN — Exhaust up to two opposing Characters with ATK 3 or less. Seal broken: resolve it for free.",
    "text_v1_0": "MAIN — Exhaust up to two opposing Characters with ATK 3 or less.",
    "name_it": "DOPPIO VINCOLO",
-   "text_it": "PRINCIPALE — Rendi Esausti fino a due Personaggi avversari con ATK 3 o meno. BURST — Risolvi il suo effetto PRINCIPALE gratis."
+   "text_it": "PRINCIPALE — Rendi Esausti fino a due Personaggi avversari con ATK 3 o meno. Sigillo rotto: risolvila gratis."
   },
   {
    "id": "E0-052",
@@ -1140,10 +1140,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "BURST — Play this Character for free (it enters Exhausted).",
+   "text": "Seal broken: play it free, Exhausted.",
    "text_v1_0": "",
    "name_it": "APPRENDISTA DEL VELO",
-   "text_it": "BURST — Gioca questo Personaggio gratis (entra Esausto).",
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto.",
    "family": "VEIL"
   },
   {
@@ -1178,10 +1178,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "BURST — Play this Character for free (it enters Exhausted).",
+   "text": "Seal broken: play it free, Exhausted.",
    "text_v1_0": "",
    "name_it": "FALSO ARALDO",
-   "text_it": "BURST — Gioca questo Personaggio gratis (entra Esausto)."
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto."
   },
   {
    "id": "E0-064",
@@ -1197,10 +1197,10 @@
     "BURST"
    ],
    "timing": null,
-   "text": "On Enter: Your opponent reveals their hand. BURST — Play this Character for free (it enters Exhausted).",
+   "text": "On Enter: Your opponent reveals their hand. Seal broken: play it free, Exhausted.",
    "text_v1_0": "On Enter: Your opponent reveals their hand.",
    "name_it": "INFORMATORE MASCHERATO",
-   "text_it": "All'ingresso: il tuo avversario rivela la sua mano. BURST — Gioca questo Personaggio gratis (entra Esausto).",
+   "text_it": "All'ingresso: il tuo avversario rivela la sua mano. Sigillo rotto: giocalo gratis, Esausto.",
    "family": "VEIL"
   },
   {
@@ -1459,10 +1459,10 @@
     "BURST"
    ],
    "timing": "MAIN",
-   "text": "QUICK. MAIN — Return a friendly Character to its owner's hand. BURST — Resolve its MAIN effect for free.",
+   "text": "QUICK. MAIN — Return a friendly Character to its owner's hand. Seal broken: resolve it for free.",
    "text_v1_0": "MAIN — Return a friendly Character to its owner's hand.",
    "name_it": "SPARIZIONE",
-   "text_it": "RAPIDA. PRINCIPALE — Fai tornare in mano al proprietario un Personaggio alleato. BURST — Risolvi il suo effetto PRINCIPALE gratis."
+   "text_it": "RAPIDA. PRINCIPALE — Fai tornare in mano al proprietario un Personaggio alleato. Sigillo rotto: risolvila gratis."
   },
   {
    "id": "E0-079",
@@ -1478,10 +1478,10 @@
     "BURST"
    ],
    "timing": "MAIN",
-   "text": "MAIN — Choose an Exhausted opposing Character. It does not become Ready during its controller's next Start Phase. BURST — Resolve its MAIN effect for free.",
+   "text": "MAIN — Choose an Exhausted opposing Character. It does not become Ready during its controller's next Start Phase. Seal broken: resolve it for free.",
    "text_v1_0": "MAIN — Choose an Exhausted opposing Character. It does not become Ready during its controller's next Start Phase.",
    "name_it": "ATTIMO RUBATO",
-   "text_it": "PRINCIPALE — Scegli un Personaggio avversario Esausto. Non torna Pronto durante la prossima Fase iniziale del suo controllore. BURST — Risolvi il suo effetto PRINCIPALE gratis."
+   "text_it": "PRINCIPALE — Scegli un Personaggio avversario Esausto. Non torna Pronto durante la prossima Fase iniziale del suo controllore. Sigillo rotto: risolvila gratis."
   },
   {
    "id": "E0-080",
@@ -1497,10 +1497,10 @@
     "BURST"
    ],
    "timing": "MAIN",
-   "text": "MAIN — Your opponent discards one random card from their hand. BURST — Resolve its MAIN effect for free.",
+   "text": "MAIN — Your opponent discards one random card from their hand. Seal broken: resolve it for free.",
    "text_v1_0": "MAIN — Your opponent discards one random card from their hand.",
    "name_it": "MANO DI FUMO",
-   "text_it": "PRINCIPALE — Il tuo avversario scarta una carta a caso dalla sua mano. BURST — Risolvi il suo effetto PRINCIPALE gratis."
+   "text_it": "PRINCIPALE — Il tuo avversario scarta una carta a caso dalla sua mano. Sigillo rotto: risolvila gratis."
   },
   {
    "id": "E0-081",
