@@ -115,8 +115,11 @@ func _build_mobile_menu(vs: Vector2) -> void:
 	content.add_child(logo_holder)
 	var sub := UIKit.label("EXPANSION 0 · PLAYABLE BUILD 2.0", 11, Color("AEB9C6"), HORIZONTAL_ALIGNMENT_CENTER)
 	content.add_child(sub)
-	var wallet := CenterContainer.new()
-	wallet.add_child(MVEconomy.wallet_bar())
+	var wallet := HFlowContainer.new()
+	wallet.add_theme_constant_override("h_separation", 6)
+	wallet.add_theme_constant_override("v_separation", 6)
+	for currency in [["GOLD", MVEconomy.gold(), MVEconomy.GOLD_COL], ["GEMS", MVEconomy.gems(), MVEconomy.GEMS_COL], ["SHARDS", MVEconomy.shards(), MVEconomy.SHARDS_COL]]:
+		wallet.add_child(UIKit.currency_chip(String(currency[0]), int(currency[1]), currency[2]))
 	content.add_child(wallet)
 	var showcase := CenterContainer.new()
 	showcase.custom_minimum_size = Vector2(0, 196)
