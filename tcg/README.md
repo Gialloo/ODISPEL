@@ -190,6 +190,18 @@ Verifica visiva su dispositivi reali e test Godot ancora da eseguire.
 
 Verifica runtime Godot e controllo su dispositivo reale ancora da eseguire.
 
+## Versione 2.2 (13/12/2026): foil premium e impatti più ricchi
+
+- Shader foil multilivello: banda prismatica diagonale, riflesso metallico, luce sul bordo e micro-lampi, con intensità distinta per rarità e variante Full Art.
+- Il foil rispetta ora sempre il livello animazioni selezionato (Full, Balanced, Competitive), anche sulle carte in mano; sulle illustrazioni reali resta più delicato ma più leggibile.
+- SSR/UR/MR e Full Art hanno una scia luminosa più continua; MR aggiunge scintille sottili sull'illustrazione.
+- Le evocazioni aggiungono tacche runiche orbitanti al portale.
+- Gli impatti hanno un breve flash radiale; energia e squarci dimensionali ricevono dettagli dedicati.
+- L'aura dei Champion ha un'orbita di scintille più articolata.
+- Nessuna modifica a regole, valori, bersagli o risoluzione degli effetti.
+
+Test shader e verifica runtime Godot 4.7.2 ancora da eseguire; controllare in particolare leggibilità e prestazioni su telefono.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
