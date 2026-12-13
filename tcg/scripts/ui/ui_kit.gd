@@ -102,7 +102,7 @@ static func go(tree: SceneTree, key: String) -> void:
 	overlay.add_child(veil)
 	tree.root.add_child(overlay)
 	_scene_transition_busy = true
-	tree.scene_changed.connect(func():
+	tree.scene_changed.connect(func(_scene: Node):
 		var reveal := veil.create_tween()
 		reveal.tween_property(veil, "color:a", 0.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		reveal.tween_callback(func():
