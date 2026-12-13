@@ -649,7 +649,7 @@ func refresh() -> void:
 		_count_pill(pile.position + Vector2(pile.size.x - 30, pile.size.y - 26), pl.discard.size(), "")
 	# la tua mano: dagli Scarti al bordo del tavolo; la carta scelta sale e si ingrandisce
 	var hand_top := y_me_row + 2
-	var hh := clampf((h - hand_top) / 0.72, 64.0 if compact_battle else 120.0, 190.0)
+	var hh := clampf((h - hand_top) * 0.92, 56.0, 150.0) if compact_battle else clampf((h - hand_top) / 0.72, 120.0, 190.0)
 	var hw := hh / 1.4
 	var n := me.hand.size()
 	var hx0 := disc_me.position.x + disc_me.size.x + 12
