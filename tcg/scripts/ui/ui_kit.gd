@@ -106,13 +106,24 @@ static func go(tree: SceneTree, key: String) -> void:
 	overlay.add_child(veil)
 	tree.root.add_child(overlay)
 	_scene_transition_busy = true
-	var on_scene_changed := func(_scene: Node):
+	# SceneTree.scene_changed non passa argomenti: con un parametro obbligatorio la chiamata falliva,
+	# il velo restava nero e ogni cambio di schermata si bloccava (13/12/2026).
+	var on_scene_changed := func(_scene = null):
+		if not is_instance_valid(veil):
+			return
 		var reveal := veil.create_tween()
 		reveal.tween_property(veil, "color:a", 0.0, fade_in_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		reveal.tween_callback(func():
 			overlay.queue_free()
 			_scene_transition_busy = false)
 	tree.scene_changed.connect(on_scene_changed, CONNECT_ONE_SHOT)
+	# rete di sicurezza: se per qualsiasi motivo il segnale non arriva, il velo si toglie comunque
+	var overlay_ref: WeakRef = weakref(overlay)
+	tree.create_timer(fade_out_time + 1.5).timeout.connect(func():
+		var o = overlay_ref.get_ref()
+		if o != null:
+			o.queue_free()
+		_scene_transition_busy = false)
 	var fade := veil.create_tween()
 	fade.tween_property(veil, "color:a", 1.0, fade_out_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	fade.tween_callback(func():
