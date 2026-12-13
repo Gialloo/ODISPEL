@@ -720,7 +720,8 @@ func refresh() -> void:
 	_toast_top = info_bg.position.y + info_bg.size.y + 10
 	var sh := 0.0
 	for b in side.get_children():
-		sh += (b as Control).custom_minimum_size.y + 8
+		if not b.is_queued_for_deletion():
+			sh += (b as Control).custom_minimum_size.y + 8
 	side.position = Vector2(rx - 2, h - 118 - sh)
 	side.size = Vector2(right_w - 8, sh)
 	action_bg.visible = sh > 0.0
