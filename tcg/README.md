@@ -300,6 +300,20 @@ Sesto passaggio di presentazione: transizioni più fluide tra schermate e una ga
 
 Verifica delle transizioni, test runtime e controllo prestazioni con Godot 4.7.2 su desktop e dispositivi mobili ancora da eseguire.
 
+## Versione 3.1 (13/12/2026): Screen Polish & Quality Assurance
+
+Settimo passaggio: rifinitura responsive delle schermate e revisione statica dei punti di interazione più delicati.
+
+- Collezione mobile: filtri organizzati in un pannello scorrevole, ricerca sempre accessibile, griglia carte adattiva e dettagli/crafting sotto la griglia nello stesso flusso verticale.
+- Collezione: campo ricerca mantenuto in primo piano anche dopo il rebuild causato dai filtri; larghezza del pannello dettagli e dei pulsanti adattata ai display stretti.
+- Shop: schede di navigazione scorrevoli su display stretti; scaffali Structure/Special Deck consultabili con scorrimento orizzontale; booster impilati verticalmente e contenuti in uno scroll mobile.
+- Apertura booster: disposizione 2×4 su schermi stretti e 4×2 su schermi ampi; dimensioni delle carte e pulsanti ricalcolati sullo spazio disponibile.
+- Reveal Champion dopo l'acquisto: carte consultabili orizzontalmente su mobile, testo adattivo e pulsante Continua sempre raggiungibile.
+- Impostazioni: colonne convertite in flusso verticale su display stretti, pagina scorrevole, righe e slider adattivi; controlli di accessibilità e rete dimensionati per la larghezza disponibile.
+- Controllo statico: corretta la chiusura del callback audio del reveal booster; nessuna modifica a regole, carte, costi, probabilità, progressione o ricompense.
+
+**Stato QA:** revisione del codice e coerenza dei layout eseguite a livello sorgente. Compilazione degli script, suite test, screenshot e prova interattiva con Godot 4.7.2 non sono stati eseguiti in questo ambiente e restano necessari prima del merge.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
