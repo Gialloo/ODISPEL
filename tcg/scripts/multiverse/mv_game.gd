@@ -109,6 +109,9 @@ class Player extends RefCounted:
 	var champ_shield_until := -1  # EMBER DECOY: il Champion non si può attaccare fino a questo turno compreso
 	var mirrors_turn := -1        # HALL OF MIRRORS: turno in cui la REDIRECT gratis è già stata usata
 	var last_dp := ""
+	var played_turn := -1         # SD04 (M6): carte giocate dalla mano nel proprio turno
+	var played_n := 0
+	var dm_tech_n := 0
 
 	func energy() -> int:
 		return temp_energy + bonus_energy
@@ -394,6 +397,7 @@ const EQUIP_STATS := {
 	# Special Deck DARK MOLA (Handover 12-15)
 	"SD01-016": [1, 0], "SD01-017": [0, 1], "SD02-014": [0, 1], "SD02-015": [2, 0], "SD02-016": [1, 2],
 	"SD03-014": [0, 2], "SD03-016": [1, 2],
+	"SD04-015": [1, 0], "SD04-016": [1, 0], "SD04-017": [0, 1],
 }
 
 
@@ -736,7 +740,35 @@ func play_character(p: int, inst: CardInst) -> Unit:
 		leave_field(r[0], "discard")
 	pay(p, int(inst.card["cost"]))
 	pl.hand.erase(inst)
-	return await _enter(p, inst, "")
+	var nu := await _enter(p, inst, "")
+	_count_play(p, inst)
+	return nu
+
+
+## SD04 (M6, autore 13/12/2026): conta le carte giocate dalla mano nel proprio turno (Character,
+## Equipment, Tecniche MAIN). Non contano BURST, giocate da Leader o effetti, token, REACTION.
+func _count_play(p: int, inst: CardInst) -> void:
+	if p != active:
+		return
+	var pl: Player = players[p]
+	if pl.played_turn != turn:
+		pl.played_turn = turn
+		pl.played_n = 0
+		pl.dm_tech_n = 0
+	pl.played_n += 1
+	if _dm(inst.card, "TC"):
+		pl.dm_tech_n += 1
+
+
+## Carte giocate prima in questo turno (quella che si risolve non conta: si aggiorna dopo).
+func played_before(p: int) -> int:
+	var pl: Player = players[p]
+	return pl.played_n if pl.played_turn == turn else 0
+
+
+func dm_tech_before(p: int) -> int:
+	var pl: Player = players[p]
+	return pl.dm_tech_n if pl.played_turn == turn else 0
 
 
 ## Mette in Campo un Character (dalla mano già tolto, o un token) e risolve l'ingresso.
@@ -765,6 +797,7 @@ func play_equipment(p: int, inst: CardInst, u: Unit) -> bool:
 	u.equip = inst
 	glog(tr("P%d equips %s to %s") % [p, inst.card["name"], u.name()])
 	ev({"t": "equip", "p": p, "card": inst, "unit": u})
+	_count_play(p, inst)
 	return true
 
 
@@ -854,6 +887,7 @@ func play_technique(p: int, inst: CardInst, choice: Array) -> bool:
 	await _mask_trigger(opp(p))
 	await resolve_technique(p, inst, choice)
 	players[p].discard.append(inst)
+	_count_play(p, inst)
 	check_end()
 	return true
 
@@ -1004,8 +1038,12 @@ func tech_spec(cid: String) -> Array:
 			return ["opponent", func(x): return not x.ready, 1]
 		"SD02-011":
 			return ["friendly", func(x): return is_dm_construct(x), 1]
-		"SD03-010", "SD03-011":
+		"SD03-010", "SD03-011", "SD04-010":
 			return ["opponent", func(_x): return true, 1]
+		"SD04-011":
+			return ["opponent", func(x): return not x.ready, 1]
+		"SD04-014":
+			return ["opponent", func(_x): return true, 2]
 	return []
 
 
@@ -1144,6 +1182,12 @@ func on_attack_declared(c: Combat) -> void:
 			c.atk_mod += 1
 		if a.equip != null and a.equip.cid() == "SD03-015" and not c.target.is_leader:   # PYRE CHAINS
 			add_mod(c.target, "atk", -2)
+		if cid == "SD04-002" and played_before(p) > 0:          # CUTPURSE
+			c.atk_mod += 2
+		if a.equip != null and a.equip.cid() == "SD04-015" and played_before(p) > 0:   # RAZORLINE DAGGER
+			c.atk_mod += 1
+		if a.equip != null and a.equip.cid() == "SD04-016" and not c.target.is_leader and dm_tech_before(p) > 0:   # VENOM EDGE
+			add_mod(c.target, "def", -1)
 	# REDLINE COMMANDER e WARLORD sono abilità di altre carte: valgono anche se l'attaccante è silenziato
 	if not a.is_leader:
 		for o in players[p].field:            # REDLINE COMMANDER
@@ -1217,7 +1261,7 @@ func defender_options(c: Combat) -> Array:
 		if k["type"] == "TC" and k["timing"] == "REACTION" and reaction_cost(d, inst, c) <= pl.energy():
 			if int(k["block"]) > 0:
 				options.append(["BLOCK", inst])
-			elif k["id"] == "E0-077" and not c.attacker.is_leader and not c.redirected:
+			elif k["id"] in ["E0-077", "SD04-012"] and not c.attacker.is_leader and not c.redirected:   # FALSE TRAIL = MISDIRECTION
 				if not redirect_options(c, false).is_empty():
 					options.append(["REACTION", inst])
 		elif k["timing"] != "REACTION" and int(k.get("block", 0) if k.get("block") != null else 0) > 0:
@@ -1321,6 +1365,10 @@ func resolve_attack(c: Combat) -> void:
 				if a.equip != null and a.equip.cid() == "E0-028" and not once_used(a.equip, "ember"):
 					use_once(a.equip, "ember")
 					players[p].bonus_energy += 1
+				if a.equip != null and a.equip.cid() == "SD04-017" and not once_used(a.equip, "cloak"):   # SMOKEWEAVE CLOAK
+					use_once(a.equip, "cloak")
+					draw(p, 1)
+					await _discard_one(p)
 		else:
 			await _survived(c)
 	else:
@@ -1491,6 +1539,32 @@ func _sd_enter(p: int, u: Unit) -> void:
 	var cid := u.cid()
 	var me: Player = players[p]
 	match cid:
+		"SD04-001":
+			if played_before(p) > 0:
+				for t in await _target_opposing(p, "ability", "debuff_def", func(_x): return true, 1, u.name()):
+					add_mod(t, "def", -1)
+		"SD04-003", "SD04-009":
+			await _look_take(p, 3, func(x): return _dm(x.card, "TC"))
+		"SD04-004":
+			var n := -2 if dm_tech_before(p) > 0 else -1
+			for t in await _target_opposing(p, "ability", "debuff_def", func(_x): return true, 1, u.name()):
+				add_mod(t, "def", n)
+		"SD04-005":
+			if played_before(p) > 0:
+				draw(p, 1)
+				await _discard_one(p)
+		"SD04-006":
+			if dm_tech_before(p) > 0:
+				u.ready = true      # RUSH fino a fine turno: può attaccare subito
+				glog(tr("%s gains RUSH") % u.name())
+		"SD04-007":
+			if dm_tech_before(p) > 0:
+				for t in await _target_opposing(p, "ability", "bounce", func(x): return not x.ready and int(x.card()["cost"]) <= 3, 1, u.name()):
+					bounce(t)
+		"SD04-008":
+			if dm_tech_before(p) > 0:
+				for t in await _target_opposing(p, "ability", "destroy", func(x): return not x.ready and defense(x) <= 3, 1, u.name()):
+					await destroy(t, "effect")
 		"SD01-001":
 			await _look_take(p, 3, func(x): return _dm(x.card, "TC"))
 		"SD01-002":
@@ -1582,6 +1656,20 @@ func _sd_enter(p: int, u: Unit) -> void:
 func _sd_technique(p: int, cid: String, targets: Array) -> void:
 	var me: Player = players[p]
 	match cid:
+		"SD04-010":
+			for t in targets: add_mod(t, "def", -2 if played_before(p) > 0 else -1)
+		"SD04-011":
+			for t in targets: add_mod(t, "def", -3)
+			if dm_tech_before(p) > 0:
+				draw(p, 1)
+		"SD04-013":
+			draw(p, 2)
+			await _discard_one(p)
+		"SD04-014":
+			for t in targets: add_mod(t, "def", -1)
+			if played_before(p) > 0 and not targets.is_empty():
+				var one: Array = targets if targets.size() == 1 else await _choose(p, "debuff_def", targets.duplicate(), 1)
+				for t in one: add_mod(t, "def", -2)
 		"SD01-012":
 			for t in targets:
 				bounce(t)
@@ -1676,6 +1764,9 @@ func activatables(p: int) -> Array:
 					out.append({"id": "L:seal_char", "label": "CINDER SEAL: Character", "cost": c3})
 				if pl.leader.ready:
 					out.append({"id": "L:seal_leader", "label": "CINDER SEAL: Leader", "cost": c3})
+	if L.cid() == "SD04-LDR" and not once_used_leader(p, "ability") and en >= int(ld.get("ability_cost", 1)) \
+			and pl.leader.ready and dm_tech_before(p) > 0:
+		out.append({"id": "L:sleight", "label": "SLEIGHT OF HAND", "cost": int(ld.get("ability_cost", 1))})
 	if en >= 1 and has_opp:
 		for k in pl.field.size():
 			var u: Unit = pl.field[k]
@@ -1723,6 +1814,14 @@ func activate(p: int, aid: String) -> bool:
 		use_leader_once(p, "ability")
 		stats["leader_abilities"] = int(stats.get("leader_abilities", 0)) + 1
 		await create_token(p, aid.substr(2), "leader")
+		return true
+	if aid == "L:sleight":
+		pay(p, cost)
+		use_leader_once(p, "ability")
+		pl.leader.ready = false
+		stats["leader_abilities"] = int(stats.get("leader_abilities", 0)) + 1
+		draw(p, 1)
+		check_end()
 		return true
 	if aid == "L:seal_leader":
 		pay(p, cost)

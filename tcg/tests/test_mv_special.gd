@@ -131,7 +131,7 @@ func _run() -> void:
 # ------------------------------------------------------------------ dati
 
 func test_data() -> void:
-	for sd in ["SD01", "SD02", "SD03"]:
+	for sd in ["SD01", "SD02", "SD03", "SD04"]:
 		var d := MVCards.deck(sd)
 		ok(d["cards"].size() == 40, sd + " 40 carte")
 		ok(MVGame.check_deck(d["cards"]) == "", sd + " legale: " + MVGame.check_deck(d["cards"]))
@@ -148,7 +148,7 @@ func test_data() -> void:
 		var t := MVCards.card(tid)
 		ok(MVCards.is_token(t) and MVCards.has_subtype(t, "CONSTRUCT") and not MVCards.cards.has(tid), tid + " token fuori dalle carte")
 	var n_sd := MVCards.cards.values().filter(func(c): return String(c.get("set", "E0")) != "E0").size()
-	ok(MVCards.card("E0-001")["name"] == "REDLINE INITIATE" and n_sd == 50, "E0 intatte, 50 carte SD")
+	ok(MVCards.card("E0-001")["name"] == "REDLINE INITIATE" and n_sd == 67, "E0 intatte, 67 carte SD")
 	ok(MVCards.decks.size() == 9, "gli Structure Deck restano 9 (i Special Deck sono a parte)")
 	ok(MVCards.card("SD02-007").get("keywords", []).is_empty(), "CONSTRUCT è un sottotipo, non una keyword")
 
@@ -557,7 +557,7 @@ func test_sd03_equipment_and_abilities() -> void:
 # ------------------------------------------------------------------ partite intere e Store
 
 func test_full_games() -> void:
-	var ids := ["SD01", "SD02", "SD03"]
+	var ids := ["SD01", "SD02", "SD03", "SD04"]
 	var res := {}
 	for a in ids:
 		for b in ids:
@@ -569,7 +569,7 @@ func test_full_games() -> void:
 			var r: Dictionary = await g.play()
 			res[a + "-" + b] = r
 			ok(not r.is_empty(), "%s contro %s finisce" % [a, b])
-	ok(res.size() == 6, "6 sfide dirette giocate")
+	ok(res.size() == 12, "12 sfide dirette giocate")
 
 
 func test_store() -> void:
@@ -592,6 +592,8 @@ func test_store() -> void:
 	ok(MVEconomy.product_copies("SD-PROD-02") == 1 and MVEconomy.product_copies("SD-PROD-MEGA-01") == 1, "prodotti contati a parte")
 	ok(MVEconomy.check_owned(MVCards.deck("SD02")["cards"]) == "", "Deck Builder: il mazzo SD02 risulta posseduto")
 	ok(MVCards.leader_ids(MVEconomy.owns_leader).size() == 6, "Deck Builder: 3 Leader E0 + 3 SD")
+	ok(not MVCards.product("SD-PROD-MEGA-01")["contains"].has("SD-PROD-04"), "Turtlestick non è nel Mega Pack")
+	ok(MVEconomy.acquire_product("SD-PROD-04") and MVEconomy.owns_leader("SD04-LDR") and MVEconomy.decks().size() == 4, "SD-PROD-04: prodotto a sé, mazzo e Leader FOIL")
 	var pool_sd := 0
 	for r in MVEconomy.RARITIES:
 		pool_sd += MVEconomy._pool(r).filter(func(c): return String(c["id"]).begins_with("SD")).size()
@@ -602,7 +604,7 @@ func test_store() -> void:
 
 
 func test_hand_block() -> void:
-	var want := {"SD01": [8, 5], "SD02": [10, 2], "SD03": [11, 2]}
+	var want := {"SD01": [8, 5], "SD02": [10, 2], "SD03": [11, 2], "SD04": [11, 2]}
 	for sid in want:
 		var ones := 0
 		var twos := 0
@@ -627,3 +629,122 @@ func test_hand_block() -> void:
 	ok(sq in insts and ke in insts and not plain in insts, "BLOCK dalla mano: offerto anche senza Energia, solo sulle carte con BLOCK")
 	ok(g.reaction_cost(1, sq, c) == 0 and g.reaction_cost(1, ke, c) == 0, "BLOCK dalla mano: costa 0 Energia")
 	cov(["SD01-002", "SD02-015"])
+
+
+# ------------------------------------------------------------------ SD04 Turtlestick
+
+func test_sd04_play_history() -> void:
+	var g := new_game("SD04")
+	ok(g.played_before(0) == 0 and g.dm_tech_before(0) == 0, "M6: nessuna carta giocata a inizio turno")
+	var foe := put(g, 1, "E0-032", true)
+	ag(g, 0).prefer = [foe]
+	await play_ch(g, 0, "SD04-001")
+	ok(g.defense(foe) == int(foe.card()["def"]), "GUTTER SHADE da prima carta: niente effetto (non conta se stessa)")
+	ok(g.played_before(0) == 1 and g.dm_tech_before(0) == 0, "M6: il Character conta come carta, non come Tecnica")
+	await play_ch(g, 0, "SD04-001")
+	ok(g.defense(foe) == int(foe.card()["def"]) - 1, "GUTTER SHADE da seconda carta: -1 DEF")
+	await tech(g, 0, "SD04-010", [foe])
+	ok(g.defense(foe) == maxi(0, int(foe.card()["def"]) - 3) and g.dm_tech_before(0) == 1, "QUICK FEINT dopo un'altra carta: -2 DEF; conta come Tecnica DARK MOLA")
+	g.turn += 2
+	ok(g.played_before(0) == 0 and g.dm_tech_before(0) == 0, "M6: il conteggio riparte al turno dopo")
+	var acts: Array = g.activatables(0).map(func(x): return x["id"])
+	ok(not acts.has("L:sleight"), "SLEIGHT OF HAND: serve una Tecnica DARK MOLA prima")
+	g.players[0].hand.append(MVGame.CardInst.new(MVCards.card("SD04-013"), 0))
+	await g.play_technique(0, g.players[0].hand[g.players[0].hand.size() - 1], [])
+	acts = g.activatables(0).map(func(x): return x["id"])
+	ok(acts.has("L:sleight"), "SLEIGHT OF HAND disponibile dopo FALSE LEDGER")
+	var h0: int = g.players[0].hand.size()
+	var e0: int = g.players[0].energy()
+	ok(await g.activate(0, "L:sleight"), "SLEIGHT OF HAND attivata")
+	ok(g.players[0].hand.size() == h0 + 1 and g.players[0].energy() == e0 - 1 and not g.players[0].leader.ready, "pesca 1 senza scartare, paga 1, Esaurisce il Leader")
+	ok(not g.activatables(0).any(func(x): return x["id"] == "L:sleight"), "una volta per turno")
+	cov(["SD04-001", "SD04-010", "SD04-013"])
+
+
+func test_sd04_payoffs() -> void:
+	var g := new_game("SD04")
+	await tech(g, 0, "SD04-013", [])
+	var ex := put(g, 1, "E0-032", false)
+	var cheap := put(g, 1, "E0-031", false)
+	ag(g, 0).prefer = [ex]
+	await play_ch(g, 0, "SD04-004")
+	ok(g.defense(ex) == int(ex.card()["def"]) - 2, "VENOM-TIP DUELIST dopo una Tecnica: -2 DEF")
+	var u := await play_ch(g, 0, "SD04-006")
+	ok(u.ready, "SMOKE-STEP INFILTRATOR: RUSH dopo una Tecnica")
+	ag(g, 0).prefer = [cheap]
+	await play_ch(g, 0, "SD04-007")
+	ok(not g.on_field(cheap), "NIGHT COURIER: rimanda in mano un Esausto di costo 3 o meno")
+	ag(g, 0).prefer = [ex]
+	await play_ch(g, 0, "SD04-008")
+	ok(not g.on_field(ex), "BLACKGLASS ASSASSIN: distrugge un Esausto con DEF attuale 3 o meno")
+	var big := put(g, 1, "E0-034", false)
+	await tech(g, 0, "SD04-011", [big])
+	ok(g.defense(big) == maxi(0, int(big.card()["def"]) - 3), "NEEDLEPOINT: -3 DEF all'Esausto")
+	var g2 := new_game("SD04")
+	var fresh := await play_ch(g2, 0, "SD04-006")
+	ok(not fresh.ready, "SMOKE-STEP senza Tecnica prima: entra Esausto")
+	var h0: int = g2.players[0].hand.size()
+	await play_ch(g2, 0, "SD04-005")
+	ok(g2.players[0].hand.size() == h0, "SHADOW BROKER dopo un'altra carta: pesca 1 e scarta 1")
+	g2.players[0].hand.clear()
+	top(g2, 0, ["E0-001", "SD04-012", "SD04-002"])
+	await play_ch(g2, 0, "SD04-003")
+	ok(g2.players[0].hand.size() == 1 and g2.players[0].hand[0].cid() == "SD04-012", "WHISPERGLASS LOOKOUT: prende la Tecnica DARK MOLA")
+	g2.players[0].hand.clear()
+	top(g2, 0, ["SD04-014", "E0-001"])
+	await play_ch(g2, 0, "SD04-009")
+	ok(g2.players[0].hand.size() == 1 and g2.players[0].hand[0].cid() == "SD04-014", "TURTLESTICK'S FIXER: prende la Tecnica")
+	var a := put(g2, 1, "E0-032", true)
+	var b := put(g2, 1, "E0-033", true)
+	ag(g2, 0).prefer = [a, b]
+	await tech(g2, 0, "SD04-014", [a, b])
+	ok(g2.defense(a) == maxi(0, int(a.card()["def"]) - 3) and g2.defense(b) == int(b.card()["def"]) - 1, "BLACKOUT PROTOCOL: -1 a due, -2 in più a uno")
+	cov(["SD04-003", "SD04-004", "SD04-005", "SD04-006", "SD04-007", "SD04-008", "SD04-009", "SD04-011", "SD04-014"])
+
+
+func test_sd04_combat() -> void:
+	var g := new_game("SD04")
+	var cp := put(g, 0, "SD04-002", true)
+	var c := MVGame.Combat.new()
+	c.attacker = cp
+	c.att_player = 0
+	c.target = g.players[1].leader
+	await g.on_attack_declared(c)
+	ok(c.atk_mod == 0, "CUTPURSE senza carte prima: niente bonus")
+	await tech(g, 0, "SD04-013", [])
+	var c2 := MVGame.Combat.new()
+	c2.attacker = cp
+	c2.att_player = 0
+	c2.target = g.players[1].leader
+	await g.on_attack_declared(c2)
+	ok(c2.atk_mod == 2, "CUTPURSE dopo un'altra carta: +2 ATK")
+	var w := put(g, 0, "E0-031", true, "SD04-015")
+	ok(g.atk(w) == int(w.card()["atk"]) + 1, "RAZORLINE DAGGER +1 ATK")
+	var c3 := MVGame.Combat.new()
+	c3.attacker = w
+	c3.att_player = 0
+	c3.target = g.players[1].leader
+	await g.on_attack_declared(c3)
+	ok(c3.atk_mod == 1, "RAZORLINE: +1 in attacco dopo un'altra carta")
+	var v := put(g, 0, "E0-032", true, "SD04-016")
+	var foe := put(g, 1, "E0-033", false)
+	var c4 := MVGame.Combat.new()
+	c4.attacker = v
+	c4.att_player = 0
+	c4.target = foe
+	await g.on_attack_declared(c4)
+	ok(g.defense(foe) == int(foe.card()["def"]) - 1, "VENOM EDGE: -1 DEF dopo una Tecnica DARK MOLA")
+	var k := put(g, 0, "E0-033", true, "SD04-017")
+	ok(g.defense(k) == int(k.card()["def"]) + 1, "SMOKEWEAVE CLOAK +1 DEF")
+	# FALSE TRAIL: stessa regola di MISDIRECTION
+	var g2 := new_game("D1", "SD04")
+	g2.players[1].hand.append(MVGame.CardInst.new(MVCards.card("SD04-012"), 1))
+	var att := put(g2, 0, "E0-034", true)
+	put(g2, 1, "E0-031", false)
+	put(g2, 1, "E0-032", false)
+	var cc := MVGame.Combat.new()
+	cc.attacker = att
+	cc.att_player = 0
+	cc.target = g2.players[1].field[0]
+	ok(g2.defender_options(cc).any(func(o): return o[0] == "REACTION" and o[1].cid() == "SD04-012"), "FALSE TRAIL offerta come MISDIRECTION")
+	cov(["SD04-002", "SD04-012", "SD04-015", "SD04-016", "SD04-017"])

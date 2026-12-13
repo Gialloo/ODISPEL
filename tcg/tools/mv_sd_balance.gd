@@ -13,7 +13,7 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		n = int(args[0])
-	var sd := ["SD01", "SD02", "SD03"]
+	var sd := ["SD01", "SD02", "SD03", "SD04"]
 	var e0: Array = MVCards.decks.map(func(d): return String(d["id"]))
 	var tot := {}
 	for a in sd:

@@ -303,7 +303,7 @@ func _recall_score(g: MVGame, p: int, u) -> int:
 	return (100 if not u.ready else 0) + int(u.card()["cost"]) * 10 - (1000 if MVCards.is_token(u.card()) else 0)
 
 
-const SD_OPP_TECH := ["SD01-013", "SD03-010", "SD03-011"]
+const SD_OPP_TECH := ["SD01-013", "SD03-010", "SD03-011", "SD04-010", "SD04-011", "SD04-014"]
 
 
 ## Special Deck DARK MOLA: usa Tecniche, abilità del Leader e dei Character. Euristica semplice, da rifinire.
@@ -322,7 +322,7 @@ func _special(g: MVGame, p: int, hand: Array) -> bool:
 			if opts.is_empty():
 				continue
 			opts.sort_custom(func(a, b): return g.atk(a) * 10 + unit_value(a) > g.atk(b) * 10 + unit_value(b))
-			return await g.play_technique(p, inst, [opts[0]])
+			return await g.play_technique(p, inst, opts.slice(0, 2) if cid == "SD04-014" else [opts[0]])
 		match cid:
 			"SD02-009":
 				if g.free_slots(p) >= 1:
@@ -330,7 +330,7 @@ func _special(g: MVGame, p: int, hand: Array) -> bool:
 			"SD02-010", "SD02-012":
 				if g.free_slots(p) >= 2:
 					return await g.play_technique(p, inst, [])
-			"SD01-014":
+			"SD01-014", "SD04-013":
 				return await g.play_technique(p, inst, [])
 			"SD03-009", "SD03-012":
 				var en := pl.energy()
