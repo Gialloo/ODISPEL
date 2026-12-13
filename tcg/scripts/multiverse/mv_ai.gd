@@ -269,6 +269,11 @@ func want_veil(g: MVGame, u) -> bool:
 	return true
 
 
+## MASK OF A THOUSAND: manda in fondo le carte care dell'avversario.
+func want_mask(g: MVGame, m: int, top) -> bool:
+	return int(top.card["cost"]) >= 3
+
+
 func want_bonus(g: MVGame, p: int, c, _src := "") -> bool:
 	return true
 
@@ -329,6 +334,18 @@ func defender_response(g: MVGame, d: int, c, options: Array):
 	for o in blocks:
 		if int(o[1].card["block"]) >= need:
 			return o
+	for o in options:                 # RAPIDA (0.9): salva il Character attaccato
+		if o[0] == "QUICK":
+			match o[1].cid():
+				"E0-046":
+					if g.defense(t, c) + 2 > a and g.defense(t, c) <= a:
+						return o
+				"E0-078":
+					if g.defense(t, c) <= a and unit_value(t) >= 3:
+						return o
+				"E0-016":
+					if g.counter_value(t, c.attacker, "COUNTER") >= 0 and g.atk(t) + 1 >= g.defense(c.attacker):
+						return o
 	for o in options:
 		if o[0] == "REACTION":
 			for x in g.attack_targets_ignoring_turn(c.att_player, c.attacker):

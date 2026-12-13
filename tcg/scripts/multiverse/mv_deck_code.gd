@@ -52,8 +52,8 @@ static func complete(deck: Dictionary) -> int:
 	pool.sort_custom(func(a, b):
 		var ca: Dictionary = MVCards.cards[a]
 		var cb: Dictionary = MVCards.cards[b]
-		var ka := (1 if String(ca["arch"]) == arch else 0) * 10 + MVEconomy.RARITIES.find(String(ca.get("rarity", "C")))
-		var kb := (1 if String(cb["arch"]) == arch else 0) * 10 + MVEconomy.RARITIES.find(String(cb.get("rarity", "C")))
+		var ka := (1 if MVCards.in_arch(ca, arch) else 0) * 10 + MVEconomy.RARITIES.find(String(ca.get("rarity", "C")))
+		var kb := (1 if MVCards.in_arch(cb, arch) else 0) * 10 + MVEconomy.RARITIES.find(String(cb.get("rarity", "C")))
 		return ka > kb if ka != kb else String(a) < String(b))
 	var added := 0
 	for pass_i in 2:     # 1° giro: rispetta la curva; 2° giro: riempie quel che manca
@@ -61,7 +61,7 @@ static func complete(deck: Dictionary) -> int:
 			if cards.size() >= MVGame.DECK_MAX:
 				return added
 			var c: Dictionary = MVCards.cards[id]
-			if pass_i == 0 and String(c["arch"]) != arch:
+			if pass_i == 0 and not MVCards.in_arch(c, arch):
 				continue
 			var b := mini(6, int(c["cost"]))
 			while cards.count(id) < mini(MVEconomy.DECK_LIMIT, MVEconomy.owned(id)) and cards.size() < MVGame.DECK_MAX \

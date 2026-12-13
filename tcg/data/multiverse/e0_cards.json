@@ -1,5 +1,5 @@
 {
- "version": "E0 v1.0 (+ v1.0.2 texts for E0-010, E0-049, E0-083; v1.1 COUNTER/SPIKES; v1.2 E0-045; v1.3 WARLORD ATK 4, ARBITER 4 Seals)",
+ "version": "E0 v1.0 (+ v1.0.2 texts for E0-010, E0-049, E0-083; v1.1 COUNTER/SPIKES; v1.2 E0-045; v1.3 WARLORD ATK 4, ARBITER 4 Seals); v1.4 fase 2: RAPIDA/QUICK (E0-016, E0-046, E0-078), Champion E0-L04..L06, carte di confine E0-091..093",
  "cards": [
   {
    "id": "E0-001",
@@ -298,12 +298,14 @@
    "atk": null,
    "def": null,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "QUICK"
+   ],
    "timing": "MAIN",
-   "text": "MAIN — Choose a friendly Character. It gets +1 ATK until end of turn.",
+   "text": "QUICK. MAIN — Choose a friendly Character. It gets +1 ATK until end of turn.",
    "text_v1_0": "MAIN — Choose a friendly Character. It gets +1 ATK until end of turn.",
    "name_it": "VAMPATA",
-   "text_it": "PRINCIPALE — Scegli un Personaggio alleato. Ottiene +1 ATK fino alla fine del turno."
+   "text_it": "RAPIDA. PRINCIPALE — Scegli un Personaggio alleato. Ottiene +1 ATK fino alla fine del turno."
   },
   {
    "id": "E0-017",
@@ -837,12 +839,14 @@
    "atk": null,
    "def": null,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "QUICK"
+   ],
    "timing": "MAIN",
-   "text": "MAIN — Choose a friendly Character. It gets +2 DEF until end of turn.",
+   "text": "QUICK. MAIN — Choose a friendly Character. It gets +2 DEF until end of turn.",
    "text_v1_0": "MAIN — Choose a friendly Character. It gets +2 DEF until end of turn.",
    "name_it": "TENETE LA LINEA",
-   "text_it": "PRINCIPALE — Scegli un Personaggio alleato. Ottiene +2 DEF fino alla fine del turno."
+   "text_it": "RAPIDA. PRINCIPALE — Scegli un Personaggio alleato. Ottiene +2 DEF fino alla fine del turno."
   },
   {
    "id": "E0-047",
@@ -1397,12 +1401,14 @@
    "atk": null,
    "def": null,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "QUICK"
+   ],
    "timing": "MAIN",
-   "text": "MAIN — Return a friendly Character to its owner's hand.",
+   "text": "QUICK. MAIN — Return a friendly Character to its owner's hand.",
    "text_v1_0": "MAIN — Return a friendly Character to its owner's hand.",
    "name_it": "SPARIZIONE",
-   "text_it": "PRINCIPALE — Fai tornare in mano al proprietario un Personaggio alleato."
+   "text_it": "RAPIDA. PRINCIPALE — Fai tornare in mano al proprietario un Personaggio alleato."
   },
   {
    "id": "E0-079",
@@ -1607,6 +1613,60 @@
    "text_v1_0": "The first time each turn equipped Character would be destroyed in combat, you may return it to its owner's hand instead.",
    "name_it": "VELO DELL'INVISIBILE",
    "text_it": "La prima volta in ogni turno in cui il Personaggio equipaggiato verrebbe distrutto in combattimento, puoi invece farlo tornare in mano al proprietario."
+  },
+  {
+   "block": null,
+   "timing": null,
+   "id": "E0-091",
+   "name": "EMBER DECOY",
+   "rarity": "UC",
+   "arch": "AS",
+   "arch2": "DE",
+   "type": "CH",
+   "cost": 2,
+   "atk": 2,
+   "keywords": [],
+   "text": "When this Character enters the Field, your opponent cannot attack your Champion until your next turn.",
+   "name_it": "ESCA DI BRACE",
+   "text_it": "Quando questo Personaggio entra in campo, l'avversario non può attaccare il tuo Champion fino al tuo prossimo turno.",
+   "def": 2,
+   "text_v1_0": "When this Character enters the Field, your opponent cannot attack your Champion until your next turn."
+  },
+  {
+   "block": null,
+   "timing": "MAIN",
+   "id": "E0-092",
+   "name": "OATH OF SHADOWS",
+   "rarity": "UC",
+   "arch": "DE",
+   "arch2": "DO",
+   "type": "TC",
+   "cost": 2,
+   "atk": null,
+   "keywords": [],
+   "text": "MAIN — Choose an Exhausted opposing Character. It does not become Ready during its controller's next Start Phase.",
+   "name_it": "GIURAMENTO DELLE OMBRE",
+   "text_it": "PRINCIPALE — Scegli un Personaggio avversario Esausto. Non torna Pronto durante la prossima Fase iniziale del suo controllore.",
+   "def": null,
+   "text_v1_0": "MAIN — Choose an Exhausted opposing Character. It does not become Ready during its controller's next Start Phase."
+  },
+  {
+   "block": null,
+   "timing": null,
+   "id": "E0-093",
+   "name": "SIEGE BANNER",
+   "rarity": "R",
+   "arch": "DO",
+   "arch2": "AS",
+   "type": "EQ",
+   "cost": 3,
+   "atk": null,
+   "keywords": [],
+   "text": "Equipped Character gets +1 ATK for each Character you control with printed DEF 4 or more.",
+   "name_it": "STENDARDO D'ASSEDIO",
+   "text_it": "Il Personaggio equipaggiato ottiene +1 ATK per ogni tuo Personaggio con DEF stampata 4 o più.",
+   "def": null,
+   "text_v1_0": "Equipped Character gets +1 ATK for each Character you control with printed DEF 4 or more."
   }
  ],
  "leaders": [
@@ -1649,6 +1709,42 @@
    "name_it": "IL REGGENTE VELATO",
    "text_it": "Una volta per turno, quando un Personaggio avversario dichiara un attacco, puoi usare DEVIA. Un attacco non può essere reindirizzato più di una volta.",
    "keywords": []
+  },
+  {
+   "id": "E0-L04",
+   "name": "CINDER MATRIARCH",
+   "arch": "AS",
+   "color": "RED",
+   "atk": 3,
+   "seals": 5,
+   "keywords": [],
+   "text": "Once per turn, when a friendly Character is destroyed in combat, draw 1 card.",
+   "name_it": "MATRIARCA DELLA CENERE",
+   "text_it": "Una volta per turno, quando un tuo Personaggio viene distrutto in combattimento, pesca 1 carta."
+  },
+  {
+   "id": "E0-L05",
+   "name": "IRON CHANCELLOR",
+   "arch": "DO",
+   "color": "YELLOW",
+   "atk": 4,
+   "seals": 4,
+   "keywords": [],
+   "text": "Your Characters with printed DEF 5 or more have FORTIFY.",
+   "name_it": "CANCELLIERE DI FERRO",
+   "text_it": "I tuoi Personaggi con DEF stampata 5 o più hanno FORTIFY."
+  },
+  {
+   "id": "E0-L06",
+   "name": "MASK OF A THOUSAND",
+   "arch": "DE",
+   "color": "PURPLE",
+   "atk": 3,
+   "seals": 5,
+   "keywords": [],
+   "text": "Once per turn, when your opponent plays a Technique, look at the top card of their Main Deck. You may put it on the bottom.",
+   "name_it": "MASCHERA DAI MILLE VOLTI",
+   "text_it": "Una volta per turno, quando l'avversario gioca una Tecnica, guarda la prima carta del suo mazzo. Puoi metterla in fondo."
   }
  ]
 }

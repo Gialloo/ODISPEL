@@ -1131,7 +1131,7 @@ func _build_side() -> void:
 				if seen.has(o[1].cid()):
 					continue
 				seen[o[1].cid()] = true
-				var label := "%s %s (%d E)" % [(tr("BLOCK %d ·") % int(o[1].card["block"])) if o[0] == "BLOCK" else tr("REACTION ·"), o[1].card["name"], int(o[1].card["cost"])]
+				var label := "%s %s (%d E)" % [(tr("BLOCK %d ·") % int(o[1].card["block"])) if o[0] == "BLOCK" else (tr("QUICK ·") if o[0] == "QUICK" else tr("REACTION ·")), o[1].card["name"], int(o[1].card["cost"])]
 				_btn(label, func(): _answer(oo))
 			_btn(tr("Pass"), func(): _answer(null), true)
 		"order_top":
@@ -1172,6 +1172,12 @@ func _build_side() -> void:
 			_btn(tr("Activate"), func(): _answer(true), true)
 			_btn(tr("Not now"), func(): _answer(false))
 		"yes_no":
+			if String(req.get("key", "")) == "mask":
+				banner.text = "MASK OF A THOUSAND"
+				info.text = tr("Top card of the opponent's deck: %s. Put it at the bottom?") % String(req["card"].card["name"])
+				_btn(tr("To the bottom"), func(): _answer(true), true)
+				_btn(tr("Leave it"), func(): _answer(false))
+				return
 			banner.text = "VEIL OF THE UNSEEN"
 			info.text = tr("%s would be destroyed. Return it to your hand instead?") % req["unit"].name()
 			_btn(tr("Yes, to hand"), func(): _answer(true), true)
@@ -1588,6 +1594,11 @@ func _show_events() -> void:
 				if e["p"] == CPU:
 					_show_played(e["card"].card)
 				_toast(tr("%s: GUARD with %s (+%d DEF)") % [_who(e["p"]), e["card"].card["name"], int(e["value"])], UIKit.ACCENT)
+			"awaken":
+				UIKit.sfx("win")
+				_toast(tr("%s AWAKENS: Champion ability twice per turn") % g.players[e["p"]].leader.name(), UIKit.GOLD)
+			"shield":
+				_toast(tr("%s: Champion protected from attacks until the next turn") % _who(e["p"]), UIKit.ACCENT)
 			"negate":
 				_toast(tr("MIRROR WRAITH negates the effect"), UIKit.ACCENT)
 			"prevent":

@@ -483,5 +483,14 @@
  "Mute opponent": "Silenzia avversario",
  "Unmute opponent": "Riattiva avversario",
  "Time %d s": "Tempo %d s",
- "Reserve %d s": "Riserva %d s"
+ "Reserve %d s": "Riserva %d s",
+ "KW_QUICK": "RAPIDA: questa Tecnica PRINCIPALE si può giocare anche come Reazione quando un tuo Personaggio viene attaccato.",
+ "QUICK ·": "RAPIDA ·",
+ "%s awakens!": "%s si risveglia!",
+ "Top card of the opponent's deck: %s. Put it at the bottom?": "Prima carta del mazzo avversario: %s. La metti in fondo?",
+ "Leave it": "Lasciala",
+ "CINDER MATRIARCH: draw 1": "MATRIARCA DELLA CENERE: pesca 1",
+ "MASK OF A THOUSAND puts the top card of the deck at the bottom": "MASCHERA DAI MILLE VOLTI mette in fondo la prima carta del mazzo",
+ "%s AWAKENS: Champion ability twice per turn": "%s SI RISVEGLIA: abilità del Champion due volte per turno",
+ "%s: Champion protected from attacks until the next turn": "%s: Champion al riparo dagli attacchi fino al prossimo turno"
 }

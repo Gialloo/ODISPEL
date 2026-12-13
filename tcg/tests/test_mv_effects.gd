@@ -39,8 +39,12 @@ class Yes extends MVAI:
 		if redirect_to != null and redirect_to in opts:
 			return redirect_to
 		return null
+	var quick := false
+	func want_mask(_g, _m, _top): return true
 	func defender_response(_g, _d, _c, options):
 		for o in options:
+			if quick and String(o[0]) == "QUICK":
+				return o
 			if block and String(o[0]) == "BLOCK":
 				return o
 			if redirect_to != null and String(o[0]) == "REACTION":
@@ -798,3 +802,124 @@ func test_champion_values_v1_3() -> void:
 	var k2 := MVCards.deck("A1")
 	var g := MVGame.new([k["cards"], k2["cards"]], [k["leader"], k2["leader"]], [_agent(), _agent()], 7)
 	ok(g.players[0].leader.seals == 4 and g.players[1].leader.seals == 5, "a inizio partita i Sigilli vengono dai dati")
+
+
+func _leader(g: MVGame, p: int, lid: String) -> void:
+	g.players[p].leader.card_data = MVCards.leader(lid)
+
+
+func _combat(a, p: int, t) -> MVGame.Combat:
+	var c := MVGame.Combat.new()
+	c.attacker = a
+	c.att_player = p
+	c.target = t
+	return c
+
+
+func test_091_ember_decoy() -> void:
+	cov(["E0-091"])
+	var g := new_game()
+	await play_ch(g, 0, "E0-091")
+	var a := put(g, 1, "E0-001")
+	g.turn = 4
+	g.active = 1
+	ok(not g.players[0].leader in g.attack_targets(1, a), "il Champion non si può attaccare nel turno avversario")
+	g.turn = 6
+	ok(g.players[0].leader in g.attack_targets(1, a), "dal turno avversario successivo si può di nuovo")
+
+
+func test_092_oath_of_shadows() -> void:
+	cov(["E0-092"])
+	var g := new_game()
+	var t := put(g, 1, "E0-001", false)
+	var r := put(g, 1, "E0-003", true)
+	ok(g.technique_options(0, MVCards.card("E0-092")) == [t], "solo i Personaggi Esausti sono bersagli")
+	await tech(g, 0, "E0-092", [t])
+	ok(t.skip_ready == 1 and r.skip_ready == 0, "non torna Pronto alla prossima Start Phase")
+
+
+func test_093_siege_banner() -> void:
+	cov(["E0-093"])
+	var g := new_game()
+	var u := put(g, 0, "E0-001", true, "E0-093")
+	put(g, 0, "E0-039")
+	put(g, 0, "E0-041")
+	put(g, 0, "E0-003")
+	var n := 0
+	for o in g.players[0].field:
+		if int(o.card()["def"]) >= 4:
+			n += 1
+	ok(n == 2 and g.atk(u) == 2 + n, "+1 ATK per ogni tuo Personaggio con DEF stampata 4 o più (%d)" % g.atk(u))
+
+
+func test_quick_techniques() -> void:
+	for cid in ["E0-016", "E0-046", "E0-078"]:
+		var g := new_game()
+		var a := put(g, 0, "E0-001")
+		var t := put(g, 1, "E0-039")
+		hand(g, 1, cid)
+		ag(g, 1).quick = true
+		var atk0 := g.atk(t)
+		var def0 := g.defense(t)
+		var c := _combat(a, 0, t)
+		await g.defender_response(c)
+		ok(c.defender_used == "QUICK", "%s: si gioca come RAPIDA quando un Personaggio è attaccato" % cid)
+		match cid:
+			"E0-016": ok(g.atk(t) == atk0 + 1, "E0-016 RAPIDA: +1 ATK al Personaggio attaccato")
+			"E0-046": ok(g.defense(t) == def0 + 2, "E0-046 RAPIDA: +2 DEF al Personaggio attaccato")
+			"E0-078": ok(not on(g, t) and t.inst in g.players[1].hand, "E0-078 RAPIDA: il Personaggio attaccato torna in mano")
+	var g2 := new_game()
+	hand(g2, 1, "E0-046")
+	ag(g2, 1).quick = true
+	var c2 := _combat(put(g2, 0, "E0-001"), 0, g2.players[1].leader)
+	ok(g2.defender_options(c2).is_empty(), "RAPIDA non si usa quando è attaccato il Champion")
+
+
+func test_awaken_twice_per_turn() -> void:
+	var g := new_game()
+	g.players[1].leader.seals = 3
+	var a := put(g, 0, "E0-015")
+	g.add_mod(a, "atk", 10)
+	await g.declare_attack(0, a, g.players[1].leader)
+	ok(g.players[1].leader.seals == 2 and g.players[1].awakened, "a 2 Sigilli il Champion si risveglia")
+	ok(g.leader_uses(1) == 2 and g.leader_uses(0) == 1, "abilità due volte per turno solo per chi si è risvegliato")
+	g.use_leader_once(1, "x")
+	ok(not g.once_used_leader(1, "x"), "dopo un uso ne resta un altro")
+	g.use_leader_once(1, "x")
+	ok(g.once_used_leader(1, "x"), "dopo due usi è finita per il turno")
+	g.turn += 1
+	ok(not g.once_used_leader(1, "x"), "il turno dopo riparte")
+
+
+func test_leader_cinder_matriarch() -> void:
+	var g := new_game()
+	_leader(g, 1, "E0-L04")
+	var h0: int = g.players[1].hand.size()
+	var t := put(g, 1, "E0-001", false)
+	var t2 := put(g, 1, "E0-002", false)
+	await g.destroy(t, "combat")
+	await g.destroy(t2, "combat")
+	ok(g.players[1].hand.size() == h0 + 1, "pesca 1 carta, una volta per turno")
+	var t3 := put(g, 1, "E0-001", false)
+	await g.destroy(t3, "effect")
+	ok(g.players[1].hand.size() == h0 + 1, "non pesca se la distruzione non è in combattimento")
+
+
+func test_leader_iron_chancellor() -> void:
+	var g := new_game()
+	_leader(g, 0, "E0-L05")
+	var big := put(g, 0, "E0-038")       # DEF 5
+	var small := put(g, 0, "E0-039")     # DEF 4
+	ok(g.has_kw(big, "FORTIFY") and not g.has_kw(small, "FORTIFY"), "FORTIFY ai Personaggi con DEF stampata 5 o più")
+	ok(g.defense(big) == 6, "FORTIFY dà +1 DEF finché è Pronto")
+
+
+func test_leader_mask_of_a_thousand() -> void:
+	var g := new_game()
+	_leader(g, 1, "E0-L06")
+	var top: MVGame.CardInst = g.players[0].deck[0]
+	await tech(g, 0, "E0-016", [put(g, 0, "E0-001")])
+	ok(g.players[0].deck[-1] == top and g.players[0].deck[0] != top, "la prima carta del mazzo avversario va in fondo")
+	var top2: MVGame.CardInst = g.players[0].deck[0]
+	await tech(g, 0, "E0-016", [g.players[0].field[0]])
+	ok(g.players[0].deck[0] == top2, "una volta per turno")

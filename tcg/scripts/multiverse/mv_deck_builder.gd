@@ -132,7 +132,7 @@ func _build() -> void:
 		var cc := int(MVCards.card(id)["cost"])
 		if cost_f > 0 and (cc != cost_f if cost_f < 6 else cc < 6):
 			continue
-		if MVEconomy.owned(id) == 0 or (arch_f != "" and MVCards.card(id)["arch"] != arch_f):
+		if MVEconomy.owned(id) == 0 or (arch_f != "" and not MVCards.in_arch(MVCards.card(id), arch_f)):
 			continue
 		if (type_f != "" and MVCards.card(id)["type"] != type_f) or not MVCards.matches(MVCards.card(id), query):
 			continue
