@@ -651,8 +651,23 @@ func _halo(r: Rect2, col: Color, a: float, k: float) -> void:
 		draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(col, a * (0.22 - i * 0.05)), int((12 + i * 5) * k), maxi(2, int(5 * k))), r.grow(gr))
 
 
-func _process(_d: float) -> void:
-	if highlight.a > 0 or selected or is_leader() or (face_up and (tier() >= 3 or variant)):
+var _anim_acc := 0.0
+
+
+func _process(d: float) -> void:
+	if highlight.a > 0 or selected:
+		queue_redraw()
+		return
+	if not (is_leader() or (face_up and (tier() >= 3 or variant))):
+		return
+	# Prestazioni sul telefono (13/12/2026): le luci decorative di Champion e carte rare non si ridisegnano
+	# a ogni fotogramma. Completa 30 al secondo, Bilanciata 15, Competitiva ferme.
+	var hz: float = {"full": 30.0, "balanced": 15.0, "competitive": 0.0}.get(MVFx.preset(), 30.0)
+	if hz <= 0.0:
+		return
+	_anim_acc += d
+	if _anim_acc >= 1.0 / hz:
+		_anim_acc = 0.0
 		queue_redraw()
 
 

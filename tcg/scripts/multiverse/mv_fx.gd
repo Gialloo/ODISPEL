@@ -6,9 +6,18 @@ extends RefCounted
 ## Tutto in 2D e in codice (compatibile con il telefono). Le manifestazioni 3D arriveranno con gli asset.
 
 
+static var _preset_cache := "full"
+static var _preset_frame := -1
+
+
 static func preset() -> String:
-	var p = UIKit.profile()
-	return String(p.pd.data["settings"].get("mv_anim", "full")) if p != null else "full"
+	# letto al massimo una volta per fotogramma: lo chiedono tutte le carte in _process
+	var f := Engine.get_process_frames()
+	if f != _preset_frame:
+		_preset_frame = f
+		var p = UIKit.profile()
+		_preset_cache = String(p.pd.data["settings"].get("mv_anim", "full")) if p != null else "full"
+	return _preset_cache
 
 
 static func level() -> float:
