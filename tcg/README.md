@@ -1,4 +1,4 @@
-# Multiverse TCG · UI refresh 1.4
+# Multiverse TCG · UI refresh 1.5
 
 Gioco di carte collezionabili digitale, originale, in stile science fantasy. Godot 4.7.2 (Standard, GDScript), renderer `gl_compatibility`, 1280×720 orizzontale, mouse e touch. Tutto offline, nessun denaro reale, nessun pay-to-win.
 
