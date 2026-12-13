@@ -42,7 +42,7 @@ func _draw() -> void:
 		return
 	var r := Rect2(Vector2.ZERO, size)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
-	draw_style_box(UIKit.box(Color("0B1018", 0.97), Color(arch, 0.62 if active else 0.30), 14, 2 if active else 1), r)
+	draw_style_box(UIKit.premium_surface(Color("0A1019", 0.98), arch, 14, active), r)
 	# doppio filo superiore: identità della Fazione, senza rubare attenzione alle carte
 	draw_rect(Rect2(14, 2, maxf(0.0, size.x - 28), 2), Color(arch.lightened(0.25), 0.95 if active else 0.58))
 	draw_rect(Rect2(14, size.y - 3, maxf(0.0, size.x - 28), 1), Color(UIKit.GOLD, 0.30 if active else 0.12))
