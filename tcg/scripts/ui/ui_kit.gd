@@ -93,6 +93,9 @@ static func go(tree: SceneTree, key: String) -> void:
 	if not SCENES.has(key) or _scene_transition_busy:
 		return
 	sfx("click")
+	# ogni schermata che non è una battaglia torna alla musica dei menu (la battaglia sceglie la sua da sola)
+	if not key.contains("battle"):
+		music("play", "menu")
 	var settings_profile = profile()
 	var anim_preset := String(settings_profile.settings().get("mv_anim", "full")) if settings_profile != null else "full"
 	var fade_out_time := 0.08 if anim_preset == "competitive" else (0.12 if anim_preset == "balanced" else 0.16)
