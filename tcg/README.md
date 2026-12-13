@@ -248,6 +248,18 @@ Secondo passaggio della presentazione commerciale, dedicato ai sistemi che il gi
 
 Verifica visiva, controllo script e test runtime con Godot 4.7.2 ancora da eseguire.
 
+## Versione 2.7 (13/12/2026): battaglia con superfici premium
+
+Terzo passaggio di coerenza visiva, applicato al tavolo e alle decisioni durante la partita.
+
+- HUD Energia: superficie premium con accento della Fazione e maggiore profondità; l'evidenza del turno attivo resta distinta.
+- I pannelli dell'ispettore, del registro, delle istruzioni e delle azioni contestuali condividono ora superfici obsidian e bordi metallici.
+- Regole rapide, dettagli carta e finestre di conferma adottano lo stesso trattamento premium, mantenendo gli accenti cromatici funzionali.
+- I pulsanti e le scelte disponibili non cambiano: nessuna modifica a REACTION, BLOCK, REDIRECT, priorità, fasi, costi, bersagli o risoluzione.
+- Nessuna modifica al layout delle zone, al numero di slot o alle dimensioni funzionali delle carte.
+
+Verifica visiva, controllo script, test runtime con Godot 4.7.2 e misurazione prestazioni su PC/mobile ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
