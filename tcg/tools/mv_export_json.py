@@ -1,6 +1,11 @@
 """Rebuild data/multiverse/*.json from the Python engine's source data (single source of truth).
 Run from tcg/: python3 tools/mv_export_json.py"""
 import json, os, sys
+# ARCHIVIATO (13/12/2026): dalla v1.1 (COUNTER/SPIKES, Champion, testi IT ritoccati) la fonte delle carte è
+# data/multiverse/e0_cards.json, modificato direttamente. Rilanciare questo script lo sovrascriverebbe con la v1.0:
+# serve --force, e solo per ricostruire da zero sapendo cosa si perde.
+if "--force" not in sys.argv:
+    sys.exit("mv_export_json.py è archiviato: la fonte delle carte ora è data/multiverse/e0_cards.json (vedi multiverse/README.md). Usa --force solo se sai cosa sovrascrivi.")
 sys.path.insert(0, os.getcwd())
 from multiverse.cards import CARDS, LEADERS
 from multiverse.sim import load_decks, LEADER_OF

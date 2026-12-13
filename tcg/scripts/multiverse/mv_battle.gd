@@ -855,7 +855,7 @@ func _unit_view(u, sz: Vector2) -> MVCardView:
 	if k == "main" and u.controller == HUMAN and sel_card == null and sel_attacker == null and not g.attack_targets(HUMAN, u).is_empty():
 		v.highlight = READY
 	if sel_attacker != null and u in g.attack_targets(HUMAN, sel_attacker):
-		var need: int = u.base_atk() if u.is_leader else g.defense(u)
+		var need: int = g.seal_threshold(u) if u.is_leader else g.defense(u)
 		# red: the attack succeeds; orange: it can be declared but would fail
 		v.highlight = TARGET if g.atk(sel_attacker) >= need else TARGET_WEAK
 	if sel_card != null and _card_targets(sel_card).has(u):
@@ -1052,7 +1052,7 @@ func _combat_text(c) -> String:
 	var t = c.target
 	var s := tr("%s (ATK %d) attacks %s") % [a.name(), g.atk(a, c), t.name()]
 	if t.is_leader:
-		s += tr(" (Champion ATK %d)") % t.base_atk()
+		s += tr(" (Champion ATK %d)") % g.seal_threshold(t)
 	else:
 		s += tr(" (DEF %d)") % g.defense(t, c)
 	return s

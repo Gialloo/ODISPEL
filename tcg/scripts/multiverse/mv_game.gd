@@ -1,7 +1,7 @@
 class_name MVGame
 extends RefCounted
 ## Multiverse TCG rules engine (Core Rules reconciliation 0.4, 11/12/2026).
-## GDScript port of tcg/multiverse/engine.py + effects.py: same rules, same card behaviour.
+## GDScript port of tcg/multiverse/engine.py + effects.py, now the reference engine (the Python twin is archived at rules 0.4, 13/12/2026).
 ## Every decision is asked to agents[p] with `await`: the AI answers at once (the game then runs
 ## synchronously, which is what tests and simulations use), the human agent waits for the UI.
 ## Rules choices and their sources: tcg/docs/CONTRADDIZIONI.md.
@@ -362,6 +362,17 @@ func counter_kills(t, a, c = null) -> bool:
 		return false
 	var best := maxi(counter_value(t, a, "COUNTER", c), counter_value(t, a, "SPIKES", c))
 	return best >= 0 and best >= defense(a)
+
+
+## ATK che serve a un attacco per togliere un Sigillo al Champion `L`: il suo ATK, +1 se il suo controllore ha
+## THE LAST BULWARK (E0-045) Pronto e con le abilità attive (versione A scelta dall'autore, 13/12/2026).
+func seal_threshold(L) -> int:
+	var v: int = L.base_atk()
+	for o in players[L.controller].field:
+		if o.cid() == "E0-045" and o.ready and abilities_on(o):
+			v += 1
+			break
+	return v
 
 
 func has_kw(u, kw: String) -> bool:
@@ -1021,7 +1032,7 @@ func resolve_attack(c: Combat) -> void:
 		ev({"t": "fail", "attacker": a, "target": t})
 		return
 	if t.is_leader:
-		var hit: bool = av >= t.base_atk()
+		var hit: bool = av >= seal_threshold(t)
 		# counterattack (point 07, author 12/12/2026): only a Champion with COUNTER, Ready, ATK >= attacker DEF
 		var dies: bool = counter_value(t, a, "COUNTER") >= 0 and t.ready and t.base_atk() >= defense(a)
 		if hit:

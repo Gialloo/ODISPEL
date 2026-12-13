@@ -416,12 +416,38 @@ func test_043_crown_arbiter() -> void:
 
 func test_045_last_bulwark() -> void:
 	cov(["E0-045"])
-	# Nessuna carta di E0 bersaglia il Champion avversario: l'abilità oggi non ha occasioni (audit Q8).
+	# versione A (autore, 13/12/2026): finché è Pronto, per togliere un Sigillo al suo Champion serve +1 ATK
 	var g := new_game()
-	var u := put(g, 1, "E0-045")
-	ok(MVCards.has_kw(u.card(), "INTERCEPT"), "ha INTERCEPT")
+	var L = g.players[1].leader
+	L.card_data = MVCards.leader("E0-L02")           # ATK 4
+	var b := put(g, 1, "E0-045")
+	ok(MVCards.has_kw(b.card(), "INTERCEPT"), "ha INTERCEPT")
+	ok(g.seal_threshold(L) == 5, "soglia del Sigillo 4 + 1")
 	var a := put(g, 0, "E0-001", true, "E0-025")     # BREACH: può attaccare il Pronto, che intercetta
-	ok(not g.players[1].leader in g.attack_targets(0, a), "INTERCEPT protegge il Champion dagli attacchi")
+	ok(not L in g.attack_targets(0, a), "INTERCEPT protegge il Champion dagli attacchi")
+	b.ready = false                                  # Esausto: niente abilità e niente INTERCEPT
+	ok(g.seal_threshold(L) == 4, "Esausto: soglia normale")
+	b.ready = true
+	g.players[0].leader.card_data = MVCards.leader("E0-L02")
+	var four := put(g, 0, "E0-013")                  # ATK 4: con il Baluardo Pronto non basta
+	b.ready = true
+	var s0: int = L.seals
+	g.players[1].field.erase(b)                      # si attacca il Champion direttamente: tolgo l'INTERCEPT dal tavolo...
+	var b2 := put(g, 1, "E0-045", true)
+	b2.no_ability_until = -1
+	b2.inst.card = b2.inst.card.duplicate()
+	b2.inst.card["keywords"] = []                    # ...tenendo l'abilità, per provare solo la soglia
+	await g.declare_attack(0, four, L)
+	ok(L.seals == s0, "ATK 4 non toglie il Sigillo con il Baluardo Pronto")
+	var five := put(g, 0, "E0-015")                  # ATK 6
+	await g.declare_attack(0, five, L)
+	ok(L.seals == s0 - 1, "ATK 6 lo toglie")
+	var g2 := new_game()
+	var L2 = g2.players[1].leader
+	L2.card_data = MVCards.leader("E0-L02")
+	var b3 := put(g2, 1, "E0-045")
+	b3.no_ability_until = g2.turn                    # silenziato: soglia normale
+	ok(g2.seal_threshold(L2) == 4, "silenziato: nessun +1")
 
 
 func test_046_hold_the_line() -> void:

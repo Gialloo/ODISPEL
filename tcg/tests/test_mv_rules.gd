@@ -1,7 +1,8 @@
 extends SceneTree
 ## Closed Alpha M1/M9: le prove regola per regola sul motore Godot (MVGame), lo stesso che gira nel gioco.
-## Sono la traduzione 1:1 di tcg/multiverse/tests/test_engine.py (motore gemello in Python): stessi tavoli,
-## stesse carte, stessi risultati attesi. Se una regola cambia, si cambiano tutte e due.
+## Nate come traduzione 1:1 di tcg/multiverse/tests/test_engine.py (motore gemello in Python, archiviato il 13/12/2026:
+## da allora fanno testo questi test e il motore Godot). Stessi tavoli di partenza,
+## stesse carte. Se una regola cambia, si aggiornano questi test (il gemello in Python non più).
 ## godot --headless -s tests/test_mv_rules.gd
 
 var passed := 0

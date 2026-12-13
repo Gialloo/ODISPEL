@@ -1,5 +1,13 @@
 # Multiverse TCG: motore di regole e simulatore (Python)
 
+> **ARCHIVIATO (13/12/2026).** Questo motore si è fermato alle regole 0.4. Da allora il motore di riferimento è quello
+> in Godot (`scripts/multiverse/mv_game.gd`): lo usano il gioco, l'arbitro online e i test
+> (`tests/test_mv_rules.gd`, `tests/test_mv_effects.gd`, `tests/test_mv_cards.gd`). Mancano qui l'Energia 1-10 con i DP
+> temporanei, COUNTER e SPIKES al posto del contrattacco automatico, le keyword dei Champion e le correzioni del 12/12.
+> Anche la fonte delle carte è cambiata: dalla v1.1 è `data/multiverse/e0_cards.json`, e `tools/mv_export_json.py` non va
+> più rilanciato (chiede `--force`). Il codice resta per la storia delle regole; il bilanciamento si fa con
+> `tools/mv_balance.gd`. Perché: tenere due motori uguali raddoppiava il lavoro a ogni cambio di regola.
+
 Motore deterministico (stesso seed, stessa partita) che gioca partite complete con le 90 carte
 dell'Expansion 0 v1.0 e i 9 mazzi precostruiti. Serve a provare le regole e a bilanciare prima di portare tutto in Godot.
 
