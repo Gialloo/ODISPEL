@@ -54,9 +54,11 @@ func _process(_d: float) -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	# cornice doppia: bordo scuro, filo luminoso, angoli dorati
-	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(0.02, 0.02, 0.05, 0.9), 26, 6), r.grow(3))
-	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(0.55, 0.65, 1.0, 0.35), 26, 2), r)
-	_corners(r.grow(-6), UIKit.GOLD, 26.0)
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(0.02, 0.03, 0.05, 0.92), 26, 5), r.grow(3))
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(UIKit.GOLD, 0.26), 26, 1), r)
+	_corners(r.grow(-6), Color("C6A15B", 0.88), 26.0)
+	# sottile linea di divisione tra le due metà del campo
+	draw_line(Vector2(12, mid_y), Vector2(size.x - 12, mid_y), Color(1, 1, 1, 0.10), 1.0, true)
 	# nomi delle metà, incisi
 	var f := UIKit.font("bold")
 	if side_names:
