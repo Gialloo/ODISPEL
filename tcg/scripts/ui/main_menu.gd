@@ -19,6 +19,7 @@ static var _splash_done := false   # il reveal del logo si vede una volta per av
 func _ready() -> void:
 	theme = UIKit.theme()
 	sel_diff = UIKit.profile().settings().get("default_difficulty", "normal")
+	MVCardView.apply_palette()
 	var vs := get_viewport_rect().size
 	var arena := MVArenaBG.new()
 	arena.cycle = true

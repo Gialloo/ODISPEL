@@ -70,6 +70,51 @@ func _mv_block() -> void:
 		UIKit.go(get_tree(), "mv_battle"), Vector2(300, 60))
 	b.disabled = not (rp is Dictionary)
 	hb.add_child(b)
+	var hist: Array = UIKit.profile().pd.data.get("mv_history", [])
+	var hbtn := UIKit.button(tr("Match history"), _mv_history_panel, Vector2(260, 60))
+	hbtn.disabled = hist.is_empty()
+	hb.add_child(hbtn)
+
+
+## Storico: le ultime 20 partite contro la CPU, ognuna si può rivedere.
+func _mv_history_panel() -> void:
+	var hist: Array = UIKit.profile().pd.data.get("mv_history", [])
+	var ov := ColorRect.new()
+	ov.color = Color(0, 0, 0, 0.8)
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(ov)
+	var vs := get_viewport_rect().size
+	var vb := VBoxContainer.new()
+	vb.position = Vector2(vs.x * 0.5 - 420, 40)
+	vb.size = Vector2(840, vs.y - 80)
+	vb.add_theme_constant_override("separation", 8)
+	ov.add_child(vb)
+	vb.add_child(UIKit.label(tr("Match history"), 28, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	sc.add_child(list)
+	var res_name := {"win": tr("Win"), "loss": tr("Loss"), "draw": tr("Draw")}
+	var res_col := {"win": Color("5FD49A"), "loss": UIKit.DANGER, "draw": UIKit.MUTED}
+	for e in hist:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var r := String(e.get("result", ""))
+		var l1 := String(MVCards.leader(String(e["my_deck"].get("leader", ""))).get("name", "?"))
+		var l2 := String(MVCards.leader(String(e["cpu_deck"].get("leader", ""))).get("name", "?"))
+		var t := UIKit.label("%s   %s   %s vs %s · %d %s" % [String(e.get("date", "")), res_name.get(r, r), l1, l2, int(e.get("turns", 0)), tr("turns")], 17, res_col.get(r, UIKit.TEXT))
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(t)
+		var rp: Dictionary = e
+		row.add_child(UIKit.button(tr("Watch"), func():
+			UIKit.profile().match_config = {"mv_watch": rp}
+			UIKit.go(get_tree(), "mv_battle"), Vector2(130, 44), 16))
+		list.add_child(row)
+	vb.add_child(UIKit.button(tr("Close"), func(): ov.queue_free()))
 
 
 func _mv_stats_panel() -> void:

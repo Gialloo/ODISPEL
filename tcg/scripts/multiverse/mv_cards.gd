@@ -167,6 +167,11 @@ static func card(id: String) -> Dictionary:
 	return cards.get(id, tokens.get(id, {}))
 
 
+## Carte di confine (fase 2): «arch2» è il secondo archetipo a cui appartengono.
+static func in_arch(c: Dictionary, a: String) -> bool:
+	return String(c.get("arch", "")) == a or String(c.get("arch2", "")) == a
+
+
 static func leader(id: String) -> Dictionary:
 	load_all()
 	return leaders.get(id, {})

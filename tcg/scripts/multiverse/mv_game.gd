@@ -21,7 +21,7 @@ const MAX_COPIES := 3
 const TURN_LIMIT := 80
 const MAX_ENERGY := 10            # author, 11/12/2026: base Energy ramps 1..10
 ## Versione delle regole implementate (tcg/docs/CONTRADDIZIONI.md): i dispositivi in rete devono avere la stessa.
-const RULES_VERSION := "0.8"
+const RULES_VERSION := "0.9"
 
 static var _iid := 0
 
@@ -105,6 +105,8 @@ class Player extends RefCounted:
 	var field: Array = []         # Unit
 	var own_turns := 0
 	var hand_revealed_turn := -1
+	var awakened := false         # Risveglio (regole 0.9): Champion a 2 Sigilli o meno, abilità due volte per turno
+	var champ_shield_until := -1  # EMBER DECOY: il Champion non si può attaccare fino a questo turno compreso
 	var last_dp := ""
 
 	func energy() -> int:
@@ -350,11 +352,34 @@ func use_once(inst: CardInst, key: String) -> void:
 
 
 func once_used_leader(p: int, key: String) -> bool:
-	return once.get("L%d:%s" % [p, key], -99) == turn
+	var k := "L%d:%s" % [p, key]
+	if once.get(k, -99) != turn:
+		return false
+	return int(once.get(k + "#", 1)) >= leader_uses(p)
 
 
 func use_leader_once(p: int, key: String) -> void:
-	once["L%d:%s" % [p, key]] = turn
+	var k := "L%d:%s" % [p, key]
+	if once.get(k, -99) == turn:
+		once[k + "#"] = int(once.get(k + "#", 1)) + 1
+	else:
+		once[k] = turn
+		once[k + "#"] = 1
+
+
+## Risveglio (regole 0.9, approvato dall'autore il 13/12/2026): dalla prima volta che il Champion
+## scende a AWAKEN_SEALS Sigilli o meno, la sua abilità «una volta per turno» vale due volte per turno.
+const AWAKEN_SEALS := 2
+func leader_uses(p: int) -> int:
+	return 2 if players[p].awakened else 1
+
+
+func _check_awaken(p: int) -> void:
+	var pl: Player = players[p]
+	if not pl.awakened and pl.leader.seals <= AWAKEN_SEALS:
+		pl.awakened = true
+		glog(tr("%s awakens!") % pl.leader.name())
+		ev({"t": "awaken", "p": p})
 
 
 # ------------------------------------------------------------------ stats
@@ -423,6 +448,8 @@ func has_kw(u, kw: String) -> bool:
 		return false
 	if MVCards.has_kw(u.card(), kw):
 		return true
+	if kw == "FORTIFY" and players[u.controller].leader.cid() == "E0-L05" and int(u.card()["def"]) >= 5:
+		return true     # IRON CHANCELLOR (DEF stampata: niente giri viziosi con FORTIFY stesso)
 	if kw == "BREACH":
 		if u.breach_until >= turn:
 			return true
@@ -457,6 +484,10 @@ func atk(u, c: Combat = null) -> int:
 			v += int(m[1])
 	if u.equip != null:
 		v += int(EQUIP_STATS.get(u.equip.cid(), [0, 0])[0])
+		if u.equip.cid() == "E0-093":     # SIEGE BANNER: +1 ATK per ogni tuo Character con DEF stampata 4+
+			for o in players[u.controller].field:
+				if int(o.card()["def"]) >= 4:
+					v += 1
 	if is_dm_construct(u):                        # OBSIDIAN OVERSEER: continuo, ogni copia conta
 		for o in players[u.controller].field:
 			if o != u and o.cid() == "SD02-007" and abilities_on(o):
@@ -542,6 +573,12 @@ func destroy(u: Unit, cause: String) -> bool:
 	stats["destroyed"] += 1
 	ev({"t": "destroy", "unit": u, "cause": cause})
 	leave_field(u, "discard")
+	var mp := u.controller
+	if cause == "combat" and players[mp].leader.cid() == "E0-L04" and not once_used_leader(mp, "matriarch"):
+		use_leader_once(mp, "matriarch")      # CINDER MATRIARCH
+		glog(tr("CINDER MATRIARCH: draw 1"))
+		ev({"t": "leader_power", "p": mp})
+		draw(mp, 1)
 	return true
 
 
@@ -728,6 +765,20 @@ func play_equipment(p: int, inst: CardInst, u: Unit) -> bool:
 	return true
 
 
+## MASK OF A THOUSAND: una volta per turno, quando l'avversario gioca una Tecnica,
+## guardi la prima carta del suo mazzo e puoi metterla in fondo.
+func _mask_trigger(m: int) -> void:
+	var pl: Player = players[m]
+	var od: Array = players[opp(m)].deck
+	if pl.leader.cid() != "E0-L06" or od.is_empty() or once_used_leader(m, "mask"):
+		return
+	use_leader_once(m, "mask")
+	ev({"t": "leader_power", "p": m})
+	if await agents[m].want_mask(self, m, od[0]):
+		od.append(od.pop_front())
+		glog(tr("MASK OF A THOUSAND puts the top card of the deck at the bottom"))
+
+
 func play_technique(p: int, inst: CardInst, choice: Array) -> bool:
 	if not can_play(p, inst) or inst.card["type"] != "TC":
 		return false
@@ -736,6 +787,7 @@ func play_technique(p: int, inst: CardInst, choice: Array) -> bool:
 	stats["techniques"] += 1
 	glog(tr("P%d uses %s") % [p, inst.card["name"]])
 	ev({"t": "technique", "p": p, "card": inst, "targets": choice})
+	await _mask_trigger(opp(p))
 	await resolve_technique(p, inst, choice)
 	players[p].discard.append(inst)
 	check_end()
@@ -760,7 +812,7 @@ func attack_targets_ignoring_turn(p: int, attacker) -> Array:
 	for u in players[opp(p)].field:
 		if not u.ready or breach:
 			res.append(u)
-	if leader_attackable(p, attacker, res):
+	if leader_attackable(p, attacker, res) and players[opp(p)].champ_shield_until < turn:
 		res.append(players[opp(p)].leader)
 	return res
 
@@ -806,6 +858,9 @@ func on_enter(p: int, u: Unit) -> void:
 	var me: Player = players[p]
 	var op: Player = players[opp(p)]
 	match cid:
+		"E0-091":     # EMBER DECOY: il tuo Champion non si può attaccare fino al tuo prossimo turno
+			me.champ_shield_until = turn + 1
+			ev({"t": "shield", "p": p})
 		"E0-013":
 			for t in await _choose(p, "buff_atk", me.field.filter(func(x): return x != u)):
 				add_mod(t, "atk", 1)
@@ -861,7 +916,7 @@ func tech_spec(cid: String) -> Array:
 			return ["opponent", func(x): return atk(x) <= 3, 2]
 		"E0-053", "E0-082":
 			return ["opponent", func(x): return not x.ready and int(x.card()["cost"]) <= 4, 1]
-		"E0-079":
+		"E0-079", "E0-092":
 			return ["opponent", func(x): return not x.ready, 1]
 		"SD01-012":
 			return ["friendly", func(_x): return true, 1]
@@ -938,7 +993,7 @@ func resolve_technique(p: int, inst: CardInst, choice: Array) -> void:
 			for t in targets: add_mod(t, "atk", mini(2, k))
 		"E0-078", "E0-082":
 			for t in targets: bounce(t)
-		"E0-079":
+		"E0-079", "E0-092":
 			for t in targets: t.skip_ready += 1
 		"E0-080":
 			random_discard(opp(p))
@@ -1074,6 +1129,8 @@ func defender_options(c: Combat) -> Array:
 			elif k["id"] == "E0-077" and not c.attacker.is_leader and not c.redirected:
 				if not redirect_options(c, false).is_empty():
 					options.append(["REACTION", inst])
+		elif k["type"] == "TC" and MVCards.has_kw(k, "QUICK") and not c.target.is_leader and int(k["cost"]) <= pl.energy():
+			options.append(["QUICK", inst])   # RAPIDA (regole 0.9): la Tecnica MAIN si gioca sul Character attaccato
 	return options
 
 
@@ -1097,6 +1154,15 @@ func defender_response(c: Combat) -> void:
 	if pick[0] == "BLOCK":
 		c.atk_mod -= int(inst.card["block"])
 		stats["blocks"] += 1
+	elif pick[0] == "QUICK":
+		var t = c.target
+		match inst.cid():
+			"E0-016":
+				add_mod(t, "atk", 1)
+			"E0-046":
+				add_mod(t, "def", 2)
+			"E0-078":
+				bounce(t)
 	else:
 		var opts := redirect_options(c, false)
 		if not opts.is_empty():
@@ -1135,6 +1201,7 @@ func resolve_attack(c: Combat) -> void:
 					players[d].discard.append(players[d].seal_cards.pop_back())
 				stats["seals_broken"] += 1
 				ev({"t": "seal", "p": d, "left": t.seals})
+				_check_awaken(d)
 			else:
 				t.defeated = true
 				ev({"t": "leader_defeated", "p": d})

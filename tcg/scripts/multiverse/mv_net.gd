@@ -121,7 +121,7 @@ func create_match(public: bool, room_name: String) -> void:
 ## L'arbitro entra nella stanza preparata dal server con la chiave segreta (solo lato server).
 func host_referee(room_id: String, public: bool, room_name: String, key: String) -> void:
 	send({"type": "join", "role": "host", "room_id": room_id, "game": GAME, "public": public, "name": room_name,
-		"max_players": 3, "display_name": "Arbitro", "referee_key": key})
+		"max_players": 6, "display_name": "Arbitro", "referee_key": key})
 
 
 func join_room(room_code: String) -> void:

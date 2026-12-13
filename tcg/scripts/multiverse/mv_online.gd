@@ -8,6 +8,7 @@ var net: MVNet
 var status: Label
 var name_edit: LineEdit
 var code_edit: LineEdit
+var _watch := false        # entra come spettatore (solo partite con arbitro)
 var rooms_box: VBoxContainer
 var _rp: PanelContainer
 var room_panel: VBoxContainer
@@ -118,10 +119,11 @@ func _build() -> void:
 	code_edit = LineEdit.new()
 	code_edit.placeholder_text = tr("Invite code")
 	code_edit.max_length = 48
-	code_edit.custom_minimum_size = Vector2(left.size.x - 168, 52)
+	code_edit.custom_minimum_size = Vector2(left.size.x - 306, 52)
 	code_edit.text_submitted.connect(func(_t): _join_code())
 	jb.add_child(code_edit)
 	jb.add_child(UIKit.button(tr("Join"), _join_code, Vector2(160, 52), 18))
+	jb.add_child(UIKit.button(tr("Watch"), _watch_code, Vector2(130, 52), 18))
 	left.add_child(jb)
 	var lb := HBoxContainer.new()
 	lb.add_child(UIKit.button(tr("Create LAN game"), _host_lan, Vector2(bw, 48), 15))
@@ -248,7 +250,13 @@ func _on_match_created(c: String) -> void:
 	net.join_room(c)
 
 
-func _join_code() -> void:
+func _watch_code() -> void:
+	_watch = true
+	_join_code(true)
+
+
+func _join_code(watch := false) -> void:
+	_watch = watch
 	var c := code_edit.text.strip_edges()
 	if c.count(".") == 3:
 		_join_lan(c, "LAN")   # un indirizzo IP: partita in rete locale
@@ -363,7 +371,9 @@ func _on_joined(code: String, role: String, info: Dictionary) -> void:
 		auth_creator = false
 	_set_status(tr("In room %s as %s") % [code, tr("host") if role == "host" else tr("guest")])
 	_room_view()
-	if role == "client":
+	if role == "client" and _watch:
+		net.game({"t": "watch", "name": net.display_name})     # spettatore: nessun mazzo
+	elif role == "client":
 		net.game({"t": "deck", "name": net.display_name, "deck": _deck_payload(), "ver": MVNetCodec.versions()})
 	UIKit.sfx("click")
 
@@ -434,7 +444,8 @@ func _on_relay(m: Dictionary) -> void:
 			auth_creator = bool(m.get("creator", false))
 			_room_view()
 		"auth_start":
-			_go({"auth": true, "seat": int(m["seat"]), "names": m.get("names", ["?", "?"]), "leaders": m.get("leaders", []), "deck": m.get("deck", {})})
+			_go({"auth": true, "seat": int(m["seat"]), "names": m.get("names", ["?", "?"]), "leaders": m.get("leaders", []), "deck": m.get("deck", {}),
+				"spectator": bool(m.get("spectator", false))})
 		"snap", "req", "forfeit", "bad":
 			net.backlog.append(m)      # arriva mentre si apre la battaglia: la battaglia lo legge appena pronta
 		"deck":

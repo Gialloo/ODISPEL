@@ -46,7 +46,7 @@ static func pick_leader(id: String) -> void:
 static func pool(arch: String) -> Array:
 	var out := []
 	for id in MVCards.cards:
-		if String(MVCards.cards[id].get("arch", "")) == arch:
+		if MVCards.in_arch(MVCards.cards[id], arch):
 			out.append(id)
 	return out
 

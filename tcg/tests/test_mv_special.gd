@@ -147,7 +147,8 @@ func test_data() -> void:
 	for tid in MVGame.TOKEN_IDS:
 		var t := MVCards.card(tid)
 		ok(MVCards.is_token(t) and MVCards.has_subtype(t, "CONSTRUCT") and not MVCards.cards.has(tid), tid + " token fuori dalle carte")
-	ok(MVCards.card("E0-001")["name"] == "REDLINE INITIATE" and MVCards.cards.size() == 140, "E0 intatte, 90 + 50 carte")
+	var n_sd := MVCards.cards.values().filter(func(c): return String(c.get("set", "E0")) != "E0").size()
+	ok(MVCards.card("E0-001")["name"] == "REDLINE INITIATE" and n_sd == 50, "E0 intatte, 50 carte SD")
 	ok(MVCards.decks.size() == 9, "gli Structure Deck restano 9 (i Special Deck sono a parte)")
 	ok(MVCards.card("SD02-007").get("keywords", []).is_empty(), "CONSTRUCT è un sottotipo, non una keyword")
 

@@ -104,6 +104,10 @@ func want_veil(g: MVGame, u) -> bool:
 	return bool(await ask({"kind": "yes_no", "key": "veil", "unit": u}))
 
 
+func want_mask(g: MVGame, m: int, top) -> bool:
+	return bool(await ask({"kind": "yes_no", "key": "mask", "card": top}))
+
+
 ## Abilità facoltative (Champion e REDLINE COMMANDER): il gioco chiede conferma, alla One Piece TCG
 ## (richiesta dell'autore, 11/12/2026: prima si attivavano da sole e il giocatore non se ne accorgeva).
 ## QoL 13/12/2026: non si chiede quando il +1 non può cambiare niente (l'abilità resta da usare più avanti).
