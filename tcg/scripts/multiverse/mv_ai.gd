@@ -307,6 +307,10 @@ func want_veil(g: MVGame, u) -> bool:
 
 
 ## MASK OF A THOUSAND: manda in fondo le carte care dell'avversario.
+func want_burst(g: MVGame, p: int, inst) -> bool:
+	return true
+
+
 func want_mask(g: MVGame, m: int, top) -> bool:
 	return int(top.card["cost"]) >= 3
 

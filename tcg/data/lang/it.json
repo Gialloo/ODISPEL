@@ -503,5 +503,12 @@
  "Their Champion needs 2 hits. Win this turn.": "Al loro Champion servono 2 colpi. Vinci in questo turno.",
  "Their Champion needs 3 hits. Win this turn.": "Al loro Champion servono 3 colpi. Vinci in questo turno.",
  "%s wins the match.": "%s vince la partita.",
- "Draw.": "Pareggio."
+ "Draw.": "Pareggio.",
+ "KW_BURST": "BURST: quando un tuo Sigillo si rompe e la sua carta ha BURST, puoi usarla gratis.",
+ "BURST: %s": "BURST: %s",
+ "Your broken Seal was %s. Use its BURST for free?": "Il Sigillo rotto era %s. Usi il suo BURST gratis?",
+ "Use it": "Usalo",
+ "Discard it": "Scartalo",
+ "%s takes %s": "%s prende %s",
+ "%s returns to hand": "%s torna in mano"
 }

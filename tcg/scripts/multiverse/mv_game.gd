@@ -21,7 +21,7 @@ const MAX_COPIES := 3
 const TURN_LIMIT := 80
 const MAX_ENERGY := 10            # author, 11/12/2026: base Energy ramps 1..10
 ## Versione delle regole implementate (tcg/docs/CONTRADDIZIONI.md): i dispositivi in rete devono avere la stessa.
-const RULES_VERSION := "0.9"
+const RULES_VERSION := "1.0"
 
 static var _iid := 0
 
@@ -105,6 +105,7 @@ class Player extends RefCounted:
 	var hand_revealed_turn := -1
 	var awakened := false         # Risveglio (regole 0.9): Champion a 2 Sigilli o meno, abilità due volte per turno
 	var champ_shield_until := -1  # EMBER DECOY: il Champion non si può attaccare fino a questo turno compreso
+	var mirrors_turn := -1        # HALL OF MIRRORS: turno in cui la REDIRECT gratis è già stata usata
 	var last_dp := ""
 
 	func energy() -> int:
@@ -489,6 +490,8 @@ func defense(u, c: Combat = null) -> int:
 	for o in players[u.controller].field:         # CITADEL STANDARD
 		if o != u and o.ready and o.equip != null and o.equip.cid() == "E0-058":
 			v += 1
+		if o != u and o.cid() == "E0-097" and family_of(u.card()) == "BASTION" and abilities_on(o):
+			v += 1                                # BASTION ARCHITECT
 	if c != null and c.target == u:
 		v += c.def_mod
 	return maxi(0, v)
@@ -733,6 +736,65 @@ func play_equipment(p: int, inst: CardInst, u: Unit) -> bool:
 	return true
 
 
+## BURST (regole 1.0, autore 13/12/2026): quando un tuo Sigillo si rompe, se la sua carta ha BURST
+## puoi usarla gratis. Personaggio: entra in campo Esausto (serve uno spazio libero). Tecnica: risolve
+## il suo effetto PRINCIPALE. Ritorna true se la carta non va negli scarti (Personaggio in campo).
+func _burst(p: int, inst: CardInst) -> bool:
+	if not MVCards.has_kw(inst.card, "BURST"):
+		return false
+	var pl: Player = players[p]
+	var ty := String(inst.card["type"])
+	if ty == "CH" and pl.field.size() >= FIELD_SLOTS:
+		return false
+	var opts: Array = technique_options(p, inst.card) if ty == "TC" else []
+	if ty == "TC" and not technique_has_targets(p, inst.card):
+		return false
+	if not await agents[p].want_burst(self, p, inst):
+		return false
+	stats["bursts"] = int(stats.get("bursts", 0)) + 1
+	glog(tr("BURST: %s") % inst.card["name"])
+	ev({"t": "burst", "p": p, "card": inst})
+	if ty == "CH":
+		var u := Unit.new()
+		u.inst = inst
+		u.controller = p
+		u.ready = false
+		u.entered_turn = turn
+		pl.field.append(u)
+		ev({"t": "play", "p": p, "card": inst, "unit": u})
+		await on_enter(p, u)
+		return true
+	var choice: Array = []
+	if not opts.is_empty():
+		choice = await agents[p].choose_targets(self, p, "burst", opts, technique_max_targets(inst.card))
+	await resolve_technique(p, inst, choice)
+	return false
+
+
+## Famiglie (regole 1.0): campo "family" nei dati delle carte.
+static func family_of(card: Dictionary) -> String:
+	return String(card.get("family", ""))
+
+
+func family_count(p: int, fam: String, except = null) -> int:
+	var n := 0
+	for o in players[p].field:
+		if o != except and family_of(o.card()) == fam:
+			n += 1
+	return n
+
+
+## Costo di una Reazione: HALL OF MIRRORS rende gratis la prima REDIRECT del turno
+## in difesa di un Personaggio degli Specchi che la porta.
+func reaction_cost(d: int, inst: CardInst, c: Combat) -> int:
+	var cost := int(inst.card["cost"])
+	if inst.cid() == "E0-077" and not c.target.is_leader and c.target.equip != null \
+			and c.target.equip.cid() == "E0-098" and family_of(c.target.card()) == "MIRROR" \
+			and players[d].mirrors_turn != turn:
+		return 0
+	return cost
+
+
 ## MASK OF A THOUSAND: una volta per turno, quando l'avversario gioca una Tecnica,
 ## guardi la prima carta del suo mazzo e puoi metterla in fondo.
 func _mask_trigger(m: int) -> void:
@@ -826,6 +888,20 @@ func on_enter(p: int, u: Unit) -> void:
 	var me: Player = players[p]
 	var op: Player = players[opp(p)]
 	match cid:
+		"E0-099":     # VEILMASTER: guarda le prime 3, prendi un Personaggio dei Veli, il resto in fondo
+			var top: Array = me.deck.slice(0, 3)
+			var pick: CardInst = null
+			for k in top:
+				if k.card["type"] == "CH" and family_of(k.card) == "VEIL" and (pick == null or int(k.card["cost"]) > int(pick.card["cost"])):
+					pick = k
+			for k in top:
+				me.deck.erase(k)
+				if k == pick:
+					me.hand.append(k)
+				else:
+					me.deck.append(k)
+			if pick != null:
+				glog(tr("%s takes %s") % [u.name(), pick.card["name"]])
 		"E0-091":     # EMBER DECOY: il tuo Champion non si può attaccare fino al tuo prossimo turno
 			me.champ_shield_until = turn + 1
 			ev({"t": "shield", "p": p})
@@ -884,6 +960,8 @@ func tech_spec(cid: String) -> Array:
 			return ["opponent", func(x): return not x.ready and int(x.card()["cost"]) <= 4, 1]
 		"E0-079", "E0-092":
 			return ["opponent", func(x): return not x.ready, 1]
+		"E0-096":     # HIGH EDICT: ATK <= numero dei tuoi Personaggi della Corte
+			return ["opponent", func(x): return atk(x) <= family_count(opp(x.controller), "COURT"), 1]
 	return []
 
 
@@ -939,8 +1017,17 @@ func resolve_technique(p: int, inst: CardInst, choice: Array) -> void:
 			for t in me.field: add_mod(t, "atk", 2)
 		"E0-046":
 			for t in targets: add_mod(t, "def", 2)
-		"E0-047", "E0-051":
+		"E0-047", "E0-051", "E0-096":
 			for t in targets: exhaust(t)
+		"E0-095":     # ASHFALL CALLER: rimetti in mano il Personaggio Brace più costoso dagli scarti
+			var best: CardInst = null
+			for k in me.discard:
+				if k.card["type"] == "CH" and family_of(k.card) == "EMBER" and (best == null or int(k.card["cost"]) > int(best.card["cost"])):
+					best = k
+			if best != null:
+				me.discard.erase(best)
+				me.hand.append(best)
+				glog(tr("%s returns to hand") % best.card["name"])
 		"E0-049":
 			for t in targets: t.no_ability_until = maxi(t.no_ability_until, turn)
 		"E0-050":
@@ -993,6 +1080,8 @@ func on_attack_declared(c: Combat) -> void:
 			c.atk_mod += 1
 		if cid == "E0-007":
 			c.atk_mod += 1
+		if cid == "E0-094":                   # REDLINE BANNERMAN: +1 ATK per ogni altro tuo Personaggio Linea Rossa
+			c.atk_mod += family_count(p, "REDLINE", a)
 		if cid == "E0-010":                   # v1.0.2: +1 ATK until end of turn to another
 			var opts: Array = players[p].field.filter(func(x): return x != a)
 			for t in await _choose(p, "warpath", opts):
@@ -1076,7 +1165,7 @@ func defender_options(c: Combat) -> Array:
 	var options: Array = []
 	for inst in pl.hand:
 		var k: Dictionary = inst.card
-		if k["type"] == "TC" and k["timing"] == "REACTION" and int(k["cost"]) <= pl.energy():
+		if k["type"] == "TC" and k["timing"] == "REACTION" and reaction_cost(d, inst, c) <= pl.energy():
 			if int(k["block"]) > 0:
 				options.append(["BLOCK", inst])
 			elif k["id"] == "E0-077" and not c.attacker.is_leader and not c.redirected:
@@ -1099,7 +1188,10 @@ func defender_response(c: Combat) -> void:
 		c.defender_used = "PASS"
 		return
 	var inst: CardInst = pick[1]
-	pay(d, int(inst.card["cost"]))
+	var rc := reaction_cost(d, inst, c)
+	if rc < int(inst.card["cost"]):
+		pl.mirrors_turn = turn
+	pay(d, rc)
 	pl.hand.erase(inst)
 	pl.discard.append(inst)
 	c.defender_used = pick[0]
@@ -1150,10 +1242,13 @@ func resolve_attack(c: Combat) -> void:
 		if hit:
 			if t.seals > 0:
 				t.seals -= 1
+				var sc: CardInst = null
 				if not players[d].seal_cards.is_empty():
-					players[d].discard.append(players[d].seal_cards.pop_back())
+					sc = players[d].seal_cards.pop_back()
 				stats["seals_broken"] += 1
 				ev({"t": "seal", "p": d, "left": t.seals})
+				if sc != null and not await _burst(d, sc):
+					players[d].discard.append(sc)
 				_check_awaken(d)
 			else:
 				t.defeated = true

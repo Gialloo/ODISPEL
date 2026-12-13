@@ -157,6 +157,10 @@ func _test_card(id: String) -> void:
 		if not g.can_play(0, inst):
 			for u3 in g.players[1].field:      # alcune Tecniche colpiscono solo Personaggi Esausti
 				u3.ready = false
+		if not g.can_play(0, inst):            # HIGH EDICT conta i tuoi Personaggi della Corte
+			for u4 in g.players[0].field:
+				u4.inst.card = u4.inst.card.duplicate()
+				u4.inst.card["family"] = "COURT"
 		if not g.can_play(0, inst):
 			failed += 1
 			fails.append("%s: Tecnica MAIN senza bersagli su un tavolo pieno" % id)

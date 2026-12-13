@@ -1175,6 +1175,12 @@ func _build_side() -> void:
 			_btn(tr("Activate"), func(): _answer(true), true)
 			_btn(tr("Not now"), func(): _answer(false))
 		"yes_no":
+			if String(req.get("key", "")) == "burst":
+				banner.text = "BURST"
+				info.text = tr("Your broken Seal was %s. Use its BURST for free?") % String(req["card"].card["name"])
+				_btn(tr("Use it"), func(): _answer(true), true)
+				_btn(tr("Discard it"), func(): _answer(false))
+				return
 			if String(req.get("key", "")) == "mask":
 				banner.text = "MASK OF A THOUSAND"
 				info.text = tr("Top card of the opponent's deck: %s. Put it at the bottom?") % String(req["card"].card["name"])

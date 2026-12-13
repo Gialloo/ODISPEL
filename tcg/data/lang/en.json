@@ -142,5 +142,6 @@
  "All'inizio puoi rimettere nel mazzo le carte che non vuoi e pescarne altrettante, una volta.\n\nContro la CPU puoi annullare l'ultima mossa del turno. Su PC: Spazio finisce il turno, 1-9 scelgono le carte, Tab gli attaccanti, Ctrl+Z annulla.\n\nPronto? Prova la partita guidata: ti do un consiglio alla prima occasione di ogni mossa.": "At the start you can put back into your deck the cards you don't want and draw as many, once.\n\nAgainst the CPU you can undo the last move of your turn. On PC: Space ends the turn, 1-9 pick cards, Tab cycles attackers, Ctrl+Z undoes.\n\nReady? Try the guided match: you get a tip the first time each move comes up.",
  "Prima partita? Apri il Tutorial: 8 pagine e una partita guidata.": "First match? Open the Tutorial: 8 pages and a guided match.",
  "Avanti": "Next",
- "KW_QUICK": "QUICK: this MAIN Technique can also be played as a Reaction when one of your Characters is attacked."
+ "KW_QUICK": "QUICK: this MAIN Technique can also be played as a Reaction when one of your Characters is attacked.",
+ "KW_BURST": "BURST: when one of your Seals breaks and its card has BURST, you may use it for free."
 }

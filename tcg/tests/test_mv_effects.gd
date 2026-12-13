@@ -41,6 +41,8 @@ class Yes extends MVAI:
 		return null
 	var quick := false
 	func want_mask(_g, _m, _top): return true
+	var burst := true
+	func want_burst(_g, _p, _i): return burst
 	func defender_response(_g, _d, _c, options):
 		for o in options:
 			if quick and String(o[0]) == "QUICK":
@@ -836,6 +838,125 @@ func test_092_oath_of_shadows() -> void:
 	ok(g.technique_options(0, MVCards.card("E0-092")) == [t], "solo i Personaggi Esausti sono bersagli")
 	await tech(g, 0, "E0-092", [t])
 	ok(t.skip_ready == 1 and r.skip_ready == 0, "non torna Pronto alla prossima Start Phase")
+
+
+func _break_seal_with(g: MVGame, sealcid: String) -> void:
+	g.players[1].seal_cards.append(MVGame.CardInst.new(MVCards.card(sealcid), 1))
+	var a := put(g, 0, "E0-012")
+	a.mods.append(["atk", 10, 99])
+	await g.declare_attack(0, a, g.players[1].leader)
+
+
+func test_burst_character() -> void:
+	cov(["E0-001", "E0-002", "E0-004", "E0-005", "E0-031", "E0-032", "E0-033", "E0-061", "E0-063"])
+	for cid in ["E0-001", "E0-002", "E0-004", "E0-005", "E0-031", "E0-032", "E0-033", "E0-061", "E0-063"]:
+		var g := new_game()
+		var s0: int = g.players[1].leader.seals
+		await _break_seal_with(g, cid)
+		var u = g.players[1].field.filter(func(x): return x.cid() == cid)
+		ok(g.players[1].leader.seals == s0 - 1, "%s: il Sigillo si rompe" % cid)
+		ok(u.size() == 1 and not u[0].ready, "%s: BURST lo mette in campo Esausto" % cid)
+		ok(g.players[1].discard.filter(func(x): return x.cid() == cid).is_empty(), "%s: non va negli scarti" % cid)
+	var g2 := new_game()
+	ag(g2, 1).burst = false
+	await _break_seal_with(g2, "E0-001")
+	ok(g2.players[1].field.is_empty() and g2.players[1].discard.size() == 1, "chi rinuncia al BURST scarta la carta")
+	var g3 := new_game()
+	await _break_seal_with(g3, "E0-019")
+	ok(g3.players[1].field.is_empty(), "una carta senza BURST va negli scarti")
+
+
+func test_burst_technique() -> void:
+	var g := new_game()
+	await _break_seal_with(g, "E0-080")
+	ok(g.stats.get("bursts", 0) == 1, "HAND OF SMOKE in BURST si risolve")
+	var g2 := new_game()
+	var t := put(g2, 0, "E0-031")
+	await _break_seal_with(g2, "E0-047")
+	ok(not t.ready, "RESTRAINING ORDER in BURST esaurisce un Personaggio avversario")
+	ok(g2.players[1].discard.size() == 1, "la Tecnica in BURST va poi negli scarti")
+
+
+func test_094_redline_bannerman() -> void:
+	cov(["E0-094"])
+	var mods: Array = []
+	for att in ["E0-094", "E0-005"]:
+		var g := new_game()
+		var b := put(g, 0, att)
+		put(g, 0, "E0-001")
+		put(g, 0, "E0-014")
+		put(g, 0, "E0-002")
+		var c := MVGame.Combat.new()
+		c.attacker = b
+		c.att_player = 0
+		c.target = g.players[1].leader
+		await g.on_attack_declared(c)
+		mods.append(c.atk_mod)
+	ok(mods[0] - mods[1] == 2, "+1 ATK per ognuno dei 2 altri Linea Rossa (Brace non conta), era %d" % (mods[0] - mods[1]))
+
+
+func test_095_ashfall_caller() -> void:
+	cov(["E0-095"])
+	var g := new_game()
+	for cid in ["E0-002", "E0-011", "E0-012"]:
+		g.players[0].discard.append(MVGame.CardInst.new(MVCards.card(cid), 0))
+	await tech(g, 0, "E0-095")
+	ok(g.players[0].hand.size() == 1 and g.players[0].hand[0].cid() == "E0-011", "torna in mano il Brace più costoso")
+
+
+func test_096_high_edict() -> void:
+	cov(["E0-096"])
+	var g := new_game()
+	var t2 := put(g, 1, "E0-005")
+	ok(g.technique_options(0, MVCards.card("E0-096")).is_empty(), "senza Corte nessun bersaglio")
+	put(g, 0, "E0-035")
+	put(g, 0, "E0-036")
+	ok(t2 in g.technique_options(0, MVCards.card("E0-096")), "con 2 Corte bersaglia ATK 2 o meno")
+	await tech(g, 0, "E0-096", [t2])
+	ok(not t2.ready, "il bersaglio viene esaurito")
+
+
+func test_097_bastion_architect() -> void:
+	cov(["E0-097"])
+	var g := new_game()
+	var b := put(g, 0, "E0-034")
+	var o := put(g, 0, "E0-031")
+	var d0 := g.defense(b)
+	var o0 := g.defense(o)
+	var arch := put(g, 0, "E0-097")
+	ok(g.defense(b) == d0 + 1 and g.defense(o) == o0, "+1 DEF solo al Bastione")
+	ok(g.defense(arch) == 5 + (1 if arch.ready and g.has_kw(arch, "FORTIFY") else 0), "non si dà il bonus da solo")
+
+
+func test_098_hall_of_mirrors() -> void:
+	cov(["E0-098"])
+	var g := new_game()
+	var m := put(g, 1, "E0-072", true, "E0-098")
+	var c := MVGame.Combat.new()
+	c.att_player = 0
+	c.attacker = put(g, 0, "E0-001")
+	c.target = m
+	var mis := MVGame.CardInst.new(MVCards.card("E0-077"), 1)
+	ok(g.reaction_cost(1, mis, c) == 0, "prima REDIRECT del turno gratis")
+	g.players[1].mirrors_turn = g.turn
+	ok(g.reaction_cost(1, mis, c) == int(mis.card["cost"]), "la seconda costa normale")
+	var n := put(g, 1, "E0-061", true, "E0-098")
+	c.target = n
+	g.players[1].mirrors_turn = -1
+	ok(g.reaction_cost(1, mis, c) == int(mis.card["cost"]), "non vale fuori dagli Specchi")
+
+
+func test_099_veilmaster() -> void:
+	cov(["E0-099"])
+	var g := new_game()
+	var dk: Array = g.players[0].deck
+	dk.push_front(MVGame.CardInst.new(MVCards.card("E0-002"), 0))
+	dk.push_front(MVGame.CardInst.new(MVCards.card("E0-070"), 0))
+	dk.push_front(MVGame.CardInst.new(MVCards.card("E0-061"), 0))
+	var n0 := dk.size()
+	await play_ch(g, 0, "E0-099")
+	ok(g.players[0].hand.size() == 1 and g.players[0].hand[0].cid() == "E0-070", "prende il Velo più costoso")
+	ok(dk.size() == n0 - 1 and dk[-1].cid() == "E0-002", "le altre in fondo")
 
 
 func test_093_siege_banner() -> void:

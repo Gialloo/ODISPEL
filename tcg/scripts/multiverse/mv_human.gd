@@ -94,6 +94,10 @@ func want_veil(g: MVGame, u) -> bool:
 	return bool(await ask({"kind": "yes_no", "key": "veil", "unit": u}))
 
 
+func want_burst(g: MVGame, p: int, inst) -> bool:
+	return bool(await ask({"kind": "yes_no", "key": "burst", "card": inst}))
+
+
 func want_mask(g: MVGame, m: int, top) -> bool:
 	return bool(await ask({"kind": "yes_no", "key": "mask", "card": top}))
 
