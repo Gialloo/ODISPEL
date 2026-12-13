@@ -56,3 +56,15 @@ Lettura: i tre mazzi battono gli Structure Deck E0 (Leader con abilità attiva c
 ## Test eseguiti (Godot 4.7.2, headless)
 - test_mv_rules 119/119, test_mv_effects 113/113, test_mv_cards 312/312 (ora anche le carte SD), test_economy 37/37, test_mv_special 381/381.
 - Non provati a mano: schermata Store, battaglia con i pulsanti delle abilità, partita online con le carte SD.
+
+## Revisione del 13/12/2026 (dopo la revisione dei quattro mazzi)
+
+Applicato, con la misura dopo ogni passo (`tools/mv_sd_balance.gd -- 40`, 40 partite per verso, IA euristica):
+- **Kappa potenziato (richiesta dell'autore):** WAYFARER 2/2, UMBRAL SQUIRE 2/2 e pesca senza scartare, VEILSTEP DUELIST 3/3, ABYSSAL ENVOY -2 DEF, HOLLOW ARCHIVIST guarda 3 carte, BLACK MANTLE +2 DEF, OATHBOUND MEDIUM 3/4. L'IA usa DARK RECALL anche su un Character Pronto se ha in mano un sostituto dello stesso costo. Provati e tolti perché troppo forti (Kappa all'81-83%): +1 ATK a DUSKBLADE, NIGHTFALL, DRAGON e soglie di costo più alte.
+- **M1 Sigilli:** Kappa 5, Niko 4, Flame 5 (Flame a 4 crollava).
+- **M4 rivista:** solo il modo Leader di CINDER SEAL Esaurisce il Leader. Con M4 intera Flame scendeva al 46%, senza M4 batteva Kappa all'88%.
+- **M5:** FLAMEBOUND JAILER sceglie solo un Character Esausto.
+- **M3 non applicata:** OVERSEER non sommabile non cambiava nulla in simulazione (69% contro 68%).
+
+Risultato: Kappa 75%, Niko 67%, Flame 53% sulle 440 partite di ciascuno (sfide dirette più E0). Tra loro: Kappa-Niko 60/50, Kappa-Flame 45/48, Niko-Flame 65/53 (prima percentuale col primo mazzo come P0).
+Turtlestick SD04: scheda rivista nella cartella del progetto, non implementato.

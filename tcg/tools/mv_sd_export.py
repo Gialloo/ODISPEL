@@ -18,21 +18,21 @@ RARITY_VALUE = {"C": 1, "UC": 2, "R": 3, "SR": 4, "SSR": 5, "UR": 6, "MR": 7}
 
 # id, nome, copie, rarità, tipo, costo, atk, def, block, keywords, sottotipi, testo
 SD01 = [
-    ("SD01-001", "DARK MOLA WAYFARER", 2, "C", "CH", 2, 1, 2, None, [], ["SPIRIT"],
+    ("SD01-001", "DARK MOLA WAYFARER", 2, "C", "CH", 2, 2, 2, None, [], ["SPIRIT"],
      "When this Character enters the Field, look at the top 3 cards of your Main Deck. You may reveal 1 DARK MOLA TECHNIQUE and add it to your hand. Place the remaining cards on the bottom of your Main Deck in any order."),
-    ("SD01-002", "UMBRAL SQUIRE", 3, "C", "CH", 2, 2, 1, None, [], ["SWORDSMAN"],
-     "When this Character enters the Field, if it was played by your Leader's ability, draw 1 card, then discard 1 card."),
-    ("SD01-003", "VEILSTEP DUELIST", 3, "UC", "CH", 3, 3, 2, None, [], ["SWORDSMAN"],
+    ("SD01-002", "UMBRAL SQUIRE", 3, "C", "CH", 2, 2, 2, None, [], ["SWORDSMAN"],
+     "When this Character enters the Field, if it was played by your Leader's ability, draw 1 card."),
+    ("SD01-003", "VEILSTEP DUELIST", 3, "UC", "CH", 3, 3, 3, None, [], ["SWORDSMAN"],
      "When this Character enters the Field, you may return another Character you control with an Energy Cost of 2 or less to its owner's hand."),
     ("SD01-004", "ABYSSAL ENVOY", 3, "C", "CH", 3, 2, 3, None, [], ["MAGE"],
-     "When this Character enters the Field, choose 1 opposing Character. It gets -1 DEF until the end of the turn."),
+     "When this Character enters the Field, choose 1 opposing Character. It gets -2 DEF until the end of the turn."),
     ("SD01-005", "HOLLOW ARCHIVIST", 3, "UC", "CH", 3, 1, 4, None, [], ["SPIRIT", "MAGE"],
-     "When this Character enters the Field, look at the top 2 cards of your Main Deck. You may reveal 1 DARK MOLA CHARACTER and add it to your hand. Place the remaining card on the bottom of your Main Deck."),
+     "When this Character enters the Field, look at the top 3 cards of your Main Deck. You may reveal 1 DARK MOLA CHARACTER and add it to your hand. Place the remaining cards on the bottom of your Main Deck in any order."),
     ("SD01-006", "DUSKBLADE EXECUTIONER", 2, "UC", "CH", 4, 3, 3, None, [], ["SWORDSMAN"],
      "When this Character enters the Field, choose 1 opposing Exhausted Character. It gets -2 DEF until the end of the turn."),
     ("SD01-007", "BLACK MANTLE GUARDIAN", 2, "UC", "CH", 4, 2, 5, None, ["FORTIFY"], ["CONSTRUCT"],
-     "FORTIFY. When this Character enters the Field, choose another Character you control. It gets +1 DEF until the end of the turn."),
-    ("SD01-008", "OATHBOUND MEDIUM", 2, "R", "CH", 4, 2, 4, None, [], ["SPIRIT", "MAGE"],
+     "FORTIFY. When this Character enters the Field, choose another Character you control. It gets +2 DEF until the end of the turn."),
+    ("SD01-008", "OATHBOUND MEDIUM", 2, "R", "CH", 4, 3, 4, None, [], ["SPIRIT", "MAGE"],
      "When this Character enters the Field, you may return 1 DARK MOLA TECHNIQUE from your Discard to your hand."),
     ("SD01-009", "NIGHTFALL WARDEN", 2, "R", "CH", 5, 4, 4, None, [], ["SWORDSMAN", "SPIRIT"],
      "When this Character enters the Field, choose 1 opposing Character with an Energy Cost of 3 or less. Exhaust it."),
@@ -103,7 +103,7 @@ SD03 = [
     ("SD03-005", "ASHEN EXECUTIONER", 3, "UC", "CH", 4, 3, 3, None, [], ["SWORDSMAN"],
      "When this Character enters the Field, choose 1 opposing Exhausted Character. It gets -2 DEF until the end of the turn."),
     ("SD03-006", "FLAMEBOUND JAILER", 3, "R", "CH", 4, 2, 5, None, [], ["CONSTRUCT", "MAGE"],
-     "When this Character enters the Field, choose 1 opposing Character. It cannot become Ready during its controller's next RESTAND Phase."),
+     "When this Character enters the Field, choose 1 opposing Exhausted Character. It cannot become Ready during its controller's next RESTAND Phase."),
     ("SD03-007", "OBSIDIAN PYROMANCER", 3, "R", "CH", 5, 3, 5, None, [], ["MAGE", "SPIRIT"],
      "Once per turn during your Main Phase, you may pay 1 Energy to choose 1 opposing Character. It gets -1 ATK until the end of the turn."),
     ("SD03-008", "DARK MOLA INFERNAL WARDEN", 3, "SR", "CH", 6, 4, 6, None, [], ["CONSTRUCT", "ELEMENTAL"],
@@ -142,20 +142,22 @@ TOKENS = [
 # ATK e Sigilli dei Leader NON sono negli handover: valori provvisori presi dal Champion DECEPTION di E0
 # (THE VEILED REGENT, ATK 4, 5 Sigilli) finché l'autore non li decide.
 LEADERS = [
-    {"id": "SD01-LDR", "name": "KAPPA PILGRIMS", "title": "THE DARK BLADE", "set": "SD01", "ability": "DARK RECALL",
+    {"id": "SD01-LDR", "name": "KAPPA PILGRIMS", "title": "THE DARK BLADE", "set": "SD01", "ability": "DARK RECALL", "seals": 5,
      "ability_cost": 2,
      "text": "DARK RECALL — Once per turn during your Main Phase, you may pay 2 Energy to return 1 Character you control to your hand. Then, you may play a different Character from your hand with an Energy Cost equal to or lower than the returned Character's Energy Cost without paying its Energy Cost."},
-    {"id": "SD02-LDR", "name": "NIKO STONE", "title": "THE CHESS ARCHITECT", "set": "SD02", "ability": "CHESSMAKER",
+    {"id": "SD02-LDR", "name": "NIKO STONE", "title": "THE CHESS ARCHITECT", "set": "SD02", "ability": "CHESSMAKER", "seals": 4,
      "ability_options": [["TK-001", 2], ["TK-002", 4], ["TK-003", 6], ["TK-004", 8], ["TK-005", 10]],
      "text": "CHESSMAKER — Once per turn during your Main Phase, you may pay Energy to create one Construct Token: 2 Energy, PAWN; 4 Energy, KNIGHT; 6 Energy, BISHOP; 8 Energy, QUEEN; 10 Energy, KING."},
-    {"id": "SD03-LDR", "name": "FLAME NOLAN", "title": "THE ETERNAL PYRE", "set": "SD03", "ability": "CINDER SEAL",
+    {"id": "SD03-LDR", "name": "FLAME NOLAN", "title": "THE ETERNAL PYRE", "set": "SD03", "ability": "CINDER SEAL", "seals": 5,
      "ability_cost": 3,
-     "text": "CINDER SEAL — Once per turn during your Main Phase, you may pay 3 Energy to choose one: Choose 1 opposing Character. Exhaust it. It cannot become Ready during its controller's next RESTAND Phase. Or: Choose your opponent's Leader. It cannot attack during its controller's next turn."},
+     "text": "CINDER SEAL — Once per turn during your Main Phase, you may pay 3 Energy to choose one: Choose 1 opposing Character. Exhaust it. It cannot become Ready during its controller's next RESTAND Phase. Or: Exhaust this Leader and choose your opponent's Leader. It cannot attack during its controller's next turn."},
 ]
 
 DECK_NAMES = {"SD01": "Kappa Pilgrims Special Deck", "SD02": "Niko Stone Special Deck", "SD03": "Flame Nolan Special Deck"}
 
 NOTES = [
+    "Review 13/12/2026, Kappa buff (author request): every SD01 Character +1 ATK or +1 DEF and stronger On Entry effects (SQUIRE no discard, ENVOY -2, ARCHIVIST top 3, MANTLE +2, NIGHTFALL cost 4, DRAGON cost 5).",
+    "Review 13/12/2026 (M1, M4, M5): Seals 5 Kappa, 4 Niko, 5 Flame; Seals 5 for Flame after testing; CINDER SEAL Leader mode also Exhausts this Leader (Character mode unchanged, full M4 dropped Flame to 46%); FLAMEBOUND JAILER targets only Exhausted Characters.",
     "MAIN — prefix added to MAIN Techniques, as in every E0 Technique (text convention only).",
     "Keyword cards repeat the keyword at the start of the text, as in E0 (e.g. 'FORTIFY.').",
     "Leader ATK and Seals are not in the handovers: provisional 4 ATK / 5 Seals (same as THE VEILED REGENT) until the author decides.",
@@ -201,9 +203,9 @@ def main():
     leaders = []
     for L in LEADERS:
         rec = {"id": L["id"], "card_id": L["id"], "name": L["name"], "title": L["title"], "arch": ARCH,
-               "faction": FACTION, "clan": CLAN, "color": "VIOLET", "atk": 4, "seals": 5, "keywords": [],
+               "faction": FACTION, "clan": CLAN, "color": "VIOLET", "atk": 4, "seals": L["seals"], "keywords": [],
                "ability": L["ability"], "text": L["text"], "set": L["set"], "version": "0.1",
-               "provisional": ["atk", "seals"],
+               "provisional": ["atk"],
                "prints": [{"print_id": L["id"] + "-N", "finish": "NORMAL"},
                           {"print_id": L["id"] + "-VF", "finish": "FOIL"}]}
         for k in ("ability_cost", "ability_options"):

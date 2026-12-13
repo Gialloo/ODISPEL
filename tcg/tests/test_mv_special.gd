@@ -170,7 +170,7 @@ func test_sd01_entries() -> void:
 	ok(not g.on_field(low), "VEILSTEP DUELIST: rimanda in mano un costo 2")
 	var e := put(g, 1, "E0-031")
 	await play_ch(g, 0, "SD01-004")
-	ok(g.defense(e) == int(e.card()["def"]) - 1, "ABYSSAL ENVOY: -1 DEF")
+	ok(g.defense(e) == int(e.card()["def"]) - 2, "ABYSSAL ENVOY: -2 DEF")
 	g.players[0].hand.clear()
 	top(g, 0, ["SD01-016", "SD01-010"])
 	await play_ch(g, 0, "SD01-005")
@@ -180,14 +180,14 @@ func test_sd01_entries() -> void:
 
 func test_sd01_entries_2() -> void:
 	var g := new_game()
-	var ex := put(g, 1, "E0-031", false)
+	var ex := put(g, 1, "E0-034", false)
 	var rd := put(g, 1, "E0-032", true)
 	await play_ch(g, 0, "SD01-006")
 	ok(g.defense(ex) == int(ex.card()["def"]) - 2 and g.defense(rd) == int(rd.card()["def"]), "DUSKBLADE: -2 DEF all'Esausto")
 	var mine := put(g, 0, "SD01-004")
 	ag(g, 0).prefer = [mine]
 	var gu := await play_ch(g, 0, "SD01-007")
-	ok(g.defense(mine) == 4 and g.defense(gu) == 5, "BLACK MANTLE: +1 DEF a un altro, entra Esausto (FORTIFY spento)")
+	ok(g.defense(mine) == 5 and g.defense(gu) == 5, "BLACK MANTLE: +2 DEF a un altro, entra Esausto (FORTIFY spento)")
 	gu.ready = true
 	ok(g.defense(gu) == 6, "BLACK MANTLE: FORTIFY da Pronto")
 	var t := MVGame.CardInst.new(MVCards.card("SD01-013"), 0)
@@ -272,7 +272,7 @@ func test_dark_recall() -> void:
 	var nu = g.players[0].field.filter(func(x): return x.cid() == "SD01-002")
 	ok(nu.size() == 1 and not nu[0].ready and nu[0].via == "leader", "UMBRAL SQUIRE entra Esausto dall'abilità")
 	ok(not g.players[0].field.any(func(x): return x.inst == too_big), "costo più alto: non offerto")
-	ok(g.players[0].hand.size() == 2, "SQUIRE: pesca 1 e scarta 1 (mano 2)")
+	ok(g.players[0].hand.size() == 3, "SQUIRE: pesca 1 senza scartare (mano 3)")
 	ok(g.activatables(0).is_empty(), "una volta per turno")
 	# la stessa carta non può tornare e rientrare
 	var g2 := new_game()
@@ -443,6 +443,10 @@ func test_sd03_lockdown() -> void:
 	ag(g, 0).prefer = [ex]
 	await play_ch(g, 0, "SD03-006")
 	ok(ex.skip_ready == 1, "FLAMEBOUND JAILER: niente RESTAND")
+	var rd := put(g, 1, "E0-034", true)
+	ag(g, 0).prefer = [rd]
+	await play_ch(g, 0, "SD03-006")
+	ok(rd.skip_ready == 0, "M5: FLAMEBOUND JAILER non sceglie un Character Pronto")
 	var a := put(g, 1, "E0-032", true)
 	var b := put(g, 1, "E0-033", true)
 	ag(g, 0).prefer = [a, b]
@@ -475,9 +479,17 @@ func test_cinder_seal_and_silence() -> void:
 	ok(acts.has("L:seal_char") and acts.has("L:seal_leader"), "CINDER SEAL: due modi")
 	ok(await g.activate(0, "L:seal_char"), "modo Character")
 	ok(not t.ready and t.skip_ready == 1 and g.players[0].energy() == 7, "Esaurito, bloccato, 3 Energia")
+	ok(g.players[0].leader.ready, "M4: il modo Character non Esaurisce il Leader")
+	var g4 := new_game("SD03")
+	put(g4, 1, "E0-034", true)
+	g4.players[0].leader.ready = false
+	var ids4: Array = g4.activatables(0).map(func(x): return x["id"])
+	ok(ids4.has("L:seal_char") and not ids4.has("L:seal_leader"), "M4: con il Leader Esausto resta solo il modo Character")
+	ok(int(MVCards.leader("SD01-LDR")["seals"]) == 5 and int(MVCards.leader("SD02-LDR")["seals"]) == 4 and int(MVCards.leader("SD03-LDR")["seals"]) == 5, "M1: Sigilli 5 / 4 / 5")
 	ok(g.activatables(0).is_empty(), "una volta per turno (nessun'altra abilità in campo)")
 	var g2 := new_game("SD03")
 	await g2.activate(0, "L:seal_leader")
+	ok(not g2.players[0].leader.ready, "M4: il modo Leader Esaurisce il proprio Leader")
 	var L: MVGame.Leader = g2.players[1].leader
 	g2.turn = 4
 	g2.active = 1
