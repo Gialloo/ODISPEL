@@ -354,9 +354,12 @@ func _special(g: MVGame, p: int, hand: Array) -> bool:
 		if aid == "L:recall":
 			var best = null
 			for u in pl.field:
-				if MVCards.is_token(u.card()) or u.ready:
+				if MVCards.is_token(u.card()):
 					continue
-				if pl.hand.any(func(x): return x.card["type"] == "CH" and int(x.card["cost"]) <= int(u.card()["cost"])):
+				var lim := int(u.card()["cost"])
+				# Esausto: basta una sostituta; Pronto: solo se la sostituta costa uguale (nuovo On Entry senza perdere campo)
+				var need := 0 if not u.ready else lim
+				if pl.hand.any(func(x): return x.card["type"] == "CH" and int(x.card["cost"]) <= lim and int(x.card["cost"]) >= need):
 					if best == null or _recall_score(g, p, u) > _recall_score(g, p, best):
 						best = u
 			if best == null:

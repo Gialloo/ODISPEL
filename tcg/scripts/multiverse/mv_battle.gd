@@ -1137,7 +1137,7 @@ func _build_side() -> void:
 				if seen.has(o[1].cid()):
 					continue
 				seen[o[1].cid()] = true
-				var label := "%s %s (%d E)" % [(tr("BLOCK %d ·") % int(o[1].card["block"])) if o[0] == "BLOCK" else (tr("QUICK ·") if o[0] == "QUICK" else tr("REACTION ·")), o[1].card["name"], int(o[1].card["cost"])]
+				var label := "%s %s (%d E)" % [(tr("BLOCK %d ·") % int(o[1].card["block"])) if o[0] == "BLOCK" else (tr("QUICK ·") if o[0] == "QUICK" else tr("REACTION ·")), o[1].card["name"], (0 if o[0] == "BLOCK" and o[1].card.get("timing") != "REACTION" else int(o[1].card["cost"]))]
 				_btn(label, func(): _answer(oo))
 			_btn(tr("Pass"), func(): _answer(null), true)
 		"order_top":
