@@ -366,8 +366,8 @@ func _build_play() -> void:
 		for i in mine.size():
 			var di := i
 			var md: Dictionary = mine[i]
-			var leader_id := String(md.get("leader", "E0-L01"))
-			own_grid.add_child(_deck_option("CUSTOM", String(md.get("name", tr("My deck"))), leader_id, di == sel_custom, func():
+			var custom_leader_id := String(md.get("leader", "E0-L01"))
+			own_grid.add_child(_deck_option("CUSTOM", String(md.get("name", tr("My deck"))), custom_leader_id, di == sel_custom, func():
 				sel_custom = di
 				UIKit.sfx("click")
 				_build_play(), cell_w))
