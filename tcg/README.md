@@ -212,6 +212,17 @@ Test shader e verifica runtime Godot 4.7.2 ancora da eseguire; controllare in pa
 
 Verifica visiva, shader e prestazioni su Godot 4.7.2 ancora da eseguire.
 
+## Versione 2.4 (13/12/2026): feedback di pescata, rivelazione e combattimento
+
+- La pescata mostra una scia luminosa dal mazzo alla carta appena entrata in mano, con un impulso discreto sul punto di arrivo. La carta resta utilizzabile secondo le normali regole e tempistiche.
+- Le carte giocate dalla CPU (Tecniche, Equipaggiamenti e REACTION mostrate in anteprima) ricevono una scansione luminosa e un accento agli angoli durante la rivelazione.
+- Gli attacchi mostrano una traiettoria energetica direzionale che anticipa il punto d'impatto; l'effetto è applicato sia agli attacchi del giocatore sia a quelli della CPU.
+- La distruzione conserva il proprio stile deterministico per carta e aggiunge un breve segnale comune di rottura, senza cambiare l'esito.
+- Evocazione, impatto e manifestazione mantengono le sequenze esistenti, ora coordinate con il nuovo linguaggio visivo.
+- Tutti gli effetti rispettano il livello animazioni e la velocità selezionati; nessuna modifica a regole, bersagli, costi, priorità o risoluzione.
+
+Verifica visiva, runtime Godot 4.7.2 e prestazioni su dispositivi reali ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
