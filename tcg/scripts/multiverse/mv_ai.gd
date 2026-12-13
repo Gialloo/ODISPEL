@@ -135,6 +135,8 @@ func _one_action(g: MVGame, p: int) -> bool:
 			if not free.is_empty():
 				free.sort_custom(func(a, b): return g.atk(a) * 10 + g.defense(a) > g.atk(b) * 10 + g.defense(b))
 				return g.play_equipment(p, inst, free[0])
+	if await _special(g, p, hand):                      # 3b. Special Deck DARK MOLA: Tecniche e abilità
+		return true
 	for inst in hand:                                   # 4. Hand of Smoke
 		if inst.card["id"] == "E0-080" and not g.players[o].hand.is_empty() and g.can_play(p, inst) and _affordable(g, p, int(inst.card["cost"])):
 			return await g.play_technique(p, inst, [])
@@ -270,9 +272,102 @@ func choose_targets(g: MVGame, p: int, key: String, options: Array, n: int) -> A
 			o.sort_custom(func(a, b): return unit_value(a) > unit_value(b))
 		"replace":
 			o.sort_custom(func(a, b): return unit_value(a) < unit_value(b))
-		"debuff_atk":
-			o.sort_custom(func(a, b): return g.atk(a) > g.atk(b))
+		"debuff_atk", "lock", "destroy":
+			o.sort_custom(func(a, b): return g.atk(a) * 10 + unit_value(a) > g.atk(b) * 10 + unit_value(b))
+		"debuff_def":
+			o.sort_custom(func(a, b): return (0 if a.ready else 100) + unit_value(a) > (0 if b.ready else 100) + unit_value(b))
+		"buff_def":
+			o.sort_custom(func(a, b): return unit_value(a) > unit_value(b))
+		"bounce_own":
+			# Special Deck: rimanda in mano solo chi ha già attaccato (Esausto) e ha un ingresso utile; mai i token
+			o = o.filter(func(u): return not u.ready and not MVCards.is_token(u.card()) and int(u.card()["cost"]) <= g.players[p].energy())
+			if key == "bounce_own" and n > 1:
+				o = []                                  # NIGHT WITHOUT END: l'IA tiene i suoi in campo
+		"recall_return":
+			o.sort_custom(func(a, b): return _recall_score(g, p, a) > _recall_score(g, p, b))
 	return o.slice(0, n)
+
+
+## Special Deck: carte da mazzo, Scarto o mano. Prende la più costosa che può pagare presto; scarta la più cara.
+func choose_cards(g: MVGame, p: int, key: String, cards: Array, n: int) -> Array:
+	var o := cards.duplicate()
+	if key == "discard":
+		o.sort_custom(func(a, b): return int(a.card["cost"]) > int(b.card["cost"]))
+		return o.slice(0, n)
+	o.sort_custom(func(a, b): return int(a.card["cost"]) > int(b.card["cost"]))
+	return o.slice(0, n)
+
+
+## Quanto conviene ripescare un Character con DARK RECALL: Esausto (ha già attaccato), costo alto (sblocca di più).
+func _recall_score(g: MVGame, p: int, u) -> int:
+	return (100 if not u.ready else 0) + int(u.card()["cost"]) * 10 - (1000 if MVCards.is_token(u.card()) else 0)
+
+
+const SD_OPP_TECH := ["SD01-013", "SD03-010", "SD03-011"]
+
+
+## Special Deck DARK MOLA: usa Tecniche, abilità del Leader e dei Character. Euristica semplice, da rifinire.
+func _special(g: MVGame, p: int, hand: Array) -> bool:
+	var pl: MVGame.Player = g.players[p]
+	var o := g.opp(p)
+	for inst in hand:
+		var c: Dictionary = inst.card
+		var cid := String(c["id"])
+		if c["type"] != "TC" or not cid.begins_with("SD") or not g.can_play(p, inst) or not _affordable(g, p, int(c["cost"])):
+			continue
+		if cid in SD_OPP_TECH:
+			var opts := g.technique_options(p, c)
+			if cid == "SD03-010":
+				opts = opts.filter(func(u): return u.ready or u.skip_ready == 0)
+			if opts.is_empty():
+				continue
+			opts.sort_custom(func(a, b): return g.atk(a) * 10 + unit_value(a) > g.atk(b) * 10 + unit_value(b))
+			return await g.play_technique(p, inst, [opts[0]])
+		match cid:
+			"SD02-009":
+				if g.free_slots(p) >= 1:
+					return await g.play_technique(p, inst, [])
+			"SD02-010", "SD02-012":
+				if g.free_slots(p) >= 2:
+					return await g.play_technique(p, inst, [])
+			"SD01-014":
+				return await g.play_technique(p, inst, [])
+			"SD03-009", "SD03-012":
+				var en := pl.energy()
+				for x in pl.hand:
+					if x != inst and int(x.card["cost"]) > en - int(c["cost"]) and int(x.card["cost"]) <= en - int(c["cost"]) + 2:
+						return await g.play_technique(p, inst, [])
+			"SD03-013":
+				if g.players[o].field.size() >= 2:
+					return await g.play_technique(p, inst, [])
+			"SD01-015":
+				if g.players[o].field.any(func(u): return int(u.card()["cost"]) <= 4):
+					return await g.play_technique(p, inst, [])
+	var acts := g.activatables(p)
+	if acts.is_empty():
+		return false
+	acts.sort_custom(func(a, b): return int(a["cost"]) > int(b["cost"]))
+	for a in acts:
+		var aid := String(a["id"])
+		if not _affordable(g, p, int(a["cost"])):
+			continue
+		if aid == "L:recall":
+			var best = null
+			for u in pl.field:
+				if MVCards.is_token(u.card()) or u.ready:
+					continue
+				if pl.hand.any(func(x): return x.card["type"] == "CH" and int(x.card["cost"]) <= int(u.card()["cost"])):
+					if best == null or _recall_score(g, p, u) > _recall_score(g, p, best):
+						best = u
+			if best == null:
+				continue
+		if aid == "L:seal_char" and not g.players[o].field.any(func(u): return u.ready and g.atk(u) >= 3):
+			continue
+		if aid == "L:seal_leader" and g.activatables(p).any(func(x): return x["id"] == "L:seal_char") and g.players[o].field.any(func(u): return u.ready and g.atk(u) >= 3):
+			continue
+		if await g.activate(p, aid):
+			return true
+	return false
 
 
 func order_top(g: MVGame, p: int, two: Array):

@@ -66,11 +66,21 @@ func main_phase(g: MVGame, p: int) -> void:
 				await g.play_technique(p, a["card"], a.get("targets", []))
 			"attack":
 				await g.declare_attack(p, a["attacker"], a["target"])
+			"ability":                                  # Special Deck: abilità attivabili (Leader, Character, Equipment)
+				await g.activate(p, String(a.get("id", "")))
 
 
 func choose_targets(g: MVGame, p: int, key: String, options: Array, n: int) -> Array:
 	var r = await ask({"kind": "targets", "options": options, "n": n, "key": key, "optional": true})
 	return r if r is Array else []
+
+
+## Special Deck: sceglie fra carte che non sono sul tavolo (cima del mazzo, Scarto, mano).
+func choose_cards(g: MVGame, p: int, key: String, cards: Array, n: int) -> Array:
+	var r = await ask({"kind": "card_pick", "key": key, "cards": cards, "n": n, "optional": key != "discard"})
+	if r == null:
+		return []
+	return [r] if not (r is Array) else r
 
 
 func order_top(g: MVGame, p: int, two: Array):

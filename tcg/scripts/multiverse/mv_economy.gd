@@ -53,7 +53,7 @@ static func state() -> Dictionary:
 	for k in ["gold", "gems", "shards"]:
 		if not s.has(k):
 			s[k] = {"gold": START_GOLD, "gems": START_GEMS, "shards": 0}[k]
-	for k in ["coll", "variants", "structure", "decks", "seen"]:
+	for k in ["coll", "variants", "structure", "decks", "seen", "prints", "products"]:   # prints/products: Special Deck
 		if not s.has(k):
 			s[k] = [] if k == "decks" else {}
 	if ALPHA and not s.has("alpha_grant"):
@@ -117,7 +117,8 @@ static func add_cards(items: Array) -> Array:
 
 static func _pool(rarity: String) -> Array:
 	MVCards.load_all()
-	return MVCards.cards.values().filter(func(c): return String(c["rarity"]) == rarity)
+	# solo Expansion 0: le carte dei Special Deck si ottengono dai loro prodotti, non dai Booster
+	return MVCards.cards.values().filter(func(c): return String(c["rarity"]) == rarity and String(c.get("set", "E0")) == "E0")
 
 
 static func _roll_top(rng: RandomNumberGenerator) -> String:
@@ -286,3 +287,82 @@ static func wallet_bar() -> HBoxContainer:
 		hb.add_child(UIKit.currency_chip(it[0], it[1], it[2]))
 	hb.name = "Wallet"
 	return hb
+
+
+# ------------------------------------------------------------------ Special Deck DARK MOLA (Handover 15)
+# Quattro prodotti indipendenti (SD-PROD-01..03 e il Mega Pack). Il Mega Pack contiene i tre prodotti:
+# stesse carte, stessi id, stesse stampe FOIL dei Leader; non è un quarto mazzo.
+# Prezzi, sconti e limiti non sono decisi: restano vuoti nei dati (price) finché l'autore non li sceglie.
+# Con il prezzo vuoto il prodotto si ottiene solo nella Closed Alpha (ALPHA), gratis, per provarlo.
+
+static func product_price(pid: String) -> Array:
+	var pr: Dictionary = MVCards.product(pid).get("price", {})
+	if pr.get("currency") == null or pr.get("amount") == null:
+		return []
+	return [String(pr["currency"]), int(pr["amount"])]
+
+
+static func product_copies(pid: String) -> int:
+	return int(state()["products"].get(pid, 0))
+
+
+static func print_copies(print_id: String) -> int:
+	return int(state()["prints"].get(print_id, 0))
+
+
+## Leader sceglibile: quelli di E0 sempre, quelli dei Special Deck se ne possiedi una stampa.
+static func owns_leader(lid: String) -> bool:
+	var ld := MVCards.leader(lid)
+	if ld.is_empty():
+		return false
+	if String(ld.get("set", "E0")) == "E0":
+		return true
+	for pr in ld.get("prints", []):
+		if print_copies(String(pr["print_id"])) > 0:
+			return true
+	return false
+
+
+static func can_acquire(pid: String) -> bool:
+	var p := MVCards.product(pid)
+	if p.is_empty():
+		return false
+	var pr := product_price(pid)
+	if pr.is_empty():
+		return ALPHA
+	return int(state().get(pr[0], 0)) >= int(pr[1])
+
+
+## Compra (o, in Alpha e senza prezzo, ottiene) un prodotto. Le copie in più si sommano alla Collezione per id:
+## nessuna voce doppia, gli extra si possono convertire in Shards come sempre.
+static func acquire_product(pid: String) -> bool:
+	if not can_acquire(pid):
+		return false
+	var pr := product_price(pid)
+	if not pr.is_empty() and not _pay(pr[0], pr[1]):
+		return false
+	_grant_product(pid)
+	save()
+	return true
+
+
+static func _grant_product(pid: String) -> void:
+	var p := MVCards.product(pid)
+	var s := state()
+	s["products"][pid] = product_copies(pid) + 1
+	for sub in p.get("contains", []):
+		_grant_product(String(sub))
+	for pr in p.get("leader_prints", []):
+		s["prints"][pr] = print_copies(String(pr)) + 1
+	var did = p.get("deck")
+	if did == null:
+		return
+	var d := MVCards.deck(String(did))
+	var items: Array = []
+	for cid in d["cards"]:
+		items.append({"id": cid})
+	add_cards(items)
+	# il mazzo pronto compare fra «I miei mazzi» (una volta sola)
+	var dn := String(d["name"])
+	if not decks().any(func(x): return String(x.get("name", "")) == dn):
+		save_deck({"name": dn, "leader": String(d["leader"]), "cards": (d["cards"] as Array).duplicate()})

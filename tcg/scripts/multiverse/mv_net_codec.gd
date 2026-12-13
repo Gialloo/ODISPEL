@@ -118,6 +118,10 @@ static func validate(g: MVGame, p: int, req: Dictionary, v) -> String:
 			return "" if String(v) in ["COUNTER", "SPIKES"] else "bad counter"
 		"order_top":
 			return "" if _in(v, req.get("cards", [])) else "bad card"
+		"card_pick":                                # Special Deck: carte fuori dal tavolo
+			if v == null:
+				return "" if bool(req.get("optional", true)) else "pick required"
+			return "" if _in(v, req.get("cards", [])) else "bad card"
 		"hand_pick":
 			if not (v is Array):
 				return "array expected"
@@ -167,5 +171,8 @@ static func validate(g: MVGame, p: int, req: Dictionary, v) -> String:
 					if a == null or not (_in(a, g.players[p].field) or a == g.players[p].leader):
 						return "attacker not yours"
 					return "" if _in(v.get("target"), g.attack_targets(p, a)) else "illegal attack target"
+				"ability":                              # Special Deck: abilità attivabili
+					var aid := String(v.get("id", ""))
+					return "" if g.activatables(p).any(func(x): return x["id"] == aid) else "illegal ability"
 			return "unknown main action"
 	return "unknown request"

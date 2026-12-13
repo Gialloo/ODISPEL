@@ -135,6 +135,8 @@ func _run() -> void:
 	# copertura: ogni carta di E0 con un testo deve comparire in almeno una prova
 	var missing: Array = []
 	for c in MVCards.cards.values():
+		if String(c.get("set", "E0")) != "E0":   # le carte dei Special Deck hanno la loro prova: tests/test_mv_special.gd
+			continue
 		if String(c.get("text", "")) != "" and not covered.has(String(c["id"])):
 			missing.append(String(c["id"]))
 	_cur = "copertura"

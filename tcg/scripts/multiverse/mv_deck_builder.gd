@@ -62,7 +62,7 @@ func _build() -> void:
 	var row := HBoxContainer.new()
 	row.position = Vector2(16, 76)
 	row.add_theme_constant_override("separation", 6)
-	for lid in ["E0-L01", "E0-L02", "E0-L03"]:
+	for lid in MVCards.leader_ids(MVEconomy.owns_leader):   # i Leader dei Special Deck solo se posseduti
 		var ld := MVCards.leader(lid)
 		var l2: String = lid
 		var b := UIKit.button(MVCards.name(ld), _set_leader.bind(l2), Vector2(0, 40), 15)
