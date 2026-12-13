@@ -40,7 +40,12 @@ func play(name: String, pitch: float = 1.0) -> void:
 	var vol := 0.8
 	var prof = get_node_or_null("/root/Profile")
 	if prof != null and prof.pd != null:
-		vol = float(prof.settings().get("sfx_volume", 0.8))
+		var settings: Dictionary = prof.settings()
+		if not bool(settings.get("audio", true)):
+			return
+		vol = float(settings.get("sfx_volume", 0.8)) * float(settings.get("master_volume", 0.8))
+	if vol <= 0.001:
+		return
 	var p: AudioStreamPlayer = _players[_next]
 	_next = (_next + 1) % _players.size()
 	p.stream = _streams[name]
