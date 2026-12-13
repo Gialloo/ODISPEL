@@ -96,7 +96,7 @@ SD03 = [
      "When this Character enters the Field, gain 1 Energy."),
     ("SD03-002", "ASHEN SENTINEL", 3, "C", "CH", 2, 3, 3, None, [], ["SWORDSMAN"],
      "When this Character enters the Field, choose 1 opposing Character. It gets -1 ATK until the end of the turn."),
-    ("SD03-003", "EMBER SYPHONER", 3, "UC", "CH", 3, 2, 3, None, [], ["MAGE", "SPIRIT"],
+    ("SD03-003", "EMBER SYPHONER", 3, "UC", "CH", 3, 2, 4, None, [], ["MAGE", "SPIRIT"],
      "When this Character enters the Field, if your opponent controls an Exhausted Character, gain 1 Energy."),
     ("SD03-004", "DARK MOLA PYREKEEPER", 3, "C", "CH", 3, 2, 4, None, [], ["MAGE"],
      "When this Character enters the Field, choose 1 opposing Character. It gets -2 ATK until the end of the turn."),
