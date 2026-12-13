@@ -117,6 +117,45 @@ static func box(bg: Color, border: Color = Color(0, 0, 0, 0), radius: int = 10, 
 	return s
 
 
+## Superfici premium: metallo satinato, profondità controllata e accento cromatico leggibile.
+static func premium_surface(bg: Color, accent: Color = GOLD, radius: int = 16, emphasis: bool = false) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = Color(accent, 0.68 if emphasis else 0.38)
+	s.set_border_width_all(2 if emphasis else 1)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = 16
+	s.content_margin_right = 16
+	s.content_margin_top = 12
+	s.content_margin_bottom = 12
+	s.anti_aliasing = true
+	s.shadow_color = Color(accent, 0.18 if emphasis else 0.09)
+	s.shadow_size = 13 if emphasis else 8
+	s.shadow_offset = Vector2(0, 4)
+	return s
+
+
+## Pulsante premium riutilizzabile: contrasto alto, oro riservato all'azione primaria.
+static func premium_button(text: String, cb: Callable, min_size: Vector2 = Vector2(220, 56), font_size: int = 22, accent: Color = GOLD, primary: bool = false) -> Button:
+	var b := button(text, cb, min_size, font_size)
+	b.add_theme_font_override("font", font("bold"))
+	var normal := premium_surface(Color("111923", 0.98), accent, 12, primary)
+	var hover := premium_surface(Color("1B2938", 1.0), accent.lightened(0.24), 12, true)
+	var pressed := premium_surface(Color("0A111A", 1.0), accent, 12, true)
+	pressed.content_margin_top += 2
+	pressed.content_margin_bottom -= 2
+	var disabled := premium_surface(Color("10151D", 0.82), Color("596474", 0.55), 12, false)
+	disabled.shadow_size = 0
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("disabled", disabled)
+	b.add_theme_color_override("font_color", TEXT if not primary else Color("FFF7E5"))
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", accent.lightened(0.35))
+	return b
+
+
 ## Pulsante a strati: fondo, bordo, ombra che lo solleva. Hover = alone azzurro, premuto = si abbassa e diventa oro.
 static func btn_box(state: String, radius: int = 12) -> StyleBoxFlat:
 	var s: StyleBoxFlat
