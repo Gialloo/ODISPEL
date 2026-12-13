@@ -783,14 +783,8 @@ func _show_big() -> void:
 	var kws: Array = c.get("keywords", []).duplicate()
 	if int(c.get("block", -1)) > 0:
 		kws.append("BLOCK")
-	for kw in kws:
-		var box := PanelContainer.new()
-		box.add_theme_stylebox_override("panel", UIKit.box(Color(ac.darkened(0.75), 0.95), Color(ac, 0.7), 8, 1))
-		var kl := UIKit.label("%s — %s" % [MVCards.term(String(kw)), tr("KW_" + String(kw))], 17, Color(1, 0.95, 0.8))
-		kl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		kl.custom_minimum_size = Vector2(pw - 16, 0)
-		box.add_child(kl)
-		vb.add_child(box)
+	if not kws.is_empty():
+		vb.add_child(_kw_chips(kws, ac, 17, pw - 16))
 	# effetto
 	var txt := MVCards.text(c)
 	if txt != "":
@@ -1637,18 +1631,8 @@ func _layout_viewer(left_w: float, bottom: float) -> void:
 	var kws: Array = cd.get("keywords", []).duplicate()
 	if int(cd.get("block", -1)) > 0:
 		kws.append("BLOCK")
-	for kw in kws:
-		var kl := RichTextLabel.new()
-		kl.bbcode_enabled = true
-		kl.fit_content = true
-		kl.scroll_active = false
-		kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		kl.custom_minimum_size = Vector2(pw, 0)
-		kl.add_theme_font_size_override("normal_font_size", 13)
-		kl.add_theme_font_size_override("bold_font_size", 13)
-		kl.add_theme_font_override("bold_font", UIKit.font("bold"))
-		kl.text = "[color=#%s][b]%s[/b][/color] %s" % [ac.lightened(0.5).to_html(false), MVCards.term(String(kw)), tr("KW_" + String(kw))]
-		vb.add_child(kl)
+	if not kws.is_empty():
+		vb.add_child(_kw_chips(kws, ac, 13, pw, false))   # riquadro laterale passivo: la spiegazione è sulla carta col mouse
 	var txt := MVCards.text(cd)
 	if txt != "":
 		var el := UIKit.label(txt, 14, Color(0.95, 0.95, 1.0))
@@ -2265,3 +2249,43 @@ func _net_lost(reason: String, won := false) -> void:
 	hb.add_child(UIKit.button(tr("Online lobby"), func(): UIKit.go(get_tree(), "mv_online"), Vector2(220, 60)))
 	hb.add_child(UIKit.button("Menu", func(): UIKit.go(get_tree(), "menu"), Vector2(180, 60)))
 	vb.add_child(hb)
+
+
+## Parole chiave come gettoni col solo nome (richiesta dell'autore, 13/12/2026: più spazio all'illustrazione).
+## La spiegazione compare solo se ci passi sopra col mouse o la tocchi; un secondo tocco la richiude.
+func _kw_chips(kws: Array, ac: Color, fs: int, width: float, clickable := true) -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	if not clickable:
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var flow := HFlowContainer.new()
+	flow.custom_minimum_size = Vector2(width, 0)
+	if not clickable:
+		flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 4)
+	col.add_child(flow)
+	var help := UIKit.label("", fs, Color(1, 0.95, 0.8))
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.custom_minimum_size = Vector2(width, 0)
+	help.visible = false
+	for kw in kws:
+		var k := String(kw)
+		var line := "%s — %s" % [MVCards.term(k), tr("KW_" + k)]
+		var b := Button.new()
+		b.text = MVCards.term(k)
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_filter = Control.MOUSE_FILTER_STOP if clickable else Control.MOUSE_FILTER_IGNORE
+		b.tooltip_text = line
+		b.add_theme_font_override("font", UIKit.font("bold"))
+		b.add_theme_font_size_override("font_size", fs)
+		b.add_theme_color_override("font_color", Color(1, 0.93, 0.7))
+		b.add_theme_stylebox_override("normal", UIKit.box(Color(ac.darkened(0.7), 0.95), Color(0.86, 0.69, 0.36, 0.9), 6, 1))
+		b.add_theme_stylebox_override("hover", UIKit.box(Color(ac.darkened(0.5), 0.95), Color(1, 0.9, 0.62), 6, 1))
+		b.add_theme_stylebox_override("pressed", UIKit.box(Color(ac.darkened(0.4), 0.95), Color(1, 0.9, 0.62), 6, 2))
+		b.pressed.connect(func() -> void:
+			help.visible = not (help.visible and help.text == line)
+			help.text = line)
+		flow.add_child(b)
+	col.add_child(help)
+	return col
