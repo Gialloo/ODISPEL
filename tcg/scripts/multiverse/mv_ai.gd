@@ -11,6 +11,7 @@ const MAIN_BUFF := ["E0-016", "E0-017", "E0-020", "E0-021", "E0-023", "E0-050"]
 var econ := "ADAPTIVE"
 var reserve_block := true
 var think_delay := 0.0          # seconds between actions when a human is watching
+var expert := false             # CPU Esperta (13/12/2026): guarda il turno dopo (colpo di grazia e minaccia avversaria)
 
 
 func _init(e: String = "ADAPTIVE") -> void:
@@ -168,12 +169,42 @@ func guard_stance(g: MVGame, p: int) -> bool:
 	return false
 
 
+## Quanti colpi al Champion di `p` può portare l'avversario nel suo prossimo turno (tutti i suoi Character tornano Pronti).
+func threat(g: MVGame, p: int) -> int:
+	var n := 0
+	var th := g.seal_threshold(g.players[p].leader)
+	for u in g.players[g.opp(p)].field:
+		if g.atk(u) >= th and u.skip_ready == 0:
+			n += 1
+	if g.players[g.opp(p)].leader.base_atk() >= th:
+		n += 1
+	return n
+
+
+## Quanti dei miei attaccanti Pronti possono rompere un Sigillo adesso.
+func my_hits(g: MVGame, p: int) -> int:
+	var L = g.players[g.opp(p)].leader
+	var n := 0
+	for a in g.players[p].field:
+		if a.ready and L in g.attack_targets(p, a) and g.atk(a) + _est_bonus(g, a, L) >= g.seal_threshold(L):
+			n += 1
+	return n
+
+
 func best_attack(g: MVGame, p: int) -> Array:
 	var pl: MVGame.Player = g.players[p]
 	var best: Array = []
 	var attackers: Array = pl.field.filter(func(u): return u.ready)
 	if pl.leader.ready and not guard_stance(g, p):
 		attackers.append(pl.leader)
+	var lethal := false
+	var danger := false
+	if expert:
+		var oL = g.players[g.opp(p)].leader
+		lethal = my_hits(g, p) + (1 if pl.leader.ready else 0) > oL.seals
+		danger = not lethal and threat(g, p) > pl.leader.seals
+		if danger:      # in pericolo: chi protegge il Champion resta Pronto
+			attackers = attackers.filter(func(u): return u.is_leader or not g.has_kw(u, "INTERCEPT"))
 	for a in attackers:
 		for t in g.attack_targets(p, a):
 			var est := g.atk(a) + _est_bonus(g, a, t)
@@ -182,12 +213,18 @@ func best_attack(g: MVGame, p: int) -> Array:
 				if est < g.seal_threshold(t):
 					continue
 				v = 106.0 if t.seals == 0 else 4.0
+				if lethal:
+					v += 60.0
+				elif danger:
+					v = 1.0 if t.seals > 0 else v
 				if g.counter_kills(t, a):
 					v -= unit_value(a) * 0.7
 			else:
 				if est < g.defense(t):
 					continue
 				v = unit_value(t) + 1
+				if danger and g.atk(t) >= g.seal_threshold(pl.leader):
+					v += 6.0      # togli di mezzo chi minaccia il tuo Champion
 				if g.counter_kills(t, a):
 					v -= unit_value(a) * 0.9
 			if best.is_empty() or v > best[0]:

@@ -151,6 +151,7 @@ func _ready() -> void:
 	human = MVHuman.new()
 	ai = MVAI.new({"easy": "BALANCED", "normal": "ADAPTIVE", "hard": "ADAPTIVE"}.get(difficulty, "ADAPTIVE"))
 	ai.reserve_block = difficulty != "easy"
+	ai.expert = difficulty == "hard"     # Difficile = CPU Esperta (vince il 54% contro la normale a parità di mazzo)
 	ai.think_delay = 0.9 / maxf(0.25, UIKit.profile().anim_speed())
 	if hotseat:
 		agents = [human, MVHuman.new()]
