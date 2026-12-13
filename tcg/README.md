@@ -181,6 +181,15 @@ Verifica runtime e screenshot Godot ancora da eseguire.
 
 Verifica visiva su dispositivi reali e test Godot ancora da eseguire.
 
+## Versione 2.1 (13/12/2026): pulsanti e pannello azioni su schermi bassi
+
+- Il contenuto del pannello azioni ora usa la stessa larghezza del viewport scorrevole: i pulsanti non eccedono più il VBox e non rischiano di essere tagliati lateralmente.
+- Sotto i 520 px di altezza, i testi dei pulsanti usano una dimensione leggermente più contenuta per ridurre le etichette troncate.
+- Il pulsante FINE TURNO mantiene un'area tattile ampia, con altezza e corpo del testo adattati agli schermi bassi.
+- Le azioni e le regole non cambiano.
+
+Verifica runtime Godot e controllo su dispositivo reale ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
