@@ -153,18 +153,34 @@ func _reveal_leaders(pid: String) -> void:
 		for pr2 in MVCards.product(String(sub)).get("leader_prints", []):
 			lids.append(String(pr2).trim_suffix("-VF"))
 	var vs := get_viewport_rect().size
+	var compact := vs.x < 900.0
+	var cols := mini(3, lids.size())
+	var cw := minf(300.0, (vs.x - 80.0 - 20.0 * maxf(0, cols - 1)) / maxf(1, cols))
+	if compact:
+		cw = minf(180.0, (vs.x - 48.0) * 0.5)
+	var sz := Vector2(cw, cw * 1.4)
 	var ov := ColorRect.new()
-	ov.color = Color(0.02, 0.01, 0.06, 0.92)
+	ov.color = Color(0.02, 0.01, 0.06, 0.94)
 	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(ov)
-	var t := UIKit.title(String(p["display_name"]).to_upper(), 34)
+	var t := UIKit.title(String(p["display_name"]).to_upper(), 24 if compact else 34)
 	t.position = Vector2(0, 24)
 	t.size = Vector2(vs.x, 50)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ov.add_child(t)
-	var cw := minf(300.0, (vs.x - 80) / maxf(1, lids.size()) - 20)
-	var sz := Vector2(cw, cw * 1.4)
+	var card_parent: Control = ov
 	var x0 := vs.x * 0.5 - (lids.size() * (sz.x + 20) - 20) * 0.5
+	if compact:
+		var scroll := ScrollContainer.new()
+		scroll.position = Vector2(0, 88)
+		scroll.size = Vector2(vs.x, sz.y + 24)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		ov.add_child(scroll)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		scroll.add_child(row)
+		card_parent = row
 	for i in lids.size():
 		var u := MVGame.Leader.new()
 		u.card_data = MVCards.leader(String(lids[i]))
@@ -173,28 +189,35 @@ func _reveal_leaders(pid: String) -> void:
 		cv.interactive = false
 		cv.variant = true
 		cv.setup_unit(null, u, sz)
-		cv.position = Vector2(x0 + i * (sz.x + 20), 96)
-		ov.add_child(cv)
+		if compact:
+			cv.custom_minimum_size = sz
+		else:
+			cv.position = Vector2(x0 + i * (sz.x + 20), 96)
+		card_parent.add_child(cv)
 		MVFx.attach_aura(cv, String(lids[i])).boost = 0.6
 		cv.modulate.a = 0.0
 		cv.create_tween().tween_property(cv, "modulate:a", 1.0, 0.5).set_delay(0.25 * i)
-	var info := UIKit.label(tr("FOIL Leader unlocked · 40 cards in the Collection · deck ready in My decks") if lids.size() == 1 else tr("3 FOIL Leaders unlocked · 120 cards in the Collection · decks ready in My decks"), 18, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER)
-	info.position = Vector2(0, 96 + sz.y + 24)
-	info.size = Vector2(vs.x, 30)
+	var info := UIKit.label(tr("FOIL Leader unlocked · 40 cards in the Collection · deck ready in My decks") if lids.size() == 1 else tr("3 FOIL Leaders unlocked · 120 cards in the Collection · decks ready in My decks"), 13 if compact else 18, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.position = Vector2(10 if compact else 0, 96 + sz.y + 24)
+	info.size = Vector2(vs.x - 20 if compact else vs.x, 48 if compact else 30)
 	ov.add_child(info)
-	var b := UIKit.button(tr("Continue"), func(): ov.queue_free(), Vector2(220, 56), 20)
-	b.position = Vector2(vs.x * 0.5 - 110, minf(vs.y - 70, 96 + sz.y + 66))
+	var b := UIKit.button(tr("Continue"), func(): ov.queue_free(), Vector2(220, 52), 18)
+	b.position = Vector2(vs.x * 0.5 - 110, vs.y - 66)
 	ov.add_child(b)
-
 
 func _build_boosters() -> void:
 	var viewport := get_viewport_rect().size
-	if viewport.x < 620.0:
+	if viewport.x < 900.0:
+		var stack_scroll := ScrollContainer.new()
+		stack_scroll.position = Vector2(16, 136)
+		stack_scroll.size = Vector2(viewport.x - 32, viewport.y - 144)
+		stack_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		body.add_child(stack_scroll)
 		var stack := VBoxContainer.new()
-		stack.position = Vector2(16, 136)
-		stack.size = Vector2(viewport.x - 32, viewport.y - 224)
+		stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		stack.add_theme_constant_override("separation", 14)
-		body.add_child(stack)
+		stack_scroll.add_child(stack)
 		stack.add_child(_booster_panel("standard", true))
 		stack.add_child(_booster_panel("premium", true))
 		var odds_mobile := UIKit.label(_odds_text(), 13, UIKit.MUTED)
@@ -418,7 +441,7 @@ func _open(kind: String) -> void:
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(overlay)
 	var viewport := get_viewport_rect().size
-	var cols := 2 if viewport.x < 620.0 else 4
+	var cols := 2 if viewport.x < 900.0 else 4
 	var rows := int(ceil(8.0 / float(cols)))
 	var gap := 10.0 if cols == 2 else 18.0
 	var card_w := minf(140.0, (viewport.x - 40.0 - gap * (cols - 1)) / float(cols))
