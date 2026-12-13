@@ -600,7 +600,7 @@ func test_store() -> void:
 
 
 func test_hand_block() -> void:
-	var want := {"SD01": [5, 1], "SD02": [8, 2], "SD03": [8, 2]}
+	var want := {"SD01": [8, 5], "SD02": [10, 2], "SD03": [11, 2]}
 	for sid in want:
 		var ones := 0
 		var twos := 0
@@ -614,7 +614,7 @@ func test_hand_block() -> void:
 	var att := put(g, 0, "E0-034", true)
 	var sq := hand(g, 1, "SD01-002")
 	var ke := hand(g, 1, "SD02-015")
-	var plain := hand(g, 1, "SD01-001")
+	var plain := hand(g, 1, "SD01-003")
 	g.players[1].temp_energy = 0
 	var c := MVGame.Combat.new()
 	c.attacker = att

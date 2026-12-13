@@ -168,10 +168,10 @@ NOTES = [
 
 # BLOCK dalla mano (richiesta dell'autore 13/12/2026, come i counter): si scarta la carta senza pagare Energia
 # quando il proprio Leader o Character è attaccato. Kappa 5 copie +1 e 1 da +2 (pesca molto); Niko e Flame 8 +1 e 2 +2.
-HAND_BLOCK = {
-    "SD01-002": 1, "SD01-016": 1, "SD01-015": 2,
-    "SD02-001": 1, "SD02-009": 1, "SD02-014": 1, "SD02-015": 2,
-    "SD03-001": 1, "SD03-009": 1, "SD03-014": 1, "SD03-015": 2,
+HAND_BLOCK = {   # 13/12 (autore): 12-14 copie per mazzo; Kappa 13, Niko 12, Flame 13 (misurato in simulazione)
+    "SD01-001": 1, "SD01-002": 1, "SD01-004": 1, "SD01-016": 2, "SD01-013": 2, "SD01-015": 2,
+    "SD02-001": 1, "SD02-009": 1, "SD02-014": 1, "SD02-016": 1, "SD02-015": 2,
+    "SD03-001": 1, "SD03-002": 1, "SD03-009": 1, "SD03-014": 1, "SD03-015": 2,
 }
 
 
