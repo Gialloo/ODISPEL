@@ -597,3 +597,31 @@ func test_store() -> void:
 	MVEconomy.ALPHA = false
 	ok(not MVEconomy.can_acquire("SD-PROD-01"), "senza prezzo e fuori Alpha non si compra")
 	MVEconomy.ALPHA = true
+
+
+func test_hand_block() -> void:
+	var want := {"SD01": [5, 1], "SD02": [8, 2], "SD03": [8, 2]}
+	for sid in want:
+		var ones := 0
+		var twos := 0
+		for id in MVCards.deck(sid)["cards"]:
+			var b = MVCards.card(String(id)).get("block")
+			if b != null and MVCards.card(String(id)).get("timing") != "REACTION":
+				ones += 1 if int(b) == 1 else 0
+				twos += 1 if int(b) == 2 else 0
+		ok(ones == want[sid][0] and twos == want[sid][1], "BLOCK dalla mano %s: %d da +1 e %d da +2" % [sid, ones, twos])
+	var g := new_game()
+	var att := put(g, 0, "E0-034", true)
+	var sq := hand(g, 1, "SD01-002")
+	var ke := hand(g, 1, "SD02-015")
+	var plain := hand(g, 1, "SD01-001")
+	g.players[1].temp_energy = 0
+	var c := MVGame.Combat.new()
+	c.attacker = att
+	c.att_player = 0
+	c.target = g.players[1].leader
+	var opts: Array = g.defender_options(c)
+	var insts: Array = opts.filter(func(o): return o[0] == "BLOCK").map(func(o): return o[1])
+	ok(sq in insts and ke in insts and not plain in insts, "BLOCK dalla mano: offerto anche senza Energia, solo sulle carte con BLOCK")
+	ok(g.reaction_cost(1, sq, c) == 0 and g.reaction_cost(1, ke, c) == 0, "BLOCK dalla mano: costa 0 Energia")
+	cov(["SD01-002", "SD02-015"])

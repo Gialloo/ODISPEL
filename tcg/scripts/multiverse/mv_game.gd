@@ -820,6 +820,8 @@ func family_count(p: int, fam: String, except = null) -> int:
 ## in difesa di un Personaggio degli Specchi che la porta.
 func reaction_cost(d: int, inst: CardInst, c: Combat) -> int:
 	var cost := int(inst.card["cost"])
+	if inst.card.get("timing") != "REACTION" and inst.card.get("block") != null and int(inst.card["block"]) > 0:
+		return 0   # BLOCK dalla mano: si scarta, non si paga
 	if inst.cid() == "E0-077" and not c.target.is_leader and c.target.equip != null \
 			and c.target.equip.cid() == "E0-098" and family_of(c.target.card()) == "MIRROR" \
 			and players[d].mirrors_turn != turn:
@@ -1218,6 +1220,8 @@ func defender_options(c: Combat) -> Array:
 			elif k["id"] == "E0-077" and not c.attacker.is_leader and not c.redirected:
 				if not redirect_options(c, false).is_empty():
 					options.append(["REACTION", inst])
+		elif k["timing"] != "REACTION" and int(k.get("block", 0) if k.get("block") != null else 0) > 0:
+			options.append(["BLOCK", inst])   # BLOCK dalla mano (Special Deck): si scarta senza pagare
 		elif k["type"] == "TC" and MVCards.has_kw(k, "QUICK") and not c.target.is_leader and int(k["cost"]) <= pl.energy():
 			options.append(["QUICK", inst])   # RAPIDA (regole 0.9): la Tecnica MAIN si gioca sul Character attaccato
 	return options

@@ -68,3 +68,11 @@ Applicato, con la misura dopo ogni passo (`tools/mv_sd_balance.gd -- 40`, 40 par
 
 Risultato: Kappa 75%, Niko 67%, Flame 53% sulle 440 partite di ciascuno (sfide dirette più E0). Tra loro: Kappa-Niko 60/50, Kappa-Flame 45/48, Niko-Flame 65/53 (prima percentuale col primo mazzo come P0).
 Turtlestick SD04: scheda rivista nella cartella del progetto, non implementato.
+
+### BLOCK dalla mano (richiesta dell'autore, 13/12/2026)
+Alcune carte già nei mazzi si possono scartare dalla mano, senza pagare Energia, quando il proprio Leader o Character è attaccato: l'attaccante ha -N ATK per quel combattimento. Usa la stessa risposta del BLOCK delle REACTION (una per attacco).
+- Kappa (6 copie): UMBRAL SQUIRE ×3 e UMBRAL BLADE ×2 BLOCK 1; NIGHT WITHOUT END ×1 BLOCK 2.
+- Niko (10): PAWNSMITH ×3, PAWN FORMATION ×3, PAWN'S ARMOR ×2 BLOCK 1; KNIGHT'S EDGE ×2 BLOCK 2.
+- Flame (10): CINDER APPRENTICE ×3, EMBER RESERVOIR ×3, CINDER ARMOR ×2 BLOCK 1; PYRE CHAINS ×2 BLOCK 2.
+
+Simulazione dopo (40 partite per verso): Kappa 74%, Niko 81%, Flame 65%. Tra loro: Niko-Kappa 68/62 (per Niko), Flame-Kappa 63/75 (per Flame), Niko-Flame 63/62 (per Niko). Contro E0 tutti salgono, perché i mazzi E0 hanno meno BLOCK.

@@ -156,6 +156,7 @@ LEADERS = [
 DECK_NAMES = {"SD01": "Kappa Pilgrims Special Deck", "SD02": "Niko Stone Special Deck", "SD03": "Flame Nolan Special Deck"}
 
 NOTES = [
+    "Hand BLOCK (author request 13/12/2026): some non-REACTION cards have block N; discard from hand at no Energy cost when attacked, attacker -N ATK. One defender response per attack, as for every BLOCK.",
     "Review 13/12/2026, Kappa buff (author request): every SD01 Character +1 ATK or +1 DEF and stronger On Entry effects (SQUIRE no discard, ENVOY -2, ARCHIVIST top 3, MANTLE +2, NIGHTFALL cost 4, DRAGON cost 5).",
     "Review 13/12/2026 (M1, M4, M5): Seals 5 Kappa, 4 Niko, 5 Flame; Seals 5 for Flame after testing; CINDER SEAL Leader mode also Exhausts this Leader (Character mode unchanged, full M4 dropped Flame to 46%); FLAMEBOUND JAILER targets only Exhausted Characters.",
     "MAIN — prefix added to MAIN Techniques, as in every E0 Technique (text convention only).",
@@ -165,8 +166,25 @@ NOTES = [
 ]
 
 
+# BLOCK dalla mano (richiesta dell'autore 13/12/2026, come i counter): si scarta la carta senza pagare Energia
+# quando il proprio Leader o Character è attaccato. Kappa 5 copie +1 e 1 da +2 (pesca molto); Niko e Flame 8 +1 e 2 +2.
+HAND_BLOCK = {
+    "SD01-002": 1, "SD01-016": 1, "SD01-015": 2,
+    "SD02-001": 1, "SD02-009": 1, "SD02-014": 1, "SD02-015": 2,
+    "SD03-001": 1, "SD03-009": 1, "SD03-014": 1, "SD03-015": 2,
+}
+
+
+def hand_block_text(n):
+    return ("BLOCK %d — When your Leader or a Character you control is attacked, you may discard this card from your hand "
+            "without paying its Energy Cost: the attacking Character gets -%d ATK for this combat.") % (n, n)
+
+
 def card_record(row, set_id):
     cid, name, copies, rar, typ, cost, atk, dfn, blk, kws, subs, text = row
+    if cid in HAND_BLOCK:
+        blk = HAND_BLOCK[cid]
+        text = text + " " + hand_block_text(blk)
     return {
         "id": cid, "card_id": cid, "print_id": cid + "-N", "name": name, "rarity": rar,
         "arch": ARCH, "faction": FACTION, "clan": CLAN, "type": typ, "subtypes": subs,
