@@ -109,5 +109,6 @@ Con le regole 0.3 (combattimento reciproco, contrattacco solo da Ready): stessi 
 |---|---|---|
 | Mulligan parziale | `choose_mulligan()`: si rimettono nel mazzo le carte scelte e se ne pescano altrettante, una volta | test_08_partial_mulligan |
 | DP «2D» | Si pescano 3 carte (`DRAW_DP_CARDS`) e se ne mette 1 in fondo al mazzo (`choose_bottom()`) | test_08_draw_dp_three_one_bottom |
+| Regole 1.2 | La PR 136 (regole 1.1) aveva tolto mulligan parziale e 2D da 3; l'autore ha scelto di tornare alle 0.8 il 13/12/2026 | test_08_partial_mulligan, test_08_draw_dp_three_one_bottom |
 | Sostituzione | Col campo pieno un Character si gioca al posto di uno proprio, che va negli scarti (non è distrutto: niente effetti «quando muore») | test_08_replace_when_field_full |
 | Champion «in guardia» | Regola invariata (il Champion con COUNTER contrattacca se è pronto, cioè se nel suo turno non ha attaccato). Cambia l'IA, che ora resta in guardia quando conviene, e il Tutorial lo spiega | simulazione |
