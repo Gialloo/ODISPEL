@@ -510,5 +510,6 @@
  "Use it": "Usalo",
  "Discard it": "Scartalo",
  "%s takes %s": "%s prende %s",
- "%s returns to hand": "%s torna in mano"
+ "%s returns to hand": "%s torna in mano",
+ "SPECIAL DECK": "SPECIAL DECK"
 }
