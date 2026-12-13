@@ -373,7 +373,9 @@ func _booster_panel(kind: String, compact: bool = false) -> PanelContainer:
 	vb.add_theme_constant_override("separation", 6)
 	p.add_child(vb)
 	vb.add_child(UIKit.label(tr("STANDARD BOOSTER") if kind == "standard" else tr("PREMIUM BOOSTER"), 22, col))
-	vb.add_child(UIKit.label(tr("Expansion 0 · 8 cards") + ("" if kind == "standard" else "\n" + tr("Same cards and odds, more premium variants")), 15, UIKit.TEXT))
+	var description := UIKit.label(tr("Expansion 0 · 8 cards") + ("" if kind == "standard" else "\n" + tr("Same cards and odds, more premium variants")), 15, UIKit.TEXT)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(description)
 	var price := "%d GOLD" % MVEconomy.BOOSTER_GOLD if kind == "standard" else "%d GEMS" % MVEconomy.BOOSTER_GEMS
 	var can := MVEconomy.gold() >= MVEconomy.BOOSTER_GOLD if kind == "standard" else MVEconomy.gems() >= MVEconomy.BOOSTER_GEMS
 	var b := UIKit.button(tr("Open") + " · " + price, func(): _open(kind), Vector2( minf(300.0, get_viewport_rect().size.x - 72.0) if compact else 300.0, 52), 20)
