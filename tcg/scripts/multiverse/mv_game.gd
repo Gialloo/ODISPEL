@@ -16,12 +16,12 @@ const DECK_MIN := 40
 const DECK_MAX := 40              # regole 0.7 (autore, 13/12/2026): mazzo a misura fissa, 40 carte
 const FIRST_PLAYER_SEAL_MALUS := 1 # regole 0.7: chi inizia mette da parte un Sigillo in meno (simulato: dal 66% al 50%)
 const GUARD_ENABLED := true
-const DRAW_DP_CARDS := 3           # regole 0.8: col DP «2D» si pescano 3 carte e se ne mette 1 in fondo al mazzo        # regole 0.7: Guardia dalla mano, attiva nella Closed Alpha per misurarla
+# «2D» pesca esattamente due carte: scelta approvata per il sistema dei Development Points.
 const MAX_COPIES := 3
 const TURN_LIMIT := 80
 const MAX_ENERGY := 10            # author, 11/12/2026: base Energy ramps 1..10
 ## Versione delle regole implementate (tcg/docs/CONTRADDIZIONI.md): i dispositivi in rete devono avere la stessa.
-const RULES_VERSION := "1.0"
+const RULES_VERSION := "1.1"
 
 static var _iid := 0
 
@@ -284,17 +284,6 @@ func take_turn(p: int) -> void:
 	draw(p, d)
 	if check_end():
 		return
-	if choice == "2D" and DRAW_DP_CARDS > 2:
-		draw(p, DRAW_DP_CARDS - 2)
-		if check_end():
-			return
-		var bot = await agents[p].choose_bottom(self, p)
-		if bot == null or not bot in pl.hand:
-			bot = pl.hand[pl.hand.size() - 1] if not pl.hand.is_empty() else null
-		if bot != null:
-			pl.hand.erase(bot)
-			pl.deck.append(bot)          # in fondo: si pesca dalla cima (pop_front)
-			ev({"t": "bottom", "p": p})
 	# B. RECHARGE (author's rule, 11/12/2026): max Energy grows by 1 each own turn up to
 	# MAX_ENERGY and refills; the DP Energy (1 or 2) is extra and lasts only this turn.
 	pl.max_energy = mini(pl.own_turns, MAX_ENERGY)
