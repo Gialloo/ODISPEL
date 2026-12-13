@@ -125,6 +125,7 @@ var rng := RandomNumberGenerator.new()
 var turn := 0                  # global turn (1 = first turn of the game)
 var active := 0
 var first := 0
+var max_turn := TURN_LIMIT      # le Sfide finiscono dopo un turno: oltre questo turno la partita è persa a tempo
 var phase := "setup"           # setup, develop, main, combat, end, over
 var once: Dictionary = {}      # "iid:key" -> global turn
 var wraith_hit: Dictionary = {}
@@ -207,11 +208,12 @@ func on_field(u) -> bool:
 
 
 ## Plays a whole game. Returns the result dictionary.
-func play() -> Dictionary:
-	await setup()
+func play(skip_setup := false) -> Dictionary:
+	if not skip_setup:                # le Sfide preparano la posizione da sole (MVChallenges.apply)
+		await setup()
 	while result.is_empty():
 		turn += 1
-		if turn > TURN_LIMIT:
+		if turn > TURN_LIMIT or turn > max_turn:
 			result = {"timeout": true}
 			break
 		await take_turn(active)

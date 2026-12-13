@@ -35,6 +35,9 @@ var _seed := 0
 var _replay_log: Array = []      # risposte date in questa partita: {k, v, t}
 var _replay_queue: Array = []    # risposte da rigiocare dopo un Annulla
 var _replaying := false
+var _watching := false          # replay dell'ultima partita (Profilo): le tue mosse si rigiocano da sole, con le animazioni
+var _challenge := ""             # Sfida in corso (MVChallenges): una posizione da risolvere in un turno
+var _arena := false              # partita dell'Arena: il risultato conta per la corsa (mv_modes)
 var _tutorial := false           # partita guidata (Tutorial): un consiglio alla prima occasione di ogni mossa
 var _tips_seen := {}
 var _ai_delay := 0.0
@@ -117,6 +120,21 @@ func _ready() -> void:
 	cpu_deck = MVCards.deck(cfg.get("mv_cpu_deck", "")) if cfg.has("mv_cpu_deck") else others[randi() % others.size()]
 	if undo_cpu != "":
 		cpu_deck = MVCards.deck(undo_cpu)
+	if cfg.get("mv_watch", null) is Dictionary:
+		var w: Dictionary = cfg["mv_watch"]
+		cfg.erase("mv_watch")
+		_watching = true
+		difficulty = String(w.get("difficulty", "normal"))
+		_seed = int(w.get("seed", 0))
+		_replay_queue = (w.get("log", []) as Array).duplicate(true)
+		my_deck = (w["my_deck"] as Dictionary).duplicate(true)
+		cpu_deck = (w["cpu_deck"] as Dictionary).duplicate(true)
+	_challenge = String(cfg.get("mv_challenge", ""))
+	_arena = bool(cfg.get("mv_arena", false))
+	if _challenge != "":
+		var cds: Array = MVChallenges.decks(_challenge)
+		my_deck = cds[0]
+		cpu_deck = cds[1]
 	hotseat = bool(cfg.get("mv_hotseat", false))
 	if cfg.get("mv_online", null) is Dictionary:
 		online = cfg["mv_online"]
@@ -170,8 +188,10 @@ func _ready() -> void:
 		if not hotseat:
 			if _seed == 0:
 				_seed = randi_range(1, 2000000000)
-			_replaying = not _replay_queue.is_empty()
+			_replaying = not _replay_queue.is_empty() and not _watching
 		g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, agents[1] if hotseat else ai], _seed)
+		if _challenge != "":
+			MVChallenges.apply(g, _challenge)
 		if _replaying:
 			_ai_delay = ai.think_delay
 			ai.think_delay = 0.0
@@ -193,7 +213,7 @@ func _ready() -> void:
 	UIKit.music("play", arena.bottom_faction if arena.bottom_faction != "" else "menu")   # tema della tua Fazione
 	_intro_lines()
 	if not auth:
-		g.play()
+		g.play(_challenge != "")
 
 
 # ------------------------------------------------------------------ voci dei Leader (bozza demo, §7-§8)
@@ -1119,6 +1139,15 @@ func _combat_text(c) -> String:
 # ------------------------------------------------------------------ input
 
 func _on_request(r: Dictionary, p: int = 0) -> void:
+	if _watching and p == HUMAN:
+		if not _replay_queue.is_empty():
+			var e: Dictionary = _replay_queue.pop_front()
+			var v = MVNetCodec.deref(g, e["v"])
+			req = {}
+			_dirty = true
+			get_tree().create_timer(0.8 / maxf(0.25, UIKit.profile().anim_speed())).timeout.connect(func(): human.answer(v))
+			return
+		_watching = false   # il replay è finito prima della partita: da qui si gioca
 	if _replaying and p == HUMAN:
 		var e: Dictionary = _replay_queue[0] if not _replay_queue.is_empty() else {}
 		if not e.is_empty() and String(e.get("k", "")) == String(r.get("kind", "")):
@@ -1166,6 +1195,32 @@ func _answer(v) -> void:
 	if not hotseat:
 		_replay_log.append({"k": _k, "v": MVNetCodec.ref(g, v), "t": g.turn})
 	(agents[HUMAN] if hotseat else human).answer(v)
+
+
+## Statistiche Multiverse (Profilo) e replay dell'ultima partita contro la CPU.
+func _record_mv(res: String) -> void:
+	var pd = UIKit.profile().pd
+	var st: Dictionary = pd.data.get("mv_stats", {})
+	for key in ["played", "wins", "losses", "draws", "first_played", "first_wins"]:
+		st[key] = int(st.get(key, 0))
+	st["played"] += 1
+	st[{"win": "wins", "loss": "losses"}.get(res, "draws")] += 1
+	if g.first == HUMAN:
+		st["first_played"] += 1
+		if res == "win":
+			st["first_wins"] += 1
+	for grp in [["per_leader", String(my_deck.get("leader", ""))], ["per_deck", String(my_deck.get("id", "custom"))]]:
+		var m: Dictionary = st.get(grp[0], {})
+		var row: Dictionary = m.get(grp[1], {"p": 0, "w": 0})
+		row["p"] = int(row["p"]) + 1
+		row["w"] = int(row["w"]) + (1 if res == "win" else 0)
+		m[grp[1]] = row
+		st[grp[0]] = m
+	pd.data["mv_stats"] = st
+	if online.is_empty() and not hotseat and not _replay_log.is_empty():
+		pd.data["mv_last_replay"] = {"seed": _seed, "log": _replay_log.duplicate(true), "difficulty": difficulty,
+			"my_deck": my_deck.duplicate(true), "cpu_deck": cpu_deck.duplicate(true), "result": res}
+	pd.save()
 
 
 ## Partita guidata: il consiglio giusto, una volta sola per tipo di mossa.
@@ -1912,6 +1967,20 @@ func _on_over(result: Dictionary) -> void:
 	if hotseat:
 		_hotseat_over(result)
 		return
+	if _watching:
+		_modal(tr("End of the replay."), [[tr("Menu"), func(): UIKit.go(get_tree(), "menu")]])
+		return
+	if _challenge != "":
+		var won := res == "win"
+		if won:
+			MVChallenges.mark_done(_challenge)
+		UIKit.sfx("win" if won else "lose")
+		_modal(tr("Challenge complete!") if won else tr("Challenge failed: the turn is over."),
+			[[tr("Challenges"), func(): UIKit.go(get_tree(), "mv_modes")], [tr("Retry"), func(): get_tree().reload_current_scene()]])
+		return
+	if _arena:
+		MVArena.record(res)
+	_record_mv(res)
 	var rew = UIKit.profile().pd.finish_match(res, difficulty, String(my_deck["leader"]))
 	var mv_rew := MVEconomy.reward(res)
 	if res != "draw":

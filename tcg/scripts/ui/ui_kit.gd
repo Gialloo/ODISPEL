@@ -29,6 +29,7 @@ const SCENES := {
 	"mv_season": "res://scenes/mv_season/mv_season.tscn",
 	"mv_leaders": "res://scenes/mv_leaders/mv_leaders.tscn",
 	"mv_story": "res://scenes/mv_story/mv_story.tscn",
+	"mv_modes": "res://scenes/mv_modes/mv_modes.tscn",
 }
 
 static var _theme: Theme

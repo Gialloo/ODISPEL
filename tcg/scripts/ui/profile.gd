@@ -53,3 +53,51 @@ func _ready() -> void:
 		right.add_child(h2)
 	var fw: Dictionary = P.pd.data.get("first_wins", {})
 	right.add_child(UIKit.label(tr("Bonus prima vittoria: Facile %s · Normale %s · Difficile %s") % [tr("sì") if fw.get("easy") else "—", tr("sì") if fw.get("normal") else "—", tr("sì") if fw.get("hard") else "—"], 16, UIKit.MUTED))
+	_mv_block()
+
+
+## Multiverse (13/12/2026): statistiche delle partite e replay dell'ultima partita contro la CPU.
+func _mv_block() -> void:
+	var vs := get_viewport_rect().size
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 14)
+	hb.position = Vector2(60, vs.y - 84)
+	add_child(hb)
+	hb.add_child(UIKit.button(tr("Multiverse statistics"), _mv_stats_panel, Vector2(300, 60)))
+	var rp = UIKit.profile().pd.data.get("mv_last_replay", null)
+	var b := UIKit.button(tr("Watch the last match"), func():
+		UIKit.profile().match_config = {"mv_watch": rp}
+		UIKit.go(get_tree(), "mv_battle"), Vector2(300, 60))
+	b.disabled = not (rp is Dictionary)
+	hb.add_child(b)
+
+
+func _mv_stats_panel() -> void:
+	var st: Dictionary = UIKit.profile().pd.data.get("mv_stats", {})
+	var ov := ColorRect.new()
+	ov.color = Color(0, 0, 0, 0.75)
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(ov)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ov.add_child(cc)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	cc.add_child(vb)
+	vb.add_child(UIKit.label(tr("Multiverse statistics"), 28, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	var p := int(st.get("played", 0))
+	var w := int(st.get("wins", 0))
+	vb.add_child(UIKit.label(tr("Matches %d · Wins %d · Losses %d · %.0f%%") % [p, w, int(st.get("losses", 0)), 100.0 * w / maxf(1.0, p)], 21, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	var fp := int(st.get("first_played", 0))
+	vb.add_child(UIKit.label(tr("Going first: %d matches, %.0f%% won · Going second: %d matches, %.0f%% won") % [fp, 100.0 * int(st.get("first_wins", 0)) / maxf(1.0, fp), p - fp, 100.0 * (w - int(st.get("first_wins", 0))) / maxf(1.0, p - fp)], 18, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	for lid in (st.get("per_leader", {}) as Dictionary):
+		var row: Dictionary = st["per_leader"][lid]
+		var name := String(MVCards.leader(lid).get("name", lid))
+		vb.add_child(UIKit.label(tr("%s: %d matches, %.0f%% won") % [name, int(row["p"]), 100.0 * int(row["w"]) / maxf(1.0, int(row["p"]))], 19, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	var decks: Dictionary = st.get("per_deck", {})
+	if not decks.is_empty():
+		var parts: Array = []
+		for did in decks:
+			parts.append("%s %d/%d" % [did, int(decks[did]["w"]), int(decks[did]["p"])])
+		vb.add_child(UIKit.label(tr("Wins per deck: ") + ", ".join(parts), 17, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(UIKit.button(tr("Close"), func(): ov.queue_free(), Vector2(220, 56)))

@@ -35,6 +35,26 @@ class Picky extends MVAI:
 		pass
 
 
+class Scripted extends MVAI:
+	## Sfide: esegue una soluzione scritta. ["tc", indice in mano, indici dei bersagli] o ["atk", indice in campo].
+	var dp := "1E1D"
+	var steps: Array = []
+	func choose_dp(_g, _p) -> String:
+		return dp
+	func main_phase(g, p) -> void:
+		for st in steps:
+			var me = g.players[p]
+			if st[0] == "tc":
+				var inst = me.hand.filter(func(c): return c.card["type"] == "TC")[0]
+				var tg: Array = []
+				for i in st[1]:
+					tg.append(me.field[i])
+				await g.play_technique(p, inst, tg)
+			elif st[0] == "atk":
+				if g.result.is_empty():
+					await g.declare_attack(p, me.field[st[1]], g.players[1 - p].leader)
+
+
 class Fixed extends MVAI:
 	## Sceglie sempre la stessa conversione dei DP e non fa nulla nella Main Phase.
 	var dp := "2E"
@@ -263,6 +283,31 @@ func test_08_replace_when_field_full() -> void:
 	ok(u != null and g.players[0].field.size() == MVGame.FIELD_SLOTS, "il nuovo entra, il campo resta a 5")
 	var gone: Array = before.filter(func(x): return not x in g.players[0].field)
 	ok(gone.size() == 1 and gone[0].inst in g.players[0].discard, "il sostituito va negli scarti")
+
+
+func test_challenges_solvable() -> void:
+	var sol := {
+		"c1": ["1E1D", [["atk", 0]]],
+		"c2": ["1E1D", [["tc", [0]], ["atk", 0]]],
+		"c3": ["2E", [["tc", []], ["atk", 0], ["atk", 1], ["atk", 2]]],
+		"c4": ["1E1D", [["atk", 0], ["atk", 1]]],
+		"c5": ["1E1D", [["tc", [0]], ["atk", 0]]],
+	}
+	for c in MVChallenges.LIST:
+		for solve in [true, false]:
+			var ds: Array = MVChallenges.decks(c["id"])
+			var sc := Scripted.new()
+			sc.think_delay = 0.0
+			sc.dp = sol[c["id"]][0]
+			sc.steps = sol[c["id"]][1] if solve else [["atk", 0]]
+			var g := MVGame.new([ds[0]["cards"], ds[1]["cards"]], [ds[0]["leader"], ds[1]["leader"]], [sc, MVAI.new("ADAPTIVE")], 9)
+			MVChallenges.apply(g, c["id"])
+			await g.play(true)
+			var won := g.result.has("win") and int(g.result["win"]) == 0
+			if solve:
+				ok(won, "sfida %s: la soluzione vince" % c["id"])
+			elif c["id"] != "c1":
+				ok(not won, "sfida %s: senza la soluzione non si vince" % c["id"])
 
 
 func test_07_first_player_one_seal_less() -> void:
