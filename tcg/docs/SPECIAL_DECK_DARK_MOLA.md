@@ -87,3 +87,9 @@ DARK RECALL (autore, 13/12): dopo il rientro dà anche -1 DEF a un Character avv
 - BLOCK dalla mano: GUTTER SHADE, WHISPERGLASS, QUICK FEINT, RAZORLINE (+1), SMOKEWEAVE CLOAK (+2): 13 copie.
 - Statistiche: con quelle dell'handover vinceva il 31% (0-8% contro gli altri Special Deck); con +1 ATK e/o DEF ai Character vince il 59% su 480 partite, ma resta sotto gli altri tre negli scontri diretti (23-33%). Costi più bassi a FALSE LEDGER, BLACKOUT e VENOM EDGE non cambiavano nulla e sono stati tolti. Probabile causa: l'IA non sa preparare la sequenza.
 - Leader senza illustrazione: usa l'arte procedurale finché l'autore non la manda.
+
+## Bilanciamento dei quattro mazzi (13/12/2026, 100 partite per verso)
+Ritocchi: Turtlestick GUTTER SHADE 3/3, CUTPURSE 3/3, VENOM-TIP 4/3, BROKER 3/4, SMOKE-STEP 4/3, COURIER 4/3, BLACKGLASS 5/3, FIXER 5/5; Kappa NIGHTFALL 5/4, ABYSS DRAGON 6/5; Niko PAWN a 3 Energia (M2); Flame ASHEN SENTINEL 3/3. Provati e scartati: IA "apri con una Tecnica" per Turtlestick (peggiorava), OVERSEER non sommabile (nessun effetto), PAWNSMITH a 3, +1 DEF a SYPHONER ed EXECUTIONER (Flame troppo forte).
+Media negli scontri tra Special Deck: Kappa 44%, Niko 56%, Flame 51%, Turtlestick 49%. Totale con E0: 76 / 75 / 67 / 70%.
+Kappa (autore: migliorare i matchup): ABYSSAL ENVOY 3/3, HOLLOW ARCHIVIST 2/4, BLACK MANTLE 3/5. Kappa contro Niko 52%, Flame 50%, Turtlestick 60% (media 54%); Niko 53%, Flame 46%, Turtlestick 47%.
+Flame (autore): EMBER SYPHONER 2/4. Media tra Special Deck: Kappa 53%, Niko 51%, Flame 51%, Turtlestick 45%.
