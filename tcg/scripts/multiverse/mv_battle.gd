@@ -1662,7 +1662,6 @@ func _show_events() -> void:
 				_toast(tr("%s destroyed") % e["unit"].name(), UIKit.DANGER)
 				_buzz(35)
 			"counter":
-				UIKit.sfx("attack")
 				_anim_attack(g.players[e["p"]].leader, e["unit"])
 				_toast(tr("Champion counterattack!"), UIKit.DANGER)
 			"strike_back":
