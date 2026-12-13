@@ -820,6 +820,8 @@ func family_count(p: int, fam: String, except = null) -> int:
 ## in difesa di un Personaggio degli Specchi che la porta.
 func reaction_cost(d: int, inst: CardInst, c: Combat) -> int:
 	var cost := int(inst.card["cost"])
+	if inst.card.get("timing") != "REACTION" and inst.card.get("block") != null and int(inst.card["block"]) > 0:
+		return 0   # BLOCK dalla mano: si scarta, non si paga
 	if inst.cid() == "E0-077" and not c.target.is_leader and c.target.equip != null \
 			and c.target.equip.cid() == "E0-098" and family_of(c.target.card()) == "MIRROR" \
 			and players[d].mirrors_turn != turn:
@@ -1218,6 +1220,8 @@ func defender_options(c: Combat) -> Array:
 			elif k["id"] == "E0-077" and not c.attacker.is_leader and not c.redirected:
 				if not redirect_options(c, false).is_empty():
 					options.append(["REACTION", inst])
+		elif k["timing"] != "REACTION" and int(k.get("block", 0) if k.get("block") != null else 0) > 0:
+			options.append(["BLOCK", inst])   # BLOCK dalla mano (Special Deck): si scarta senza pagare
 		elif k["type"] == "TC" and MVCards.has_kw(k, "QUICK") and not c.target.is_leader and int(k["cost"]) <= pl.energy():
 			options.append(["QUICK", inst])   # RAPIDA (regole 0.9): la Tecnica MAIN si gioca sul Character attaccato
 	return options
@@ -1491,22 +1495,21 @@ func _sd_enter(p: int, u: Unit) -> void:
 			await _look_take(p, 3, func(x): return _dm(x.card, "TC"))
 		"SD01-002":
 			if u.via == "leader":
-				draw(p, 1)
-				await _discard_one(p)
+				draw(p, 1)   # 13/12: niente scarto (Kappa potenziato)
 		"SD01-003":
 			for t in await _choose(p, "bounce_own", me.field.filter(func(x): return x != u and int(x.card()["cost"]) <= 2)):
 				bounce(t)
 		"SD01-004":
 			for t in await _target_opposing(p, "ability", "debuff_def", func(_x): return true, 1, u.name()):
-				add_mod(t, "def", -1)
+				add_mod(t, "def", -2)
 		"SD01-005":
-			await _look_take(p, 2, func(x): return _dm(x.card, "CH"))
+			await _look_take(p, 3, func(x): return _dm(x.card, "CH"))
 		"SD01-006", "SD03-005":
 			for t in await _target_opposing(p, "ability", "debuff_def", func(x): return not x.ready, 1, u.name()):
 				add_mod(t, "def", -2)
 		"SD01-007":
 			for t in await _choose(p, "buff_def", me.field.filter(func(x): return x != u)):
-				add_mod(t, "def", 1)
+				add_mod(t, "def", 2)
 		"SD01-008":
 			var techs: Array = me.discard.filter(func(x): return _dm(x.card, "TC"))
 			for x in await _pick_cards(p, "recover", techs, 1):
@@ -1552,8 +1555,8 @@ func _sd_enter(p: int, u: Unit) -> void:
 		"SD03-004":
 			for t in await _target_opposing(p, "ability", "debuff_atk", func(_x): return true, 1, u.name()):
 				add_mod(t, "atk", -2)
-		"SD03-006":
-			for t in await _target_opposing(p, "ability", "lock", func(_x): return true, 1, u.name()):
+		"SD03-006":   # M5: solo un Character Esausto
+			for t in await _target_opposing(p, "ability", "lock", func(x): return not x.ready, 1, u.name()):
 				lock_ready(t)
 		"SD03-008":
 			for t in await _target_opposing(p, "ability", "lock", func(_x): return true, 2, u.name()):
@@ -1671,7 +1674,8 @@ func activatables(p: int) -> Array:
 			if not once_used_leader(p, "ability") and en >= c3:
 				if has_opp:
 					out.append({"id": "L:seal_char", "label": "CINDER SEAL: Character", "cost": c3})
-				out.append({"id": "L:seal_leader", "label": "CINDER SEAL: Leader", "cost": c3})
+				if pl.leader.ready:
+					out.append({"id": "L:seal_leader", "label": "CINDER SEAL: Leader", "cost": c3})
 	if en >= 1 and has_opp:
 		for k in pl.field.size():
 			var u: Unit = pl.field[k]
@@ -1720,6 +1724,7 @@ func activate(p: int, aid: String) -> bool:
 		pay(p, cost)
 		use_leader_once(p, "ability")
 		stats["leader_abilities"] = int(stats.get("leader_abilities", 0)) + 1
+		players[p].leader.ready = false   # M4 rivista (13/12): solo il modo Leader Esaurisce il Leader
 		silence_leader(opp(p))
 		return true
 	# bersaglio avversario: L:seal_char, U:k, E:k

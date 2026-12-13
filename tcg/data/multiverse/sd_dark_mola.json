@@ -2,6 +2,9 @@
  "version": "SD v0.1 (proposta, Handover 12-15, 13/12/2026)",
  "collection": "DARK MOLA CHAMPIONS",
  "notes": [
+  "Hand BLOCK (author request 13/12/2026): some non-REACTION cards have block N; discard from hand at no Energy cost when attacked, attacker -N ATK. One defender response per attack, as for every BLOCK.",
+  "Review 13/12/2026, Kappa buff (author request): every SD01 Character +1 ATK or +1 DEF and stronger On Entry effects (SQUIRE no discard, ENVOY -2, ARCHIVIST top 3, MANTLE +2, NIGHTFALL cost 4, DRAGON cost 5).",
+  "Review 13/12/2026 (M1, M4, M5): Seals 5 Kappa, 4 Niko, 5 Flame; Seals 5 for Flame after testing; CINDER SEAL Leader mode also Exhausts this Leader (Character mode unchanged, full M4 dropped Flame to 46%); FLAMEBOUND JAILER targets only Exhausted Characters.",
   "MAIN — prefix added to MAIN Techniques, as in every E0 Technique (text convention only).",
   "Keyword cards repeat the keyword at the start of the text, as in E0 (e.g. 'FORTIFY.').",
   "Leader ATK and Seals are not in the handovers: provisional 4 ATK / 5 Seals (same as THE VEILED REGENT) until the author decides.",
@@ -22,12 +25,12 @@
     "SPIRIT"
    ],
    "cost": 2,
-   "atk": 1,
+   "atk": 2,
    "def": 2,
-   "block": null,
+   "block": 1,
    "keywords": [],
    "timing": null,
-   "text": "When this Character enters the Field, look at the top 3 cards of your Main Deck. You may reveal 1 DARK MOLA TECHNIQUE and add it to your hand. Place the remaining cards on the bottom of your Main Deck in any order.",
+   "text": "When this Character enters the Field, look at the top 3 cards of your Main Deck. You may reveal 1 DARK MOLA TECHNIQUE and add it to your hand. Place the remaining cards on the bottom of your Main Deck in any order. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD01",
    "version": "0.1",
    "token": false
@@ -47,11 +50,11 @@
    ],
    "cost": 2,
    "atk": 2,
-   "def": 1,
-   "block": null,
+   "def": 2,
+   "block": 1,
    "keywords": [],
    "timing": null,
-   "text": "When this Character enters the Field, if it was played by your Leader's ability, draw 1 card, then discard 1 card.",
+   "text": "When this Character enters the Field, if it was played by your Leader's ability, draw 1 card. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD01",
    "version": "0.1",
    "token": false
@@ -71,7 +74,7 @@
    ],
    "cost": 3,
    "atk": 3,
-   "def": 2,
+   "def": 3,
    "block": null,
    "keywords": [],
    "timing": null,
@@ -96,10 +99,10 @@
    "cost": 3,
    "atk": 2,
    "def": 3,
-   "block": null,
+   "block": 1,
    "keywords": [],
    "timing": null,
-   "text": "When this Character enters the Field, choose 1 opposing Character. It gets -1 DEF until the end of the turn.",
+   "text": "When this Character enters the Field, choose 1 opposing Character. It gets -2 DEF until the end of the turn. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD01",
    "version": "0.1",
    "token": false
@@ -124,7 +127,7 @@
    "block": null,
    "keywords": [],
    "timing": null,
-   "text": "When this Character enters the Field, look at the top 2 cards of your Main Deck. You may reveal 1 DARK MOLA CHARACTER and add it to your hand. Place the remaining card on the bottom of your Main Deck.",
+   "text": "When this Character enters the Field, look at the top 3 cards of your Main Deck. You may reveal 1 DARK MOLA CHARACTER and add it to your hand. Place the remaining cards on the bottom of your Main Deck in any order.",
    "set": "SD01",
    "version": "0.1",
    "token": false
@@ -174,7 +177,7 @@
     "FORTIFY"
    ],
    "timing": null,
-   "text": "FORTIFY. When this Character enters the Field, choose another Character you control. It gets +1 DEF until the end of the turn.",
+   "text": "FORTIFY. When this Character enters the Field, choose another Character you control. It gets +2 DEF until the end of the turn.",
    "set": "SD01",
    "version": "0.1",
    "token": false
@@ -194,7 +197,7 @@
     "MAGE"
    ],
    "cost": 4,
-   "atk": 2,
+   "atk": 3,
    "def": 4,
    "block": null,
    "keywords": [],
@@ -312,10 +315,10 @@
    "cost": 3,
    "atk": null,
    "def": null,
-   "block": null,
+   "block": 2,
    "keywords": [],
    "timing": "MAIN",
-   "text": "MAIN — Choose 1 opposing Exhausted Character. It gets -2 DEF until the end of the turn.",
+   "text": "MAIN — Choose 1 opposing Exhausted Character. It gets -2 DEF until the end of the turn. BLOCK 2 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -2 ATK for this combat.",
    "set": "SD01",
    "version": "0.1",
    "token": false
@@ -356,10 +359,10 @@
    "cost": 5,
    "atk": null,
    "def": null,
-   "block": null,
+   "block": 2,
    "keywords": [],
    "timing": "MAIN",
-   "text": "MAIN — Return up to 2 Characters you control to their owners' hands. Then return 1 opposing Character with an Energy Cost of 4 or less to its owner's hand.",
+   "text": "MAIN — Return up to 2 Characters you control to their owners' hands. Then return 1 opposing Character with an Energy Cost of 4 or less to its owner's hand. BLOCK 2 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -2 ATK for this combat.",
    "set": "SD01",
    "version": "0.1",
    "token": false
@@ -378,10 +381,10 @@
    "cost": 2,
    "atk": null,
    "def": null,
-   "block": null,
+   "block": 2,
    "keywords": [],
    "timing": null,
-   "text": "Equipped Character gets +1 ATK.",
+   "text": "Equipped Character gets +1 ATK. BLOCK 2 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -2 ATK for this combat.",
    "set": "SD01",
    "version": "0.1",
    "token": false
@@ -447,10 +450,10 @@
    "cost": 2,
    "atk": 1,
    "def": 3,
-   "block": null,
+   "block": 1,
    "keywords": [],
    "timing": null,
-   "text": "When this Character enters the Field, create 1 PAWN Construct Token if you have an available Field space.",
+   "text": "When this Character enters the Field, create 1 PAWN Construct Token if you have an available Field space. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD02",
    "version": "0.1",
    "token": false
@@ -641,10 +644,10 @@
    "cost": 2,
    "atk": null,
    "def": null,
-   "block": null,
+   "block": 1,
    "keywords": [],
    "timing": "MAIN",
-   "text": "MAIN — Create 1 PAWN Construct Token if you have an available Field space.",
+   "text": "MAIN — Create 1 PAWN Construct Token if you have an available Field space. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD02",
    "version": "0.1",
    "token": false
@@ -751,10 +754,10 @@
    "cost": 2,
    "atk": null,
    "def": null,
-   "block": null,
+   "block": 1,
    "keywords": [],
    "timing": null,
-   "text": "Equipped Character gets +1 DEF.",
+   "text": "Equipped Character gets +1 DEF. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD02",
    "version": "0.1",
    "token": false
@@ -773,10 +776,10 @@
    "cost": 3,
    "atk": null,
    "def": null,
-   "block": null,
+   "block": 2,
    "keywords": [],
    "timing": null,
-   "text": "Equipped Character gets +2 ATK.",
+   "text": "Equipped Character gets +2 ATK. BLOCK 2 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -2 ATK for this combat.",
    "set": "SD02",
    "version": "0.1",
    "token": false
@@ -795,10 +798,10 @@
    "cost": 4,
    "atk": null,
    "def": null,
-   "block": null,
+   "block": 1,
    "keywords": [],
    "timing": null,
-   "text": "Equipped Character gets +1 ATK and +2 DEF. If the equipped Character is a DARK MOLA Construct, it also gains FORTIFY.",
+   "text": "Equipped Character gets +1 ATK and +2 DEF. If the equipped Character is a DARK MOLA Construct, it also gains FORTIFY. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD02",
    "version": "0.1",
    "token": false
@@ -819,10 +822,10 @@
    "cost": 2,
    "atk": 1,
    "def": 3,
-   "block": null,
+   "block": 1,
    "keywords": [],
    "timing": null,
-   "text": "When this Character enters the Field, gain 1 Energy.",
+   "text": "When this Character enters the Field, gain 1 Energy. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD03",
    "version": "0.1",
    "token": false
@@ -843,10 +846,10 @@
    "cost": 2,
    "atk": 2,
    "def": 3,
-   "block": null,
+   "block": 1,
    "keywords": [],
    "timing": null,
-   "text": "When this Character enters the Field, choose 1 opposing Character. It gets -1 ATK until the end of the turn.",
+   "text": "When this Character enters the Field, choose 1 opposing Character. It gets -1 ATK until the end of the turn. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD03",
    "version": "0.1",
    "token": false
@@ -944,7 +947,7 @@
    "block": null,
    "keywords": [],
    "timing": null,
-   "text": "When this Character enters the Field, choose 1 opposing Character. It cannot become Ready during its controller's next RESTAND Phase.",
+   "text": "When this Character enters the Field, choose 1 opposing Exhausted Character. It cannot become Ready during its controller's next RESTAND Phase.",
    "set": "SD03",
    "version": "0.1",
    "token": false
@@ -1013,10 +1016,10 @@
    "cost": 2,
    "atk": null,
    "def": null,
-   "block": null,
+   "block": 1,
    "keywords": [],
    "timing": "MAIN",
-   "text": "MAIN — Gain 2 Energy.",
+   "text": "MAIN — Gain 2 Energy. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD03",
    "version": "0.1",
    "token": false
@@ -1123,10 +1126,10 @@
    "cost": 2,
    "atk": null,
    "def": null,
-   "block": null,
+   "block": 1,
    "keywords": [],
    "timing": null,
-   "text": "Equipped Character gets +2 DEF.",
+   "text": "Equipped Character gets +2 DEF. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
    "set": "SD03",
    "version": "0.1",
    "token": false
@@ -1145,10 +1148,10 @@
    "cost": 3,
    "atk": null,
    "def": null,
-   "block": null,
+   "block": 2,
    "keywords": [],
    "timing": null,
-   "text": "When the equipped Character attacks an opposing Character, that Character gets -2 ATK until the end of the turn.",
+   "text": "When the equipped Character attacks an opposing Character, that Character gets -2 ATK until the end of the turn. BLOCK 2 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -2 ATK for this combat.",
    "set": "SD03",
    "version": "0.1",
    "token": false
@@ -1322,8 +1325,7 @@
    "set": "SD01",
    "version": "0.1",
    "provisional": [
-    "atk",
-    "seals"
+    "atk"
    ],
    "prints": [
     {
@@ -1347,15 +1349,14 @@
    "clan": "DARK MOLA",
    "color": "VIOLET",
    "atk": 4,
-   "seals": 5,
+   "seals": 4,
    "keywords": [],
    "ability": "CHESSMAKER",
    "text": "CHESSMAKER — Once per turn during your Main Phase, you may pay Energy to create one Construct Token: 2 Energy, PAWN; 4 Energy, KNIGHT; 6 Energy, BISHOP; 8 Energy, QUEEN; 10 Energy, KING.",
    "set": "SD02",
    "version": "0.1",
    "provisional": [
-    "atk",
-    "seals"
+    "atk"
    ],
    "prints": [
     {
@@ -1403,12 +1404,11 @@
    "seals": 5,
    "keywords": [],
    "ability": "CINDER SEAL",
-   "text": "CINDER SEAL — Once per turn during your Main Phase, you may pay 3 Energy to choose one: Choose 1 opposing Character. Exhaust it. It cannot become Ready during its controller's next RESTAND Phase. Or: Choose your opponent's Leader. It cannot attack during its controller's next turn.",
+   "text": "CINDER SEAL — Once per turn during your Main Phase, you may pay 3 Energy to choose one: Choose 1 opposing Character. Exhaust it. It cannot become Ready during its controller's next RESTAND Phase. Or: Exhaust this Leader and choose your opponent's Leader. It cannot attack during its controller's next turn.",
    "set": "SD03",
    "version": "0.1",
    "provisional": [
-    "atk",
-    "seals"
+    "atk"
    ],
    "prints": [
     {
