@@ -15,6 +15,8 @@ var _hover := false
 func setup(d: Dictionary) -> MVDeckBox:
 	deck = d
 	cover_id = MVDeckBox.top_card(d)
+	if String(d.get("id", "")).begins_with("SD"):   # Special Deck: in copertina il suo Leader (stampa FOIL)
+		cover_id = String(d["leader"])
 	var ld := MVCards.leader(String(d["leader"]))
 	arch_col = MVCardView.ARCH_COLORS.get(String(ld.get("arch", "")), UIKit.ACCENT)
 	return self
@@ -41,7 +43,17 @@ func _ready() -> void:
 	mouse_entered.connect(func(): _hover = true; queue_redraw())
 	mouse_exited.connect(func(): _hover = false; queue_redraw())
 	resized.connect(_place_cover)
-	if cover_id != "":
+	if cover_id != "" and not MVCards.leader(cover_id).is_empty():
+		var u := MVGame.Leader.new()
+		u.card_data = MVCards.leader(cover_id)
+		u.seals = int(u.card_data["seals"])
+		var lv := MVCardView.new()
+		lv.interactive = false
+		lv.variant = true
+		lv.setup_unit(null, u, Vector2(100, 140))
+		lv.name = "Cover"
+		add_child(lv)
+	elif cover_id != "":
 		var cv := MVCardView.new().setup_card(MVCards.card(cover_id), Vector2(100, 140))
 		cv.interactive = false
 		cv.name = "Cover"

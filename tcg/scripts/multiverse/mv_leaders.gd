@@ -11,15 +11,22 @@ func _ready() -> void:
 	MVCards.load_all()
 	var vs := get_viewport_rect().size
 	UIKit.page_header(self, tr("CHAMPIONS"), func(): UIKit.go(get_tree(), "menu"), null, MVEconomy.GOLD_COL)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	row.position = Vector2(24, 80)
-	add_child(row)
-	var colw := (vs.x - 48 - 40) / 3.0
+	# tre per riga; sotto, scorrendo, i Leader dei Special Deck che possiedi
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(24, 80)
+	sc.size = Vector2(vs.x - 40, vs.y - 84)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(sc)
+	var row := GridContainer.new()
+	row.columns = 3
+	row.add_theme_constant_override("h_separation", 20)
+	row.add_theme_constant_override("v_separation", 16)
+	sc.add_child(row)
+	var colw := (vs.x - 48 - 40 - 16) / 3.0
 	var stats: Dictionary = UIKit.profile().pd.data.get("stats", {}).get("per_leader", {})
-	for lid in ["E0-L01", "E0-L02", "E0-L03"]:
+	for lid in MVCards.leader_ids(MVEconomy.owns_leader):
 		var ld := MVCards.leader(lid)
-		var sig: Color = MVFx.LEADER_SIGNATURE[lid]["col"]
+		var sig: Color = MVFx.LEADER_SIGNATURE.get(lid, {"col": UIKit.ACCENT})["col"]
 		var p := PanelContainer.new()
 		p.custom_minimum_size = Vector2(colw, vs.y - 92)
 		p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.9), Color(sig, 0.6), 14, 2))
@@ -61,7 +68,7 @@ func _ready() -> void:
 			v.add_child(_wrap(UIKit.label(MVStory.loc(info.get("personality", "")), 14, UIKit.TEXT), colw))
 			v.add_child(_wrap(UIKit.label("« %s »" % MVStory.line(lid, "intro"), 15, sig), colw))
 		var decks: Array = []
-		for d in MVCards.decks:
+		for d in MVCards.decks + MVCards.special_decks:
 			if d["leader"] == lid:
 				decks.append("%s %s" % [d["id"], MVCards.localize(String(d["name"]))])
 		v.add_child(_wrap(UIKit.label(tr("Structure Decks: %s") % ", ".join(decks), 14, UIKit.MUTED), colw))
