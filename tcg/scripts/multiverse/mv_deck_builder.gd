@@ -148,13 +148,19 @@ func _build() -> void:
 		var ev := VBoxContainer.new()
 		ev.alignment = BoxContainer.ALIGNMENT_CENTER
 		ev.add_theme_constant_override("separation", 14)
-		var e := UIKit.label(tr("No cards yet: buy a Structure Deck or a Booster in the Shop."), 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		var empty_text := tr("No cards match these filters. Try changing your search or filters.") if _has_owned_cards() else tr("No cards yet: buy a Structure Deck or a Booster in the Shop.")
+		var e := UIKit.label(empty_text, 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ev.add_child(e)
-		var eb := UIKit.button(tr("Go to the Shop"), func(): UIKit.go(get_tree(), "mv_shop"), Vector2(260, 52), 20)
-		eb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		UIKit.select_style(eb, MVEconomy.GOLD_COL, 12)
-		ev.add_child(eb)
+		if not _has_owned_cards():
+			var eb := UIKit.button(tr("Go to the Shop"), func(): UIKit.go(get_tree(), "mv_shop"), Vector2(260, 52), 20)
+			eb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			UIKit.select_style(eb, MVEconomy.GOLD_COL, 12)
+			ev.add_child(eb)
+		else:
+			var reset := UIKit.button(tr("Clear filters"), _clear_filters, Vector2(220, 46), 17)
+			reset.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			ev.add_child(reset)
 		ep.add_child(ev)
 		grid.add_child(ep)
 	_side(vs)
@@ -283,7 +289,16 @@ func _build_compact(vs: Vector2) -> void:
 			continue
 		grid.add_child(_cell(id))
 	if grid.get_child_count() == 0:
-		content.add_child(UIKit.label(tr("No cards match these filters."), 14, UIKit.MUTED))
+		var empty_text := tr("No cards match these filters. Try changing your search or filters.") if _has_owned_cards() else tr("No cards yet: buy a Structure Deck or a Booster in the Shop.")
+		content.add_child(UIKit.label(empty_text, 14, UIKit.MUTED))
+		if not _has_owned_cards():
+			var shop := UIKit.button(tr("Go to the Shop"), func(): UIKit.go(get_tree(), "mv_shop"), Vector2(0, 40), 14)
+			shop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			content.add_child(shop)
+		else:
+			var reset := UIKit.button(tr("Clear filters"), _clear_filters, Vector2(0, 40), 14)
+			reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			content.add_child(reset)
 
 	_mobile_deck_summary(content, vs)
 
@@ -383,6 +398,23 @@ func _cell(id: String) -> Control:
 	tag.size = Vector2(cs.x, 18)
 	box.add_child(tag)
 	return box
+
+
+func _has_owned_cards() -> bool:
+	for id in MVCards.cards.keys():
+		if MVEconomy.owned(String(id)) > 0:
+			return true
+	return false
+
+
+func _clear_filters() -> void:
+	arch_f = ""
+	type_f = ""
+	cost_f = -1
+	query = ""
+	search.text = ""
+	_sc = null
+	_build()
 
 
 func _pick(i: int) -> void:
