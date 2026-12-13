@@ -501,5 +501,7 @@
  "Weekly challenge 3": "Sfida della settimana 3",
  "One hit wins. Find it.": "Basta un colpo. Trovalo.",
  "Their Champion needs 2 hits. Win this turn.": "Al loro Champion servono 2 colpi. Vinci in questo turno.",
- "Their Champion needs 3 hits. Win this turn.": "Al loro Champion servono 3 colpi. Vinci in questo turno."
+ "Their Champion needs 3 hits. Win this turn.": "Al loro Champion servono 3 colpi. Vinci in questo turno.",
+ "%s wins the match.": "%s vince la partita.",
+ "Draw.": "Pareggio."
 }

@@ -70,6 +70,40 @@ func _run(a: Array) -> void:
 		MVNet.session.say("ciao dall'host")
 		await create_timer(0.5).timeout
 		lobby._start()
+	elif role == "watch":
+		# spettatore: entra a partita iniziata e non deve mai vedere una mano né il mazzo
+		while not FileAccess.file_exists(code_file) and Time.get_ticks_msec() - t0 < 20000:
+			await process_frame
+		await create_timer(float(a[3]) if a.size() > 3 else 7.0).timeout
+		lobby.code_edit.text = FileAccess.get_file_as_string(code_file).strip_edges()
+		lobby._watch_code()
+		while not (current_scene != null and current_scene.has_method("_pump")) and Time.get_ticks_msec() - t0 < 40000:
+			await process_frame
+		var bw = current_scene
+		if not bw.has_method("_pump"):
+			print("MVONLINE watch FAIL no battle")
+			quit(1)
+			return
+		var seen_ok := true
+		var snaps := 0
+		var last_turn := -1
+		while bw.g.result.is_empty() and not bw._net_dead and Time.get_ticks_msec() - t0 < 400000:
+			await process_frame
+			if bw.g.turn != last_turn:
+				last_turn = bw.g.turn
+				snaps += 1
+			for pl in bw.g.players:
+				if pl.hand_revealed_turn != bw.g.turn:
+					for c in pl.hand:
+						if String(c.card["id"]) != "HIDDEN":
+							seen_ok = false
+			if not bw.req.is_empty():
+				seen_ok = false      # a chi guarda non arriva mai una domanda
+		await create_timer(1.0).timeout
+		var gw = bw.g
+		print("MVONLINE watch spectator=%s hidden_ok=%s turns_seen=%d turn=%d result=%s seals=%d/%d" % [bw._spectator, seen_ok, snaps, gw.turn, str(gw.result), gw.players[0].leader.seals, gw.players[1].leader.seals])
+		quit(0)
+		return
 	else:
 		while not FileAccess.file_exists(code_file) and Time.get_ticks_msec() - t0 < 20000:
 			await process_frame

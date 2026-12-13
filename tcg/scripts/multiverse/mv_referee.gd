@@ -13,6 +13,7 @@ var code := ""
 var public := false
 var room_name := ""
 var key := ""
+var spectators: Array = []       # [{peer, seen}]: guardano la partita senza vedere nessuna mano (13/12/2026)
 var players: Array = []          # [{peer, name, deck, seat}] in ordine di ingresso (il primo è chi ha creato)
 var g: MVGame = null
 var humans: Array = []
@@ -94,6 +95,16 @@ func _on_relay(m: Dictionary) -> void:
 			pl["name"] = String(m.get("name", "Guest")).left(24)
 			pl["deck"] = {"name": String(d.get("name", "")), "leader": String(d["leader"]), "cards": (d["cards"] as Array).map(func(x): return String(x))}
 			_lobby()
+		"watch":
+			if g == null or not _player(peer).is_empty() or spectators.size() >= 4:
+				_to(peer, {"t": "reject", "why": "watch"})
+				return
+			var names := [players[0]["name"], players[1]["name"]]
+			var leaders := [players[0]["deck"]["leader"], players[1]["deck"]["leader"]]
+			_to(peer, {"t": "auth_start", "seat": 0, "spectator": true, "names": names, "leaders": leaders,
+				"deck": {"name": "", "leader": leaders[0], "cards": []}})
+			_to(peer, {"t": "snap", "s": MVStateCodec.snapshot(g, -1), "e": [], "full": true})
+			spectators.append({"peer": peer, "seen": g.events.size()})
 		"start_req":
 			if g == null and players.size() == 2 and peer == players[0]["peer"]:
 				_start()
@@ -157,6 +168,12 @@ func _flush() -> void:
 		var evs := MVStateCodec.events(g, i, seen[i])
 		seen[i] = g.events.size()
 		_to(players[i]["peer"], {"t": "snap", "s": MVStateCodec.snapshot(g, i), "e": evs})
+	if not spectators.is_empty():
+		var pub := MVStateCodec.snapshot(g, -1)
+		for sp in spectators:
+			var evs2 := MVStateCodec.events(g, -1, int(sp["seen"]))
+			sp["seen"] = g.events.size()
+			_to(sp["peer"], {"t": "snap", "s": pub, "e": evs2})
 
 
 func _on_request(r: Dictionary, p: int) -> void:

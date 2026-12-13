@@ -19,6 +19,7 @@ var _my_seq := 0
 var _r_seq := 0
 var _sent_log: Array = []      # le mie risposte già inviate: si rimandano se l'avversario rientra
 var _net_banner: Label = null
+var _spectator := false         # guarda una partita online senza giocare (13/12/2026)
 var auth := false               # partita con arbitro sul server: il motore gira là, qui c'è la copia locale
 var mirror: MVStateCodec.Mirror = null
 var _auth_rid := 0   # avviso fisso durante una caduta di rete
@@ -141,6 +142,7 @@ func _ready() -> void:
 		HUMAN = int(online["seat"])
 		CPU = 1 - HUMAN
 		auth = bool(online.get("auth", false))
+		_spectator = bool(online.get("spectator", false))
 		if auth:
 			# il mazzo avversario resta segreto: si conosce solo il suo Leader
 			my_deck = online["deck"]
@@ -367,7 +369,7 @@ func _build_ui() -> void:
 	help_btn = UIKit.button("?", _toggle_rules, Vector2(34, 40), 18)
 	help_btn.position = Vector2(176, 8)
 	add_child(help_btn)
-	if not online.is_empty():   # emote: 6 frasi fisse, l'avversario si può silenziare (QoL 13/12/2026)
+	if not online.is_empty() and not _spectator:   # emote: 6 frasi fisse, l'avversario si può silenziare (QoL 13/12/2026)
 		var eb := UIKit.button(tr("Emote"), _emote_panel, Vector2(96, 40), 14)
 		eb.position = Vector2(216, 8)
 		add_child(eb)
@@ -2046,6 +2048,10 @@ func _on_over(result: Dictionary) -> void:
 		MVNet.get_session(get_tree()).mark_started(false)
 	if hotseat:
 		_hotseat_over(result)
+		return
+	if _spectator:            # chi guarda non vince, non perde e non riceve premi
+		var who := String(online.get("names", ["?", "?"])[int(result.get("win", 0))]) if result.has("win") else ""
+		_modal(tr("%s wins the match.") % who if who != "" else tr("Draw."), [[tr("Menu"), func(): UIKit.go(get_tree(), "menu")]])
 		return
 	if _watching:
 		_modal(tr("End of the replay."), [[tr("Menu"), func(): UIKit.go(get_tree(), "menu")]])

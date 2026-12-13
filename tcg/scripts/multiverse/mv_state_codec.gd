@@ -47,7 +47,7 @@ static func snapshot(g: MVGame, viewer: int) -> Dictionary:
 			field.append({"c": card(u.inst, true), "e": card(u.equip, true), "r": u.ready, "m": u.mods.duplicate(true),
 				"b": u.breach_until, "s": u.skip_ready, "na": u.no_attack_until, "nb": u.no_ability_until, "t": u.entered_turn})
 		var ld: MVGame.Leader = pl.leader
-		ps.append({"z": z, "f": field, "te": pl.temp_energy, "me": pl.max_energy, "be": pl.bonus_energy, "ot": pl.own_turns, "hr": pl.hand_revealed_turn,
+		ps.append({"z": z, "f": field, "te": pl.temp_energy, "me": pl.max_energy, "be": pl.bonus_energy, "ot": pl.own_turns, "hr": pl.hand_revealed_turn, "aw": pl.awakened, "cs": pl.champ_shield_until,
 			"dp": pl.last_dp, "L": {"id": String(ld.card_data["id"]), "s": ld.seals, "r": ld.ready, "d": ld.defeated}})
 	var once := {}
 	for k in g.once:
@@ -203,6 +203,8 @@ class Mirror extends RefCounted:
 			pl.bonus_energy = int(ps["be"])
 			pl.own_turns = int(ps["ot"])
 			pl.hand_revealed_turn = int(ps["hr"])
+			pl.awakened = bool(ps.get("aw", false))            # regole 0.9: Risveglio
+			pl.champ_shield_until = int(ps.get("cs", -1))       # EMBER DECOY
 			pl.last_dp = String(ps["dp"])
 			var L: Dictionary = ps["L"]
 			pl.leader.seals = int(L["s"])
