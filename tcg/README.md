@@ -273,6 +273,19 @@ Quarto passaggio di rifinitura, dedicato alla coerenza dei controlli audio e all
 
 Verifica audio reale, test runtime e controllo script con Godot 4.7.2 ancora da eseguire.
 
+## Versione 2.9 (13/12/2026): Audio-Visual Identity
+
+Quinto passaggio di presentazione: i segnali sonori seguono gli eventi già prodotti dal motore, senza introdurre nuove condizioni o modificare la risoluzione delle azioni.
+
+- Battaglia: cue dedicati per inizio turno, pescata, attacco, impatto, distruzione, rottura del Sigillo e risveglio del Champion.
+- Difesa: REACTION, GUARD/BLOCK e REDIRECT hanno firme sonore distinte dall'attacco.
+- Tecniche ed Equipaggiamenti CPU ricevono un cue di giocata sincronizzato con la relativa rivelazione.
+- Shop: apertura booster mantenuta; ogni carta rivelata usa un cue graduato per rarità, con una firma speciale per la rarità massima e le varianti premium.
+- I suoni usano gli effetti già presenti nel generatore sintetico; nessun asset audio esterno o dipendenza aggiunta.
+- Nessuna modifica a regole, carte, trigger, priorità, costi, esiti o ricompense. I suoni sono soltanto feedback successivi agli eventi.
+
+Verifica d'ascolto, test script/runtime con Godot 4.7.2 e controllo mix su PC/mobile ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
