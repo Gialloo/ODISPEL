@@ -118,6 +118,15 @@ static func validate(g: MVGame, p: int, req: Dictionary, v) -> String:
 			return "" if String(v) in ["COUNTER", "SPIKES"] else "bad counter"
 		"order_top":
 			return "" if _in(v, req.get("cards", [])) else "bad card"
+		"hand_pick":
+			if not (v is Array):
+				return "array expected"
+			if v.size() > int(req.get("n", 1)) or v.size() < int(req.get("min", 0)):
+				return "bad count"
+			for x in v:
+				if not _in(x, req.get("options", [])):
+					return "card not offered"
+			return ""
 		"targets":
 			if not (v is Array):
 				return "array expected"

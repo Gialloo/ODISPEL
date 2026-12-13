@@ -22,6 +22,19 @@ class Passive extends MVAI:
 		return null
 
 
+class Picky extends MVAI:
+	## Regole 0.8: rimette nel mazzo le prime 2 carte e mette in fondo la prima della mano.
+	var put_back := 2
+	var bottom_seen = null
+	func choose_mulligan(g, p) -> Array:
+		return g.players[p].hand.slice(0, put_back)
+	func choose_bottom(g, p):
+		bottom_seen = g.players[p].hand[0]
+		return bottom_seen
+	func main_phase(_g, _p) -> void:
+		pass
+
+
 class Fixed extends MVAI:
 	## Sceglie sempre la stessa conversione dei DP e non fa nulla nella Main Phase.
 	var dp := "2E"
@@ -200,6 +213,57 @@ func test_both_keywords_defender_chooses_not_summed() -> void:
 
 
 # ------------------------------------------------------------------ Leader e Sigilli
+
+func test_08_partial_mulligan() -> void:
+	var k0 := MVCards.deck("A1")
+	var k1 := MVCards.deck("D1")
+	var pk := Picky.new()
+	pk.think_delay = 0.0
+	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [pk, _fixed()], 3)
+	g.first = 0
+	for pl in g.players:
+		g.draw(pl.idx, MVGame.OPENING_HAND)
+	var kept: Array = g.players[0].hand.slice(2)
+	var back: Array = await pk.choose_mulligan(g, 0)
+	ok(back.size() == 2, "il giocatore sceglie 2 carte da rimettere")
+	# stessa procedura di setup(): si rimettono le scelte e se ne pescano altrettante
+	var g2 := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [pk, _fixed()], 3)
+	await g2.setup()
+	var h: Array = g2.players[0].hand
+	ok(h.size() == MVGame.OPENING_HAND, "dopo il mulligan parziale la mano ha ancora 5 carte")
+
+
+func test_08_draw_dp_three_one_bottom() -> void:
+	var k0 := MVCards.deck("A1")
+	var k1 := MVCards.deck("D1")
+	var pk := Picky.new()
+	pk.think_delay = 0.0
+	var fx := _fixed("2D")
+	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [fx, pk], 5)
+	g.first = 0
+	g.turn = 1
+	var h0: int = g.players[0].hand.size()
+	var d0: int = g.players[0].deck.size()
+	# il Fixed sceglie «2D» e (come l'IA) mette in fondo la carta più cara
+	await g.take_turn(0)
+	ok(g.players[0].hand.size() == h0 + 2, "2D: 3 carte pescate, 1 in fondo: +2 in mano")
+	ok(g.players[0].deck.size() == d0 - 2, "il mazzo perde 2 carte in tutto")
+
+
+func test_08_replace_when_field_full() -> void:
+	var g := new_game()
+	for i in MVGame.FIELD_SLOTS:
+		put(g, 0, "E0-003")
+	var before: Array = g.players[0].field.duplicate()
+	var inst := MVGame.CardInst.new(MVCards.card("E0-001"), 0)
+	g.players[0].hand.append(inst)
+	g.players[0].bonus_energy = 10
+	ok(g.can_play(0, inst), "col campo pieno il Character si può giocare")
+	var u = await g.play_character(0, inst)
+	ok(u != null and g.players[0].field.size() == MVGame.FIELD_SLOTS, "il nuovo entra, il campo resta a 5")
+	var gone: Array = before.filter(func(x): return not x in g.players[0].field)
+	ok(gone.size() == 1 and gone[0].inst in g.players[0].discard, "il sostituito va negli scarti")
+
 
 func test_07_first_player_one_seal_less() -> void:
 	# regole 0.7: chi inizia mette da parte un Sigillo in meno

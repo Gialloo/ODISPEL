@@ -571,7 +571,10 @@ func refresh() -> void:
 		cv.pivot_offset = sz * 0.5
 		if not is_sel:
 			cv.rotation = deg_to_rad((i - mid) * 2.5)
-		if req.get("kind") == "main" and g.can_play(HUMAN, inst):
+		if req.get("kind") == "hand_pick" and inst in req.get("options", []):
+			cv.highlight = TARGET
+			cv.selected = inst in picked
+		elif req.get("kind") == "main" and g.can_play(HUMAN, inst):
 			cv.highlight = PLAYABLE
 		elif req.get("kind") == "main":
 			cv.dim = true
@@ -966,6 +969,15 @@ func _build_side() -> void:
 			info.text = _combat_text(g.combat)
 		return
 	match k:
+		"hand_pick":
+			if String(req.get("key", "")) == "mulligan":
+				banner.text = tr("Opening hand")
+				info.text = tr("Tap the cards to put back: you draw as many new ones. Once only.")
+				_btn(tr("Keep hand") if picked.is_empty() else tr("Redraw %d") % picked.size(), func(): _answer(picked.duplicate()), true)
+			else:
+				banner.text = tr("2 DRAW · you drew 3")
+				info.text = tr("Tap the card to put at the bottom of your deck.")
+				_btn(tr("To the bottom"), func(): _answer(picked.duplicate()), true).disabled = picked.size() < int(req.get("min", 0))
 		"mulligan":
 			banner.text = tr("Opening hand")
 			info.text = tr("Keep them, or redraw 5 once.")
@@ -977,7 +989,7 @@ func _build_side() -> void:
 			info.text = tr("Base Energy this turn: %d. Spend 2 Development Points: extra Energy lasts only this turn.") % base_next
 			_btn(tr("2 Energy"), func(): _answer("2E"), true)
 			_btn(tr("1 Energy + 1 Draw"), func(): _answer("1E1D"))
-			_btn(tr("2 Draw"), func(): _answer("2D"))
+			_btn(tr("3 Draw, 1 to the bottom"), func(): _answer("2D"))
 		"main":
 			banner.text = tr("YOUR MAIN PHASE")
 			if sel_card != null:
@@ -1086,7 +1098,8 @@ func _build_side() -> void:
 func _key_title(key: String) -> String:
 	return {"buff_atk": tr("+1 ATK to another Character"), "warpath": tr("WARPATH CAPTAIN: +1 ATK until end of turn"),
 		"exhaust": tr("Exhaust an opposing Character"), "bounce": tr("Return a Character to hand"),
-		"debuff_atk": tr("DISRUPT: -1 ATK to an opposing Character")}.get(key, tr("Choose"))
+		"debuff_atk": tr("DISRUPT: -1 ATK to an opposing Character"),
+		"replace": tr("Field full: choose the Character to replace")}.get(key, tr("Choose"))
 
 
 func _combat_text(c) -> String:
@@ -1197,6 +1210,15 @@ func _clear_sel() -> void:
 
 
 func _on_hand_click(v: MVCardView) -> void:
+	if req.get("kind") == "hand_pick" and v.inst in req.get("options", []):
+		if v.inst in picked:
+			picked.erase(v.inst)
+		elif picked.size() < int(req.get("n", 1)):
+			picked.append(v.inst)
+		elif int(req.get("n", 1)) == 1:
+			picked = [v.inst]
+		_dirty = true
+		return
 	if req.get("kind") != "main":
 		_set_detail(null, v.card)
 		return

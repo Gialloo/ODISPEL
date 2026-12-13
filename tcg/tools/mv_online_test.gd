@@ -122,6 +122,7 @@ func _run(a: Array) -> void:
 			continue
 		var g = b.g
 		match String(r["kind"]):
+			"hand_pick": b._answer([] if String(r.get("key", "")) == "mulligan" else [r["options"][0]])
 			"mulligan": b._answer(driver.want_mulligan(g, me))
 			"dp": b._answer(driver.choose_dp(g, me))
 			"main": b._answer(_main_choice(driver, g, me))

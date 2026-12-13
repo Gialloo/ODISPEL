@@ -49,6 +49,8 @@ func _run() -> void:
 		await create_timer(0.05).timeout
 		var k = b.req.get("kind", "")
 		match k:
+			"hand_pick":
+				b._answer([] if String(b.req.get("key", "")) == "mulligan" else [b.req["options"][0]]); continue
 			"mulligan": b._answer(false); continue
 			"dp": b._answer("2E"); continue
 			"guard": b._answer(null)

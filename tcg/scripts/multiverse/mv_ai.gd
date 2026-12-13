@@ -31,6 +31,24 @@ func want_mulligan(g: MVGame, p: int) -> bool:
 	return true
 
 
+## Mulligan parziale (regole 0.8): se la mano non ha Character economici la rimette tutta,
+## altrimenti rimette solo le carte da 6 in su.
+func choose_mulligan(g: MVGame, p: int) -> Array:
+	var hand: Array = g.players[p].hand
+	if await want_mulligan(g, p):
+		return hand.duplicate()
+	return hand.filter(func(c): return int(c.card["cost"]) >= 6)
+
+
+## DP «2D»: in fondo al mazzo va la carta più cara che non si giocherà a breve.
+func choose_bottom(g: MVGame, p: int):
+	var best = null
+	for c in g.players[p].hand:
+		if best == null or int(c.card["cost"]) > int(best.card["cost"]):
+			best = c
+	return best
+
+
 func choose_dp(g: MVGame, p: int) -> String:
 	match econ:
 		"ENERGY": return "2E"
@@ -65,6 +83,13 @@ func _affordable(g: MVGame, p: int, cost: int) -> bool:
 	return pl.bonus_energy + maxi(0, pl.temp_energy - _reserve(g, p)) >= cost
 
 
+func _weakest(g: MVGame, p: int) -> int:
+	var w := 99
+	for u in g.players[p].field:
+		w = mini(w, unit_value(u))
+	return w
+
+
 func unit_value(u) -> int:
 	if u.is_leader:
 		return 10
@@ -97,6 +122,8 @@ func _one_action(g: MVGame, p: int) -> bool:
 	var chars := hand.filter(func(i): return i.card["type"] == "CH")
 	chars.sort_custom(func(a, b): return int(a.card["cost"]) > int(b.card["cost"]))
 	for inst in chars:                                  # 2. Characters, most expensive first
+		if g.players[p].field.size() >= MVGame.FIELD_SLOTS and int(inst.card["cost"]) <= _weakest(g, p):
+			continue                                    # sostituisce solo con qualcosa di meglio
 		if g.can_play(p, inst) and _affordable(g, p, int(inst.card["cost"])):
 			return await g.play_character(p, inst) != null
 	var eqs := hand.filter(func(i): return i.card["type"] == "EQ")
@@ -126,11 +153,26 @@ func _est_bonus(g: MVGame, a, t) -> int:
 	return b
 
 
+## Champion «in guardia»: con COUNTER resta pronto se l'avversario ha Character che il contrattacco distruggerebbe,
+## a meno che l'attacco del Champion non chiuda la partita.
+func guard_stance(g: MVGame, p: int) -> bool:
+	var L = g.players[p].leader
+	if not MVCards.has_kw(L.card_data, "COUNTER"):
+		return false
+	var o := g.opp(p)
+	if g.players[o].leader.seals == 0:
+		return false
+	for u in g.players[o].field:
+		if g.defense(u) <= L.base_atk() and g.atk(u) >= g.seal_threshold(L):
+			return true
+	return false
+
+
 func best_attack(g: MVGame, p: int) -> Array:
 	var pl: MVGame.Player = g.players[p]
 	var best: Array = []
 	var attackers: Array = pl.field.filter(func(u): return u.ready)
-	if pl.leader.ready:
+	if pl.leader.ready and not guard_stance(g, p):
 		attackers.append(pl.leader)
 	for a in attackers:
 		for t in g.attack_targets(p, a):
@@ -189,6 +231,8 @@ func choose_targets(g: MVGame, p: int, key: String, options: Array, n: int) -> A
 			o.sort_custom(func(a, b): return (1 if a.ready else 0) * 100 + g.atk(a) > (1 if b.ready else 0) * 100 + g.atk(b))
 		"bounce":
 			o.sort_custom(func(a, b): return unit_value(a) > unit_value(b))
+		"replace":
+			o.sort_custom(func(a, b): return unit_value(a) < unit_value(b))
 		"debuff_atk":
 			o.sort_custom(func(a, b): return g.atk(a) > g.atk(b))
 	return o.slice(0, n)

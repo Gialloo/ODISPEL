@@ -33,6 +33,9 @@ func _run(a: Array) -> void:
 	for step in 120:
 		await create_timer(0.05).timeout
 		var r: Dictionary = b.req
+		if r.get("kind") == "hand_pick":
+			b._answer([] if String(r.get("key", "")) == "mulligan" else [r["options"][0]])
+			continue
 		if r.get("kind") == "mulligan":
 			b._answer(false)
 			continue

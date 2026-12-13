@@ -15,12 +15,13 @@ const NO_ATTACK_GLOBAL_TURNS := 2
 const DECK_MIN := 40
 const DECK_MAX := 40              # regole 0.7 (autore, 13/12/2026): mazzo a misura fissa, 40 carte
 const FIRST_PLAYER_SEAL_MALUS := 1 # regole 0.7: chi inizia mette da parte un Sigillo in meno (simulato: dal 66% al 50%)
-const GUARD_ENABLED := true        # regole 0.7: Guardia dalla mano, attiva nella Closed Alpha per misurarla
+const GUARD_ENABLED := true
+const DRAW_DP_CARDS := 3           # regole 0.8: col DP «2D» si pescano 3 carte e se ne mette 1 in fondo al mazzo        # regole 0.7: Guardia dalla mano, attiva nella Closed Alpha per misurarla
 const MAX_COPIES := 3
 const TURN_LIMIT := 80
 const MAX_ENERGY := 10            # author, 11/12/2026: base Energy ramps 1..10
 ## Versione delle regole implementate (tcg/docs/CONTRADDIZIONI.md): i dispositivi in rete devono avere la stessa.
-const RULES_VERSION := "0.7"
+const RULES_VERSION := "0.8"
 
 static var _iid := 0
 
@@ -229,15 +230,19 @@ func setup() -> void:
 	for pl in players:
 		draw(pl.idx, OPENING_HAND)
 	ev({"t": "setup", "first": first})
-	# one optional, full mulligan per player, no penalty (point 14)
+	# regole 0.8: mulligan parziale, una volta e senza penalità: si rimettono nel mazzo le carte scelte
+	# e se ne pescano altrettante (prima era tutto o niente, punto 14)
 	for pl in players:
-		if await agents[pl.idx].want_mulligan(self, pl.idx):
-			pl.deck.append_array(pl.hand)
-			pl.hand.clear()
+		var back: Array = await agents[pl.idx].choose_mulligan(self, pl.idx)
+		back = back.filter(func(x): return x in pl.hand)
+		if not back.is_empty():
+			for x in back:
+				pl.hand.erase(x)
+			pl.deck.append_array(back)
 			_shuffle(pl.deck)
-			draw(pl.idx, OPENING_HAND)
-			glog(tr("P%d mulligans") % pl.idx)
-			ev({"t": "mulligan", "p": pl.idx})
+			draw(pl.idx, back.size())
+			glog(tr("P%d mulligans %d cards") % [pl.idx, back.size()])
+			ev({"t": "mulligan", "p": pl.idx, "n": back.size()})
 	# Seals are taken from the top of the Main Deck (System C §6.3)
 	for pl in players:
 		var n := int(pl.leader.card_data["seals"])
@@ -269,6 +274,17 @@ func take_turn(p: int) -> void:
 	draw(p, d)
 	if check_end():
 		return
+	if choice == "2D" and DRAW_DP_CARDS > 2:
+		draw(p, DRAW_DP_CARDS - 2)
+		if check_end():
+			return
+		var bot = await agents[p].choose_bottom(self, p)
+		if bot == null or not bot in pl.hand:
+			bot = pl.hand[pl.hand.size() - 1] if not pl.hand.is_empty() else null
+		if bot != null:
+			pl.hand.erase(bot)
+			pl.deck.append(bot)          # in fondo: si pesca dalla cima (pop_front)
+			ev({"t": "bottom", "p": p})
 	# B. RECHARGE (author's rule, 11/12/2026): max Energy grows by 1 each own turn up to
 	# MAX_ENERGY and refills; the DP Energy (1 or 2) is extra and lasts only this turn.
 	pl.max_energy = mini(pl.own_turns, MAX_ENERGY)
@@ -629,7 +645,7 @@ func can_play(p: int, inst: CardInst) -> bool:
 		return false
 	match String(c["type"]):
 		"CH":
-			return pl.field.size() < FIELD_SLOTS
+			return true                       # regole 0.8: col campo pieno si sostituisce un proprio Character
 		"EQ":
 			return not pl.field.is_empty()
 		"TC":
@@ -643,6 +659,13 @@ func play_character(p: int, inst: CardInst) -> Unit:
 	if not can_play(p, inst) or inst.card["type"] != "CH":
 		return null
 	var pl: Player = players[p]
+	if pl.field.size() >= FIELD_SLOTS:
+		var r: Array = await agents[p].choose_targets(self, p, "replace", pl.field.duplicate(), 1)
+		if r.is_empty() or not r[0] in pl.field:
+			return null
+		glog(tr("P%d replaces %s") % [p, r[0].name()])
+		ev({"t": "replace", "p": p, "unit": r[0]})
+		leave_field(r[0], "discard")
 	pay(p, int(inst.card["cost"]))
 	pl.hand.erase(inst)
 	var u := Unit.new()

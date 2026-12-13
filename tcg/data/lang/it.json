@@ -401,5 +401,13 @@
  "No guard": "Niente Guardia",
  "P%d guards with %s": "P%d usa la Guardia con %s",
  "%d cards (40) · max 3 per name": "%d carte (40) · max 3 per nome",
- "Attack on %s. Discard a Character to stop it?": "Attacco su %s. Scarti un Personaggio per fermarlo?"
+ "Attack on %s. Discard a Character to stop it?": "Attacco su %s. Scarti un Personaggio per fermarlo?",
+ "Field full: choose the Character to replace": "Campo pieno: scegli il Personaggio da sostituire",
+ "Tap the cards to put back: you draw as many new ones. Once only.": "Tocca le carte da rimettere nel mazzo: ne peschi altrettante. Una volta sola.",
+ "Redraw %d": "Ripesca %d",
+ "2 DRAW · you drew 3": "2 PESCATE · hai pescato 3 carte",
+ "Tap the card to put at the bottom of your deck.": "Tocca la carta da mettere in fondo al mazzo.",
+ "3 Draw, 1 to the bottom": "Pesca 3, una in fondo",
+ "P%d mulligans %d cards": "P%d rimette %d carte nel mazzo",
+ "P%d replaces %s": "P%d sostituisce %s"
 }
