@@ -218,6 +218,7 @@ func _build_compact(vs: Vector2) -> void:
 		lv.add_child(lcv)
 		var ln := UIKit.label(MVCards.name(ld), 11, sig, HORIZONTAL_ALIGNMENT_CENTER)
 		ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lv.add_child(ln)
 		lb.add_child(lv)
 		leaders.add_child(lb)
