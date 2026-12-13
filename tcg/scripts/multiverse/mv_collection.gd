@@ -45,6 +45,9 @@ func _build() -> void:
 	add_child(body)
 	var vs := get_viewport_rect().size
 	UIKit.page_header(body, tr("COLLECTION") + "  %d/%d" % [MVEconomy.distinct_owned(), MVCards.cards.size()], func(): UIKit.go(get_tree(), "menu"), MVEconomy.wallet_bar(), Color("8E7BFF"))
+	if vs.x < 900.0:
+		_build_compact(vs)
+		return
 	# filtri: riga 1 = Fazione + tipo, riga 2 = rarità + solo possedute + ricerca (nessuna chip finisce sotto il pannello)
 	var fl := HBoxContainer.new()
 	fl.position = Vector2(16, 76)
@@ -83,6 +86,60 @@ func _build() -> void:
 	for id in _ids():
 		grid.add_child(_cell(id))
 	_side(vs)
+
+
+## Layout verticale per telefoni e finestre strette: filtri, griglia e dettagli condividono uno scroll.
+func _build_compact(vs: Vector2) -> void:
+	var filters := VBoxContainer.new()
+	filters.position = Vector2(10, 76)
+	filters.size = Vector2(vs.x - 20, 108)
+	filters.add_theme_constant_override("separation", 4)
+	var row1 := HFlowContainer.new()
+	row1.add_theme_constant_override("h_separation", 4)
+	row1.add_theme_constant_override("v_separation", 4)
+	for a in [["", "All"], ["AS", "ASSAULT"], ["DO", "DOMINION"], ["DE", "DECEPTION"]]:
+		row1.add_child(_chip(tr(a[1]), arch_f == a[0], _set_f.bind("arch", a[0])))
+	for ty in [["", "All"], ["CH", "Character"], ["TC", "Technique"], ["EQ", "Equipment"]]:
+		row1.add_child(_chip(tr(ty[1]), type_f == ty[0], _set_f.bind("type", ty[0])))
+	filters.add_child(row1)
+	var row2 := HFlowContainer.new()
+	row2.add_theme_constant_override("h_separation", 4)
+	row2.add_theme_constant_override("v_separation", 4)
+	row2.add_child(_chip(tr("All"), rar_f == "", _set_f.bind("rar", "")))
+	for rarity in MVEconomy.RARITIES:
+		row2.add_child(_chip(rarity, rar_f == rarity, _set_f.bind("rar", rarity)))
+	row2.add_child(_chip(tr("Owned only"), owned_only, _set_f.bind("owned", "")))
+	filters.add_child(row2)
+	body.add_child(filters)
+	search.position = Vector2(10, 188)
+	search.size = Vector2(vs.x - 20, 40)
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(10, 236)
+	sc.size = Vector2(vs.x - 20, vs.y - 246)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(sc)
+	_sc = sc
+	var keep := _scroll
+	sc.ready.connect(func(): sc.set_deferred("scroll_vertical", keep))
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 14)
+	sc.add_child(content)
+	var grid := GridContainer.new()
+	grid.columns = clampi(int((vs.x - 40) / 122.0), 2, 5)
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 10)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(grid)
+	var ids := _ids()
+	for id in ids:
+		grid.add_child(_cell(id))
+	if ids.is_empty():
+		var empty := UIKit.label(tr("No cards match these filters. Try changing your search or filters."), 16, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.custom_minimum_size = Vector2(vs.x - 44, 80)
+		grid.add_child(empty)
+	_side(vs, true, content)
 
 
 func _set_f(kind: String, v: String) -> void:
@@ -148,18 +205,23 @@ func _cell(id: String) -> Control:
 	return tile
 
 
-func _wrap(vb: Control, l: Label) -> void:
+func _wrap(vb: Control, l: Label, width: float = 310.0) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(310, 0)
+	l.custom_minimum_size = Vector2(width, 0)
 	vb.add_child(l)
 
 
-func _side(vs: Vector2) -> void:
+func _side(vs: Vector2, compact: bool = false, target: Control = null) -> void:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("0B111A", 0.98), Color("8E7BFF"), 14, true))
-	p.position = Vector2(vs.x - 350, 78)
-	p.size = Vector2(334, vs.y - 88)
-	body.add_child(p)
+	var parent := target if target != null else body
+	var panel_w := maxf(0.0, minf(310.0, vs.x - 48.0)) if compact else 310.0
+	if compact:
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		p.position = Vector2(vs.x - 350, 78)
+		p.size = Vector2(334, vs.y - 88)
+	parent.add_child(p)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	p.add_child(vb)
@@ -168,7 +230,7 @@ func _side(vs: Vector2) -> void:
 	var ball := UIKit.button(tr("Convert all extra copies (+%d SHARDS)") % ex, func():
 		MVEconomy.convert_all_excess()
 		UIKit.sfx("pack")
-		_build(), Vector2(310, 46), 15)
+		_build(), Vector2(panel_w, 46), 15)
 	ball.disabled = ex == 0
 	ball.clip_text = true
 	ball.add_theme_font_size_override("font_size", 14)
@@ -176,7 +238,7 @@ func _side(vs: Vector2) -> void:
 	if sel_id == "":
 		var h := UIKit.label(tr("Select a card to see copies, convert extras or craft it. Up to 3 copies per name go in a deck; you can own more."), 16, UIKit.MUTED)
 		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		h.custom_minimum_size = Vector2(310, 0)
+		h.custom_minimum_size = Vector2(panel_w, 0)
 		vb.add_child(h)
 		return
 	var c := MVCards.card(sel_id)
@@ -184,19 +246,19 @@ func _side(vs: Vector2) -> void:
 	big.interactive = false
 	big.setup_card(c, Vector2(150, 210))
 	var holder := CenterContainer.new()
-	holder.custom_minimum_size = Vector2(310, 212)
+	holder.custom_minimum_size = Vector2(panel_w, 212)
 	holder.add_child(big)
 	vb.add_child(holder)
 	var r: String = c["rarity"]
-	_wrap(vb, UIKit.label("%s · %s" % [MVCards.name(c), tr(MVEconomy.RARITY_NAME[r])], 17, MVEconomy.RARITY_COLOR[r]))
+	_wrap(vb, UIKit.label("%s · %s" % [MVCards.name(c), tr(MVEconomy.RARITY_NAME[r])], 17, MVEconomy.RARITY_COLOR[r]), panel_w)
 	if MVCards.text(c) != "":
-		_wrap(vb, UIKit.label(MVCards.text(c), 14, UIKit.TEXT))
-	_wrap(vb, UIKit.label(tr("Owned %d · Premium variants %d · Extra %d") % [MVEconomy.owned(sel_id), MVEconomy.variants(sel_id), MVEconomy.excess(sel_id)], 15, UIKit.TEXT))
+		_wrap(vb, UIKit.label(MVCards.text(c), 14, UIKit.TEXT), panel_w)
+	_wrap(vb, UIKit.label(tr("Owned %d · Premium variants %d · Extra %d") % [MVEconomy.owned(sel_id), MVEconomy.variants(sel_id), MVEconomy.excess(sel_id)], 15, UIKit.TEXT), panel_w)
 	var gain: int = MVEconomy.excess(sel_id) * int(MVEconomy.SHARD_VALUE[r])
 	var bc := UIKit.button(tr("Convert extras (+%d SHARDS)") % gain, func():
 		MVEconomy.convert_excess(sel_id)
 		UIKit.sfx("pack")
-		_build(), Vector2(310, 44), 15)
+		_build(), Vector2(panel_w, 44), 15)
 	bc.disabled = gain == 0
 	bc.clip_text = true
 	bc.add_theme_font_size_override("font_size", 14)
