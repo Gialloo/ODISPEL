@@ -305,7 +305,7 @@ func _build_ui() -> void:
 		[func(x): deck_me = x, func(x): disc_me = x, func(x): seal_me = x, func(x): deck_op = x, func(x): disc_op = x, func(x): seal_op = x][i].call(pl)
 	insp_bg = Panel.new()
 	insp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	insp_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.94), Color(GOLD_ACCENT, 0.24), 16, 1))
+	insp_bg.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("0A1019", 0.98), Color(GOLD_ACCENT), 16, false))
 	add_child(insp_bg)
 	viewer = Control.new()
 	viewer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -330,20 +330,20 @@ func _build_ui() -> void:
 	# fondi scuri dietro ai testi (richiesta dell'autore: testi leggibili sopra qualsiasi sfondo)
 	log_bg = Panel.new()
 	log_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.96), Color(SILVER, 0.20), 14, 1))
+	log_bg.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("090F18", 0.98), Color(SILVER), 14, false))
 	add_child(log_bg)
 	info_bg = Panel.new()
 	info_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	info_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.97), Color(GOLD_ACCENT, 0.34), 14, 1))
+	info_bg.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("0A1019", 0.99), Color(GOLD_ACCENT), 14, true))
 	add_child(info_bg)
 	action_bg = Panel.new()
 	action_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	action_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.94), Color(SILVER, 0.18), 14, 1))
+	action_bg.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("090F18", 0.98), Color(SILVER), 14, false))
 	add_child(action_bg)
 	for i in 2:
 		var nb := Panel.new()
 		nb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		nb.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.78), Color(SILVER, 0.16), 10, 1))
+		nb.add_theme_stylebox_override("panel", UIKit.premium_surface(Color(GRAPHITE, 0.88), Color(SILVER), 10, false))
 		add_child(nb)
 		name_bgs.append(nb)
 	move_child(info_bg, mini(turn_lbl.get_index(), banner.get_index()))   # dietro a turno e istruzioni, non sopra
@@ -846,7 +846,7 @@ func _toggle_rules() -> void:
 		_rules_ov = null
 		return
 	_rules_ov = PanelContainer.new()
-	_rules_ov.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.96), Color(NEUTRAL, 0.6), 14, 2))
+	_rules_ov.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("0A1019", 0.99), Color(NEUTRAL), 14, true))
 	var l := UIKit.label(tr("RULES_SHORT"), 17, UIKit.TEXT)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(560, 0)
@@ -883,7 +883,7 @@ func _show_big() -> void:
 	var pad := 14.0
 	var bg := Panel.new()
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.95), Color(MVCardView.ARCH_COLORS.get(String(c.get("arch", "")), UIKit.ACCENT), 0.9), 18, 3))
+	bg.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("090F18", 0.99), MVCardView.ARCH_COLORS.get(String(c.get("arch", "")), UIKit.ACCENT), 18, true))
 	bg.size = Vector2(cw + pw + pad * 3, ch_ + pad * 2)
 	big_ov.add_child(bg)
 	var big: MVCardView = MVCardView.new().setup_unit(g, u, Vector2(cw, ch_)) if u != null else MVCardView.new().setup_card(c, Vector2(cw, ch_))
@@ -934,7 +934,7 @@ func _show_big() -> void:
 	var txt := MVCards.text(c)
 	if txt != "":
 		var eb := PanelContainer.new()
-		eb.add_theme_stylebox_override("panel", UIKit.box(Color(0.0, 0.0, 0.0, 0.6), Color(1, 1, 1, 0.12), 8, 1))
+		eb.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("050A11", 0.96), ac, 8, false))
 		var el := UIKit.label(txt, 20, Color.WHITE)
 		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		el.custom_minimum_size = Vector2(pw - 16, 0)
@@ -2389,7 +2389,7 @@ func _show_discard_list(p: int) -> void:
 	add_child(ov)
 	var pl: MVGame.Player = g.players[p]
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.96), Color(NEUTRAL, 0.6), 14, 2))
+	box.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("0A1019", 0.99), Color(NEUTRAL), 14, true))
 	var vb := VBoxContainer.new()
 	box.add_child(vb)
 	vb.add_child(UIKit.label((tr("Your discard") if p == HUMAN else tr("CPU discard")) + " (%d)" % pl.discard.size(), 18, UIKit.GOLD))
@@ -2759,7 +2759,7 @@ func _modal(text: String, buttons: Array) -> void:
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ov.add_child(cc)
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", UIKit.box(Color(0.07, 0.05, 0.05, 0.97), Color(0.86, 0.69, 0.36), 12, 2))
+	pc.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("090F18", 0.99), GOLD_ACCENT, 14, true))
 	cc.add_child(pc)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 14)
