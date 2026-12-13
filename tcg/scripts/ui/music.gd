@@ -86,6 +86,8 @@ func refresh_settings() -> void:
 		_player.stop()
 	elif _player.playing:
 		_player.volume_db = _vol("music_volume", 0.6) - 4.0
+	elif _current != "":
+		play(_current)
 
 
 func stop() -> void:
