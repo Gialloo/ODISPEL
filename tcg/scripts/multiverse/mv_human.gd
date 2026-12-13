@@ -43,11 +43,6 @@ func choose_mulligan(g: MVGame, p: int) -> Array:
 	return r if r is Array else []
 
 
-func choose_bottom(g: MVGame, p: int):
-	var r = await ask({"kind": "hand_pick", "key": "dp_bottom", "options": g.players[p].hand.duplicate(), "n": 1, "min": 1})
-	return r[0] if r is Array and not r.is_empty() else null
-
-
 func choose_dp(g: MVGame, p: int) -> String:
 	return String(await ask({"kind": "dp"}))
 
