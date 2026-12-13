@@ -47,6 +47,8 @@ func _build() -> void:
 	UIKit.page_header(body, tr("COLLECTION") + "  %d/%d" % [MVEconomy.distinct_owned(), MVCards.cards.size()], func(): UIKit.go(get_tree(), "menu"), MVEconomy.wallet_bar(), Color("8E7BFF"))
 	if vs.x < 900.0:
 		_build_compact(vs)
+		if search.get_parent() == self:
+			move_child(search, get_child_count() - 1)
 		return
 	# filtri: riga 1 = Fazione + tipo, riga 2 = rarità + solo possedute + ricerca (nessuna chip finisce sotto il pannello)
 	var fl := HBoxContainer.new()
@@ -86,6 +88,8 @@ func _build() -> void:
 	for id in _ids():
 		grid.add_child(_cell(id))
 	_side(vs)
+	if search.get_parent() == self:
+		move_child(search, get_child_count() - 1)
 
 
 ## Layout verticale per telefoni e finestre strette: filtri, griglia e dettagli condividono uno scroll.
