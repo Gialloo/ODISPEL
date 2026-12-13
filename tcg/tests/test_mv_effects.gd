@@ -787,3 +787,14 @@ func test_champion_powers() -> void:
 	ag(g3, 1).redirect_to = o3
 	await g3.declare_attack(0, a3, t3)
 	ok(on(g3, t3) and not on(g3, o3), "VEILED REGENT: REDIRECT")
+
+
+func test_champion_values_v1_3() -> void:
+	# v1.3 (autore, 13/12/2026): WARLORD ATK 4, GOLDEN ARBITER 4 Sigilli, REGENT invariato
+	ok(int(MVCards.leader("E0-L01")["atk"]) == 4, "WARLORD ATK 4")
+	ok(int(MVCards.leader("E0-L02")["seals"]) == 4, "ARBITER 4 Sigilli")
+	ok(int(MVCards.leader("E0-L03")["atk"]) == 4 and int(MVCards.leader("E0-L03")["seals"]) == 5, "REGENT 4 ATK, 5 Sigilli")
+	var k := MVCards.deck("D1")
+	var k2 := MVCards.deck("A1")
+	var g := MVGame.new([k["cards"], k2["cards"]], [k["leader"], k2["leader"]], [_agent(), _agent()], 7)
+	ok(g.players[0].leader.seals == 4 and g.players[1].leader.seals == 5, "a inizio partita i Sigilli vengono dai dati")

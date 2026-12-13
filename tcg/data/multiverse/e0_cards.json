@@ -1,5 +1,5 @@
 {
- "version": "E0 v1.0 (+ v1.0.2 texts for E0-010, E0-049, E0-083; v1.1 COUNTER/SPIKES; v1.2 E0-045)",
+ "version": "E0 v1.0 (+ v1.0.2 texts for E0-010, E0-049, E0-083; v1.1 COUNTER/SPIKES; v1.2 E0-045; v1.3 WARLORD ATK 4, ARBITER 4 Seals)",
  "cards": [
   {
    "id": "E0-001",
@@ -1615,14 +1615,15 @@
    "name": "WARLORD OF THE REDLINE",
    "arch": "AS",
    "color": "RED",
-   "atk": 5,
+   "atk": 4,
    "seals": 5,
    "text": "Once per turn, when a friendly Character attacks, you may give it +1 ATK for that combat.",
    "name_it": "CONDOTTIERO DELLA LINEA ROSSA",
    "text_it": "Una volta per turno, quando un Personaggio alleato attacca, puoi dargli +1 ATK per quel combattimento.",
    "keywords": [
     "COUNTER"
-   ]
+   ],
+   "atk_v1_1": 5
   },
   {
    "id": "E0-L02",
@@ -1630,11 +1631,12 @@
    "arch": "DO",
    "color": "YELLOW",
    "atk": 4,
-   "seals": 5,
+   "seals": 4,
    "text": "Once per turn, when a friendly Character is attacked, you may give it +1 DEF for that combat.",
    "name_it": "L'ARBITRO D'ORO",
    "text_it": "Una volta per turno, quando un Personaggio alleato viene attaccato, puoi dargli +1 DEF per quel combattimento.",
-   "keywords": []
+   "keywords": [],
+   "seals_v1_1": 5
   },
   {
    "id": "E0-L03",

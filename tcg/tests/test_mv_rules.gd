@@ -225,11 +225,11 @@ func test_defeat_after_last_seal() -> void:
 
 
 func test_counterattack_kills_low_def_attacker() -> void:
-	var g := new_game("D1", "A1")                # Champion avversario: WARLORD (COUNTER, ATK 5)
-	var a := put(g, 0, "E0-042")                 # 5/6: ATK 5 rompe il Sigillo, DEF 6 > 5 sopravvive
-	var b := put(g, 0, "E0-040")                 # 4/5: DEF 5 <= 5, distrutto
+	var g := new_game("D1", "A1")                # Champion avversario: WARLORD (COUNTER, ATK 4 dalla v1.3)
+	var a := put(g, 0, "E0-042")                 # 5/6: non attacca, resta
+	var b := put(g, 0, "E0-040")                 # 4/5 portato a DEF 4: DEF 4 <= 4, distrutto
 	b.inst.card = b.inst.card.duplicate()
-	b.inst.card["atk"] = 5
+	b.inst.card["def"] = 4
 	await g.declare_attack(0, b, g.players[1].leader)
 	ok(not b in g.players[0].field, "il Champion con COUNTER distrugge")
 	ok(a in g.players[0].field, "chi non attacca resta")
@@ -297,7 +297,7 @@ func test_07_exhausted_leader_cannot_counter() -> void:
 
 
 func test_07_counter_and_seal_are_independent() -> void:
-	var g := new_game("D1", "A1")                # difende Warlord ATK 5, Pronto
+	var g := new_game("D1", "A1")                # difende Warlord ATK 4, Pronto
 	var a := put(g, 0, "E0-042")                 # 5/6
 	g.add_mod(a, "atk", 1)
 	await g.declare_attack(0, a, g.players[1].leader)
@@ -306,10 +306,12 @@ func test_07_counter_and_seal_are_independent() -> void:
 
 
 func test_12_leader_vs_leader() -> void:
-	var g := new_game()                          # Warlord 5 contro Arbiter 4
+	var g := new_game()                          # Warlord 4 contro Arbiter 4 (v1.3)
 	await g.declare_attack(0, g.players[0].leader, g.players[1].leader)
-	ok(g.players[1].leader.seals == 4 and not g.players[0].leader.defeated, "5 >= 4: Sigillo")
-	var g2 := new_game("D1", "A1")               # 4 contro 5
+	ok(g.players[1].leader.seals == 4 and not g.players[0].leader.defeated, "4 >= 4: Sigillo")
+	var g2 := new_game("D1", "A1")               # 4 contro un Champion portato a 5
+	g2.players[1].leader.card_data = g2.players[1].leader.card_data.duplicate()
+	g2.players[1].leader.card_data["atk"] = 5
 	await g2.declare_attack(0, g2.players[0].leader, g2.players[1].leader)
 	ok(g2.players[1].leader.seals == 5, "4 < 5: niente")
 

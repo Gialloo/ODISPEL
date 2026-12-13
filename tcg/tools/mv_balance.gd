@@ -30,6 +30,7 @@ func _init() -> void:
 	var arch := {}
 	var cardstat := {}      # id -> [giocate, vittorie di chi la gioca]
 	var seed := 1
+	var pair := {}          # "X|Y" -> [vittorie di X, partite]
 	var res := {}
 	for i in ids:
 		res[i] = [0, 0]
@@ -46,6 +47,11 @@ func _init() -> void:
 				var w: int = g.result["win"]
 				n += 1
 				turns += g.turn
+				for kk2 in ["%s|%s" % [x, y], "%s|%s" % [y, x]]:
+					if not pair.has(kk2): pair[kk2] = [0, 0]
+				pair["%s|%s" % [x, y]][1] += 1
+				pair["%s|%s" % [y, x]][1] += 1
+				pair["%s|%s" % [[x, y][w], [x, y][1 - w]]][0] += 1
 				res[[x, y][w]][0] += 1
 				res[[x, y][1 - w]][1] += 1
 				if w == g.first:
@@ -69,6 +75,12 @@ func _init() -> void:
 		print("%s win%% %.1f" % [i, 100.0 * res[i][0] / maxi(1, res[i][0] + res[i][1])])
 	for kk in arch:
 		print("ARCH %s %.1f%% (%d)" % [kk, 100.0 * arch[kk][0] / arch[kk][1], arch[kk][1]])
+	for x in ids:
+		var line := "PAIR %s" % x
+		for y in ids:
+			var v = pair.get("%s|%s" % [x, y], [0, 0])
+			line += " %s:%.0f" % [y, 100.0 * v[0] / maxi(1, v[1])]
+		print(line)
 	var rows: Array = []
 	for cid in cardstat:
 		rows.append([cid, cardstat[cid][0], 100.0 * cardstat[cid][1] / cardstat[cid][0]])
