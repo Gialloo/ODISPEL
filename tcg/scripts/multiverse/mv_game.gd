@@ -240,19 +240,17 @@ func setup() -> void:
 	for pl in players:
 		draw(pl.idx, OPENING_HAND)
 	ev({"t": "setup", "first": first})
-	# regole 0.8: mulligan parziale, una volta e senza penalità: si rimettono nel mazzo le carte scelte
-	# e se ne pescano altrettante (prima era tutto o niente, punto 14)
+	# Mulligan approvato: facoltativo, una sola volta, sempre sull'intera mano iniziale da 5.
 	for pl in players:
-		var back: Array = await agents[pl.idx].choose_mulligan(self, pl.idx)
-		back = back.filter(func(x): return x in pl.hand)
-		if not back.is_empty():
-			for x in back:
-				pl.hand.erase(x)
-			pl.deck.append_array(back)
+		var redraw: bool = await agents[pl.idx].want_mulligan(self, pl.idx)
+		if redraw:
+			var opening: Array = pl.hand.duplicate()
+			pl.hand.clear()
+			pl.deck.append_array(opening)
 			_shuffle(pl.deck)
-			draw(pl.idx, back.size())
-			glog(tr("P%d mulligans %d cards") % [pl.idx, back.size()])
-			ev({"t": "mulligan", "p": pl.idx, "n": back.size()})
+			draw(pl.idx, OPENING_HAND)
+			glog(tr("P%d mulligans 5 cards") % pl.idx)
+			ev({"t": "mulligan", "p": pl.idx, "n": OPENING_HAND})
 	# Seals are taken from the top of the Main Deck (System C §6.3)
 	for pl in players:
 		var n := int(pl.leader.card_data["seals"])
