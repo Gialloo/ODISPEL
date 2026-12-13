@@ -68,6 +68,8 @@ func main_phase(g: MVGame, p: int) -> void:
 				await g.declare_attack(p, a["attacker"], a["target"])
 			"ability":                                  # Special Deck: abilità attivabili (Leader, Character, Equipment)
 				await g.activate(p, String(a.get("id", "")))
+			"charge":                                   # regole 1.3: Energia assegnata
+				g.charge(p, a.get("unit"))
 
 
 func choose_targets(g: MVGame, p: int, key: String, options: Array, n: int) -> Array:

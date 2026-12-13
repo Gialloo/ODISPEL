@@ -143,5 +143,6 @@
  "Prima partita? Apri il Tutorial: 8 pagine e una partita guidata.": "First match? Open the Tutorial: 8 pages and a guided match.",
  "Avanti": "Next",
  "KW_QUICK": "QUICK: this MAIN Technique can also be played as a Reaction when one of your Characters is attacked.",
- "KW_BURST": "BURST: when one of your Seals breaks and its card has BURST, you may use it for free."
+ "KW_BURST": "BURST: when one of your Seals breaks and its card has BURST, you may use it for free.",
+ "KW_EXALTED": "EXALTED: give Energy to this card in your Main Phase (1 Energy = +1 ATK until end of turn). With at least 1 Energy its EXALTED effect turns on; EXALTED X2 needs at least 2."
 }

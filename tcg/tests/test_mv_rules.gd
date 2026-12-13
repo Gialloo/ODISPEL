@@ -285,6 +285,68 @@ func test_08_replace_when_field_full() -> void:
 	ok(gone.size() == 1 and gone[0].inst in g.players[0].discard, "il sostituito va negli scarti")
 
 
+func test_13_charge_energy() -> void:
+	## Regole 1.3 (autore, 13/12/2026): 1 Energia assegnata = +1 ATK fino alla fine del tuo turno.
+	var g := new_game()
+	var u := put(g, 0, "E0-003")
+	var base := g.atk(u)
+	g.players[0].temp_energy = 2
+	g.players[0].bonus_energy = 0
+	ok(g.can_charge(0, u), "nella fase principale si può dare Energia a un proprio Personaggio")
+	ok(g.charge(0, u) and g.charge(0, u), "due Energie assegnate")
+	ok(g.atk(u) == base + 2, "ogni Energia dà +1 ATK")
+	ok(g.players[0].energy() == 0, "l'Energia si paga")
+	ok(not g.can_charge(0, u), "senza Energia non se ne assegna altra")
+	var foe := put(g, 1, "E0-003")
+	g.players[0].temp_energy = 5
+	ok(not g.can_charge(0, foe), "non si dà Energia alle carte dell'avversario")
+	ok(g.can_charge(0, g.players[0].leader), "si può dare Energia al proprio Champion")
+	var la := g.atk(g.players[0].leader)
+	g.charge(0, g.players[0].leader)
+	ok(g.atk(g.players[0].leader) == la + 1, "anche il Champion guadagna +1 ATK")
+	g.turn += 1
+	ok(g.atk(u) == base, "al turno dopo l'Energia assegnata non vale più")
+	g.phase = "combat"
+	ok(not g.can_charge(0, u), "fuori dalla fase principale non si assegna")
+
+
+func test_13_exalted() -> void:
+	var g := new_game()
+	g.players[0].temp_energy = 10
+	# EXALTED +1 DEF fino al tuo prossimo turno (BASTION ACOLYTE)
+	var ac := put(g, 0, "E0-034")
+	var d0 := g.defense(ac)
+	ok(not g.exalted_on(ac), "senza Energia EXALTED è spento")
+	g.charge(0, ac)
+	ok(g.exalted_on(ac) and g.defense(ac) == d0 + 1, "EXALTED: +1 DEF appena riceve l'Energia")
+	# EXALTED X2 pesca all'attacco (FURNACE HOUND)
+	var fh := put(g, 0, "E0-008")
+	g.charge(0, fh)
+	ok(not g.exalted_on(fh), "EXALTED X2 con una sola Energia resta spento")
+	g.charge(0, fh)
+	ok(g.exalted_on(fh), "EXALTED X2 con due Energie si accende")
+	var h0: int = g.players[0].hand.size()
+	var c := MVGame.Combat.new()
+	c.attacker = fh
+	c.att_player = 0
+	c.target = g.players[1].leader
+	await g.on_attack_declared(c)
+	ok(g.players[0].hand.size() == h0 + 1, "EXALTED X2: quando attacca pesca 1 carta")
+	# EXALTED +1 ATK in combattimento (REDLINE INITIATE)
+	var ri := put(g, 0, "E0-001")
+	g.charge(0, ri)
+	var c2 := MVGame.Combat.new()
+	c2.attacker = ri
+	c2.att_player = 0
+	c2.target = g.players[1].leader
+	await g.on_attack_declared(c2)
+	ok(c2.atk_mod >= 1, "EXALTED: +1 ATK per quel combattimento")
+	# la DEF dell'Accolito resta durante il turno avversario e poi scade
+	var end_turn := g.turn
+	g.turn = end_turn + 1
+	ok(g.defense(ac) == d0 + 1, "il +1 DEF resta durante il turno avversario")
+
+
 func test_challenges_solvable() -> void:
 	var sol := {
 		"c1": ["1E1D", [["atk", 0]]],

@@ -171,6 +171,8 @@ static func validate(g: MVGame, p: int, req: Dictionary, v) -> String:
 					if a == null or not (_in(a, g.players[p].field) or a == g.players[p].leader):
 						return "attacker not yours"
 					return "" if _in(v.get("target"), g.attack_targets(p, a)) else "illegal attack target"
+				"charge":                               # regole 1.3: Energia assegnata
+					return "" if g.can_charge(p, v.get("unit")) else "illegal charge"
 				"ability":                              # Special Deck: abilità attivabili
 					var aid := String(v.get("id", ""))
 					return "" if g.activatables(p).any(func(x): return x["id"] == aid) else "illegal ability"
