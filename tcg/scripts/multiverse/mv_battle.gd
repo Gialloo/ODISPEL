@@ -538,11 +538,14 @@ func refresh() -> void:
 	var fx0 := left_w + 8
 	var fx1 := w - right_w - 8
 	var fw := fx1 - fx0
-	var rowh := 140.0                 # riga del Leader: il Leader è il bersaglio principale (i Sigilli sono le sue vite)
+	# Su telefoni in orizzontale riduco le fasce verticali per mantenere visibili
+	# entrambe le linee di Personaggi, i Leader e una parte utile della mano.
+	var compact_battle := h < 520.0
+	var rowh := clampf(h * 0.19, 68.0, 140.0) if compact_battle else 140.0
 	var lh := rowh
 	var lw := lh / 1.4
-	var band := 26.0
-	var ch_ := clampf((h - 2 * rowh - band - 24) / 2.0, 110, 220)
+	var band := clampf(h * 0.05, 16.0, 26.0) if compact_battle else 26.0
+	var ch_ := clampf((h - 2.0 * rowh - band - 12.0 - 64.0) / 2.0, 48.0, 220.0) if compact_battle else clampf((h - 2 * rowh - band - 24) / 2.0, 110, 220)
 	var cw := minf(ch_ / 1.4, (fw - 6 * 10) / 5.0)
 	ch_ = cw * 1.4
 	var y_op_row := 4.0
@@ -646,7 +649,7 @@ func refresh() -> void:
 		_count_pill(pile.position + Vector2(pile.size.x - 30, pile.size.y - 26), pl.discard.size(), "")
 	# la tua mano: dagli Scarti al bordo del tavolo; la carta scelta sale e si ingrandisce
 	var hand_top := y_me_row + 2
-	var hh := clampf((h - hand_top) / 0.72, 120, 190)
+	var hh := clampf((h - hand_top) / 0.72, 64.0 if compact_battle else 120.0, 190.0)
 	var hw := hh / 1.4
 	var n := me.hand.size()
 	var hx0 := disc_me.position.x + disc_me.size.x + 12
@@ -657,7 +660,7 @@ func refresh() -> void:
 	for i in n:
 		var inst = me.hand[i]
 		var is_sel: bool = inst == sel_card and _drag_view == null
-		var sz := Vector2(hw, hh) * (1.5 if is_sel else 1.0)
+		var sz := Vector2(hw, hh) * (1.32 if is_sel and compact_battle else 1.5 if is_sel else 1.0)
 		var cv := MVCardView.new().setup_card(inst.card, sz)
 		cv.inst = inst
 		var target := Vector2(hx + i * step, hand_top)
