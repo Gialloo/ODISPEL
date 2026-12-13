@@ -592,6 +592,45 @@ func _draw_premium_sheen(r: Rect2, k: float, rc: Color) -> void:
 			draw_line(p - Vector2(0, ray), p + Vector2(0, ray), Color(1.0, 0.98, 0.86, 0.62 * twinkle), maxf(1.0, k), true)
 			draw_circle(p, 1.4 * k * twinkle, Color.WHITE)
 
+## Cornice showcase dedicata alle MR e alle Full Art: doppio binario, sigilli angolari e gemma mobile.
+## I dettagli restano nella fascia esterna per non coprire nome, illustrazione o testo delle regole.
+func _draw_mythic_frame(r: Rect2, k: float, rc: Color) -> void:
+	var gold := Color("D8B66B")
+	var inner := r.grow(-11.0 * k)
+	var line_alpha := 0.48 + 0.18 * sin(Time.get_ticks_msec() / 520.0)
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(gold, 0.62), int(8 * k), maxi(1, int(1.2 * k))), inner)
+	var inset := r.grow(-16.0 * k)
+	var corners := [
+		[inset.position + Vector2(7, 7) * k, 1.0, 1.0],
+		[inset.position + Vector2(inset.size.x - 7 * k, 7 * k), -1.0, 1.0],
+		[inset.position + Vector2(7 * k, inset.size.y - 7 * k), 1.0, -1.0],
+		[inset.end - Vector2(7, 7) * k, -1.0, -1.0]
+	]
+	for item in corners:
+		var c: Vector2 = item[0]
+		var sx: float = item[1]
+		var sy: float = item[2]
+		var arm := 9.0 * k
+		draw_line(c, c + Vector2(sx * arm, 0), Color(gold, 0.9), maxf(1.0, 1.4 * k), true)
+		draw_line(c, c + Vector2(0, sy * arm), Color(gold, 0.9), maxf(1.0, 1.4 * k), true)
+		draw_colored_polygon(_diamond(c + Vector2(sx * 4, sy * 4) * k, 3.2 * k), rc.lightened(0.35))
+	var top := Vector2(r.get_center().x, r.position.y + 9.0 * k)
+	var bottom := Vector2(r.get_center().x, r.end.y - 9.0 * k)
+	for c in [top, bottom]:
+		draw_colored_polygon(_diamond(c, 5.2 * k), gold.darkened(0.25))
+		draw_colored_polygon(_diamond(c, 3.2 * k), rc.lightened(0.35))
+		draw_polyline(_close(_diamond(c, 5.2 * k)), Color(1.0, 0.94, 0.76, 0.9), maxf(1.0, k), true)
+	var tt := Time.get_ticks_msec() / 1000.0
+	var orbit := Vector2(r.position.x + r.size.x * (0.5 + 0.39 * sin(tt * 0.42)), r.position.y + 9.0 * k)
+	draw_circle(orbit, 2.0 * k, Color(1.0, 0.98, 0.84, line_alpha))
+	if tier() >= 4:
+		# MR: quattro piccoli punti di luce ruotano intorno alla gemma superiore.
+		for i in 4:
+			var a := tt * 0.8 + TAU * i / 4.0
+			var p := top + Vector2.from_angle(a) * 9.0 * k
+			draw_circle(p, 1.25 * k, Color(1.0, 0.94, 0.72, 0.72 * line_alpha))
+
+
 func _border_point(r: Rect2, d: float) -> Vector2:
 	if d < r.size.x:
 		return r.position + Vector2(d, 0)
@@ -721,6 +760,15 @@ func _draw_leader_fantasy(k: float) -> void:
 	for ri in 2:
 		var rr := (66.0 + ri * 9.0) * k
 		draw_arc(ring_center, rr, -PI * 0.82 + ri * 0.7, PI * 0.72 + ri * 0.7, 48, Color(ac.lightened(0.3), (0.12 + pulse * 0.12) * (1.0 if ri == 0 else 0.55)), maxf(1.0, 1.5 * k), true)
+	# Sigilli di risonanza individuali: quattro glifi orbitano intorno al ritratto del Champion.
+	var signature_phase := Time.get_ticks_msec() / 1000.0 * TAU / beat
+	for i in 4:
+		var ang := signature_phase * (1.0 if String(l.get("id", "")) != "E0-L03" else 1.3) + TAU * i / 4.0
+		var p := ring_center + Vector2.from_angle(ang) * 79.0 * k
+		var glyph := _diamond(p, (3.0 + pulse * 1.0) * k)
+		draw_colored_polygon(glyph, ac.lightened(0.25))
+		draw_polyline(_close(glyph), Color(F_GOLD_HI, 0.78), maxf(1.0, k), true)
+		draw_circle(p, 6.0 * k, Color(ac, 0.08 + pulse * 0.06))
 	# cornice: bronzo scuro, filo d'oro, filo interno
 	var r := Rect2(Vector2.ZERO, size)
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), F_GOLD_DK, int(14 * k), maxi(4, int(7 * k))), r)
@@ -832,6 +880,8 @@ func _draw_card_fantasy(k: float) -> void:
 	draw_polyline(_close(_diamond(rarity_pos, 7.5 * k)), Color(F_GOLD_HI, 0.85), maxf(1.0, 1.2 * k), true)
 	if tier() >= 3 or variant:
 		_draw_premium_sheen(r, k, rc)
+	if size.x >= 120 and (tier() >= 4 or variant):
+		_draw_mythic_frame(r, k, rc)
 	for cn in [[Vector2(6, 274), 1, -1], [Vector2(194, 274), -1, -1]]:
 		_corner(cn[0] * k, cn[1], cn[2], k * 0.8)
 	# riquadro dell'illustrazione: filo d'oro

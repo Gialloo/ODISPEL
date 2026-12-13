@@ -89,6 +89,68 @@ static func ring(parent: Control, c: Vector2, r0: float, r1: float, col: Color, 
 		s.draw_arc(s.size * 0.5, r, 0, TAU, 56, Color(col, (1.0 - k) * col.a), width * (1.0 - k * 0.6), true), secs, delay)
 
 
+# ------------------------------------------------------------------ pescata, rivelazione e traiettoria d'attacco
+
+## Scia della pescata: collega visivamente il mazzo alla nuova carta senza ritardarne l'utilizzo.
+static func card_draw(parent: Control, from: Vector2, to: Vector2, col: Color, delay: float) -> void:
+	var intensity := level()
+	var delta := to - from
+	var half := maxf(42.0, delta.length() * 0.5 + 28.0)
+	var center := (from + to) * 0.5
+	_shape(parent, center, half, func(s: Control, k: float):
+		var origin := s.size * 0.5
+		var start := from - center + origin
+		var finish := to - center + origin
+		var head := start.lerp(finish, ease(k, 0.55))
+		var tail := start.lerp(finish, maxf(0.0, k - 0.28))
+		var direction := (finish - start).normalized()
+		var normal := Vector2(-direction.y, direction.x)
+		s.draw_line(tail, head, Color(col.lightened(0.65), 0.82 * intensity * (1.0 - k)), 2.4 * (1.0 - 0.35 * k), true)
+		s.draw_line(tail + normal * 3.0, head + normal * 3.0, Color(1.0, 0.96, 0.82, 0.38 * intensity * (1.0 - k)), 1.0, true)
+		s.draw_circle(head, 3.2 * (1.0 - k * 0.45), Color.WHITE), 0.28, delay)
+	ring(parent, from, 5.0, 25.0, Color(col.lightened(0.25), 0.72 * intensity), 2.0 * intensity, 0.24, delay)
+	particles(parent, to, col, 8, delay + dur(0.18), true, 85.0)
+
+
+## Rivelazione: una scansione luminosa attraversa la carta appena mostrata.
+static func reveal(parent: Control, card_rect: Rect2, col: Color, delay: float) -> void:
+	var intensity := level()
+	var center := card_rect.get_center()
+	var half := maxf(card_rect.size.x, card_rect.size.y) * 0.72
+	_shape(parent, center, half, func(s: Control, k: float):
+		var rect := Rect2(card_rect.position - center + s.size * 0.5, card_rect.size)
+		var x := lerpf(-rect.size.x * 0.25, rect.size.x * 1.25, ease(k, 0.65))
+		var band := Rect2(rect.position.x + x - rect.size.x * 0.12, rect.position.y, rect.size.x * 0.24, rect.size.y)
+		s.draw_rect(band, Color(col.lightened(0.55), 0.16 * intensity * (1.0 - k)))
+		s.draw_line(Vector2(band.position.x, rect.position.y), Vector2(band.position.x, rect.end.y), Color(1.0, 0.97, 0.84, 0.82 * intensity * (1.0 - k)), 2.0, true)
+		var corners := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y), rect.end])
+		for i in 4:
+			var corner: Vector2 = corners[i]
+			var inward := (rect.get_center() - corner).normalized()
+			s.draw_line(corner, corner + inward * 15.0 * (1.0 - k), Color(col.lightened(0.45), 0.7 * intensity * (1.0 - k)), 1.5, true)), 0.42, delay)
+	ring(parent, center, card_rect.size.x * 0.34, card_rect.size.x * 0.62, Color(col, 0.5 * intensity), 2.0 * intensity, 0.3, delay + dur(0.08))
+
+
+## Traiettoria d'attacco: un colpo direzionale leggibile prima del flash d'impatto.
+static func attack_trail(parent: Control, from: Vector2, to: Vector2, col: Color, delay: float) -> void:
+	var intensity := level()
+	var delta := to - from
+	var half := maxf(54.0, delta.length() * 0.5 + 34.0)
+	var center := (from + to) * 0.5
+	_shape(parent, center, half, func(s: Control, k: float):
+		var origin := s.size * 0.5
+		var start := from - center + origin
+		var finish := to - center + origin
+		var direction := (finish - start).normalized()
+		var normal := Vector2(-direction.y, direction.x)
+		var head := start.lerp(finish, ease(k, 0.45))
+		var tail := start.lerp(finish, maxf(0.0, k - 0.22))
+		var width := 1.0 - k * 0.45
+		s.draw_line(tail + normal * 3.0, head + normal * 3.0, Color(col, 0.55 * intensity * (1.0 - k)), 1.4 * width, true)
+		s.draw_line(tail, head, Color(col.lightened(0.55), 0.9 * intensity * (1.0 - k)), 3.2 * width, true)
+		s.draw_circle(head, 3.5 * (1.0 - k * 0.5), Color.WHITE), 0.22, delay)
+
+
 # ------------------------------------------------------------------ evocazione
 
 ## Evocazione in 6 fasi (§6): attivazione → apertura dimensionale → materializzazione → ingresso → posa →
@@ -244,6 +306,9 @@ static func destroy(parent: Control, card: Dictionary, pos: Vector2, sz: Vector2
 	parent.add_child(ghost)
 	var c := pos + sz * 0.5
 	var style := destroy_style(card)
+	# Segnale comune di rottura; il modo di uscita resta specifico e deterministico per ogni carta.
+	_impact_flash(parent, c, col, delay + dur(0.08))
+	particles(parent, c, col, 12, delay + dur(0.14), true, 120.0)
 	var tw := ghost.create_tween()
 	tw.tween_interval(delay)
 	tw.tween_property(ghost, "modulate", Color(1.6, 0.6, 0.55, 1.0), dur(0.1))
