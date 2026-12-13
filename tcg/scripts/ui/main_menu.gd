@@ -52,7 +52,6 @@ func _ready() -> void:
 	var oy := maxf(0.0, (vs.y - 720.0) * 0.5)   # schermi più alti (4:3): il blocco centrale si sposta verso il centro
 	var duel := UIKit.premium_button(tr("DUEL"), _open_play, Vector2(340, 84), 36, UIKit.GOLD, true)
 	duel.add_theme_font_override("font", UIKit.font("display"))
-	UIKit.select_style(duel, Color("E8C77E"), 18)
 	duel.add_theme_color_override("font_color", Color.WHITE)
 	duel.set_meta("pulse", true)
 	duel.position = Vector2(vs.x * 0.5 - 170, vs.y - 120 - oy * 0.3)
@@ -137,7 +136,6 @@ func _build_mobile_menu(vs: Vector2) -> void:
 	content.add_child(champion_name)
 	var duel := UIKit.premium_button(tr("DUEL"), _open_play, Vector2(0, 66), 28, UIKit.GOLD, true)
 	duel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIKit.select_style(duel, Color("E8C77E"), 16)
 	duel.add_theme_color_override("font_color", Color.WHITE)
 	content.add_child(duel)
 	var quick := HFlowContainer.new()
