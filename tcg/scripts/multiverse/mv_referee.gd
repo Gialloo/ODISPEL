@@ -181,7 +181,7 @@ func _on_answer(peer: String, m: Dictionary) -> void:
 	if r.is_empty() or int(m.get("rid", -1)) != rids[p]:
 		return                   # risposta vecchia o doppia
 	var v = MVNetCodec.deref(g, m.get("v"))
-	if String(r.get("kind", "")) in ["defend", "redirect"]:
+	if String(r.get("kind", "")) in ["defend", "redirect", "guard"]:
 		v = MVNetCodec.canonical(v, r.get("options", []))
 	elif String(r.get("kind", "")) == "order_top":
 		v = MVNetCodec.canonical(v, r.get("cards", []))

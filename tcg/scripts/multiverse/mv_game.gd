@@ -13,12 +13,14 @@ const FIELD_SLOTS := 5
 const OPENING_HAND := 5
 const NO_ATTACK_GLOBAL_TURNS := 2
 const DECK_MIN := 40
-const DECK_MAX := 60
+const DECK_MAX := 40              # regole 0.7 (autore, 13/12/2026): mazzo a misura fissa, 40 carte
+const FIRST_PLAYER_SEAL_MALUS := 1 # regole 0.7: chi inizia mette da parte un Sigillo in meno (simulato: dal 66% al 50%)
+const GUARD_ENABLED := true        # regole 0.7: Guardia dalla mano, attiva nella Closed Alpha per misurarla
 const MAX_COPIES := 3
 const TURN_LIMIT := 80
 const MAX_ENERGY := 10            # author, 11/12/2026: base Energy ramps 1..10
 ## Versione delle regole implementate (tcg/docs/CONTRADDIZIONI.md): i dispositivi in rete devono avere la stessa.
-const RULES_VERSION := "0.6"
+const RULES_VERSION := "0.7"
 
 static var _iid := 0
 
@@ -239,6 +241,8 @@ func setup() -> void:
 	# Seals are taken from the top of the Main Deck (System C §6.3)
 	for pl in players:
 		var n := int(pl.leader.card_data["seals"])
+		if pl.idx == first:
+			n = maxi(1, n - FIRST_PLAYER_SEAL_MALUS)
 		for k in n:
 			if not pl.deck.is_empty():
 				pl.seal_cards.append(pl.deck.pop_front())
@@ -1047,6 +1051,7 @@ func resolve_attack(c: Combat) -> void:
 		await _survived(c)
 		ev({"t": "fail", "attacker": a, "target": t})
 		return
+	av -= await _guard(c, a, t, d, av)
 	if t.is_leader:
 		var hit: bool = av >= seal_threshold(t)
 		# counterattack (point 07, author 12/12/2026): only a Champion with COUNTER, Ready, ATK >= attacker DEF
@@ -1083,6 +1088,44 @@ func resolve_attack(c: Combat) -> void:
 	else:
 		ev({"t": "fail", "attacker": a, "target": t})
 		await _survived(c)
+
+
+## Guardia (regole 0.7): un Character da costo 1 dà +2 DEF, da costo 2 dà +1 DEF.
+static func guard_value(inst) -> int:
+	if inst == null or String(inst.card.get("type", "")) != "CH":
+		return 0
+	var cc := int(inst.card.get("cost", 0))
+	return 2 if cc <= 1 else (1 if cc == 2 else 0)
+
+
+## Quanto manca all'attacco per fallire (0 = fallisce già), e le carte in mano che bastano a fermarlo.
+func guard_options(d: int, need: int) -> Array:
+	var out: Array = []
+	if need <= 0:
+		return out
+	for inst in players[d].hand:
+		if guard_value(inst) >= need:
+			out.append(inst)
+	return out
+
+
+## Il difensore può scartare un Character dalla mano per fermare l'attacco. Ritorna quanto ATK toglie.
+func _guard(c: Combat, a, t, d: int, av: int) -> int:
+	if not GUARD_ENABLED:
+		return 0
+	var need: int = (av - seal_threshold(t) + 1) if t.is_leader else (av - defense(t, c) + 1)
+	var opts := guard_options(d, need)
+	if opts.is_empty():
+		return 0
+	var pick = await agents[d].choose_guard(self, d, c, opts, need)
+	if pick == null or not pick in opts or not pick in players[d].hand:
+		return 0
+	players[d].hand.erase(pick)
+	players[d].discard.append(pick)
+	stats["guards"] = int(stats.get("guards", 0)) + 1
+	glog(tr("P%d guards with %s") % [d, pick.card["name"]])
+	ev({"t": "guard", "p": d, "card": pick, "unit": t, "value": guard_value(pick)})
+	return guard_value(pick)
 
 
 ## Character vs Character (author 12/12/2026): only COUNTER (ATK) or SPIKES (DEF) strike back; with both the

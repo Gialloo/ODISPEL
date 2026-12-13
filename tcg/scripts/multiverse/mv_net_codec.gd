@@ -127,7 +127,7 @@ static func validate(g: MVGame, p: int, req: Dictionary, v) -> String:
 				if not _in(x, req.get("options", [])):
 					return "target not offered"
 			return ""
-		"redirect", "defend":
+		"redirect", "defend", "guard":
 			if v == null:
 				return "" if not bool(req.get("forced", false)) else "forced"
 			return "" if _in(v, req.get("options", [])) else "option not offered"

@@ -224,7 +224,6 @@
  "New deck": "Nuovo mazzo",
  "Cards:": "Carte:",
  "No cards yet: buy a Structure Deck or a Booster in the Shop.": "Ancora nessuna carta: compra uno Structure Deck o un Booster nel Negozio.",
- "%d cards (40-60) · max 3 per name": "%d carte (40-60) · max 3 per nome",
  "Save": "Salva",
  "Delete": "Elimina",
  "Deck saved: you can pick it in Play.": "Mazzo salvato: lo trovi in Gioca.",
@@ -396,5 +395,11 @@
  "Cost: all": "Costo: tutti",
  "Cost %s": "Costo %s",
  "Quick match": "Partita veloce",
- "Undo": "Annulla"
+ "Undo": "Annulla",
+ "%s: GUARD with %s (+%d DEF)": "%s: GUARDIA con %s (+%d DEF)",
+ "GUARD": "GUARDIA",
+ "No guard": "Niente Guardia",
+ "P%d guards with %s": "P%d usa la Guardia con %s",
+ "%d cards (40) · max 3 per name": "%d carte (40) · max 3 per nome",
+ "Attack on %s. Discard a Character to stop it?": "Attacco su %s. Scarti un Personaggio per fermarlo?"
 }

@@ -201,6 +201,45 @@ func test_both_keywords_defender_chooses_not_summed() -> void:
 
 # ------------------------------------------------------------------ Leader e Sigilli
 
+func test_07_first_player_one_seal_less() -> void:
+	# regole 0.7: chi inizia mette da parte un Sigillo in meno
+	var k0 := MVCards.deck("A1")
+	var k1 := MVCards.deck("D1")
+	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [_fixed(), _fixed()], 7)
+	await g.setup()
+	var f := g.first
+	var base_f := int(g.players[f].leader.card_data["seals"])
+	var base_o := int(g.players[1 - f].leader.card_data["seals"])
+	ok(g.players[f].leader.seals == base_f - 1, "chi inizia: un Sigillo in meno")
+	ok(g.players[1 - f].leader.seals == base_o, "chi gioca per secondo: tutti i Sigilli")
+	ok(g.players[f].seal_cards.size() == base_f - 1, "le carte Sigillo sono una in meno")
+
+
+func test_07_deck_fixed_40() -> void:
+	ok(MVGame.DECK_MIN == 40 and MVGame.DECK_MAX == 40, "mazzo da 40 carte fisse")
+	for dk in MVCards.decks:
+		ok(dk["cards"].size() == 40, "lista %s da 40 carte" % dk["id"])
+
+
+func test_07_guard() -> void:
+	# Guardia: un Character da costo 1 in mano dà +2 DEF e ferma l'attacco sul Champion
+	var g := new_game()
+	var lead: MVGame.Leader = g.players[1].leader    # Arbiter, soglia 4
+	lead.ready = false
+	var guard := MVGame.CardInst.new(MVCards.card("E0-031"), 1)   # costo 1: Guardia +2
+	g.players[1].hand.append(guard)
+	var strong := put(g, 0, "E0-009")                 # ATK 4: colpirebbe
+	await g.declare_attack(0, strong, lead)
+	ok(lead.seals == 5, "la Guardia ferma il colpo sul Champion")
+	ok(not guard in g.players[1].hand and guard in g.players[1].discard, "la carta della Guardia va negli scarti")
+	ok(MVGame.guard_value(MVGame.CardInst.new(MVCards.card("E0-033"), 1)) == 1, "costo 2: Guardia +1")
+	ok(MVGame.guard_value(MVGame.CardInst.new(MVCards.card("E0-037"), 1)) == 0, "costo 4: niente Guardia")
+	# senza carte adatte il colpo passa
+	var strong2 := put(g, 0, "E0-009")
+	await g.declare_attack(0, strong2, lead)
+	ok(lead.seals == 4, "senza Guardia il Sigillo cade")
+
+
 func test_threshold_and_seals() -> void:
 	var g := new_game()
 	var lead: MVGame.Leader = g.players[1].leader    # Arbiter ATK 4

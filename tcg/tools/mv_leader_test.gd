@@ -48,6 +48,8 @@ func _run() -> void:
 				b._answer(false); continue
 			"dp":
 				b._answer("2E"); continue
+			"guard":
+				b._answer(null); continue
 			"counter_choice":
 				b._answer("COUNTER"); continue
 			"power":
