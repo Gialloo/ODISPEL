@@ -255,6 +255,7 @@ Terzo passaggio di coerenza visiva, applicato al tavolo e alle decisioni durante
 - HUD Energia: superficie premium con accento della Fazione e maggiore profondità; l'evidenza del turno attivo resta distinta.
 - I pannelli dell'ispettore, del registro, delle istruzioni e delle azioni contestuali condividono ora superfici obsidian e bordi metallici.
 - Regole rapide, dettagli carta e finestre di conferma adottano lo stesso trattamento premium, mantenendo gli accenti cromatici funzionali.
+- I pulsanti contestuali della battaglia condividono superfici e stati premium (normale, hover, pressione, focus e disabilitato), mantenendo gli stessi callback e le stesse scelte.
 - I pulsanti e le scelte disponibili non cambiano: nessuna modifica a REACTION, BLOCK, REDIRECT, priorità, fasi, costi, bersagli o risoluzione.
 - Nessuna modifica al layout delle zone, al numero di slot o alle dimensioni funzionali delle carte.
 
