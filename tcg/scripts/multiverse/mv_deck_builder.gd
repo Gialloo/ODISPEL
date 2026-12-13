@@ -256,9 +256,6 @@ func _build_compact(vs: Vector2) -> void:
 		_sc = null
 		_build())
 	cost_row.add_child(co)
-	var owned_btn := UIKit.button(tr("Owned"), func(): _set_arch(arch_f), Vector2(82, 38), 12)
-	owned_btn.disabled = true
-	cost_row.add_child(owned_btn)
 	content.add_child(cost_row)
 	if search.get_parent() != null:
 		search.get_parent().remove_child(search)
