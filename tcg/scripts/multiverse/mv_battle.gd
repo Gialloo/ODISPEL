@@ -704,6 +704,7 @@ func refresh() -> void:
 			var tw := cv.create_tween()
 			tw.tween_property(cv, "position", target, _t(0.3)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.parallel().tween_property(cv, "modulate:a", 1.0, _t(0.2))
+			UIKit.sfx("draw")
 			MVFx.card_draw(fx, deck_me.position + deck_me.size * 0.5, target + sz * 0.5, my_col, 0.0)
 		else:
 			cv.position = target
@@ -1635,6 +1636,7 @@ func _show_events() -> void:
 					_splash(tr("YOUR TURN"), UIKit.GOLD)
 			"technique", "equip":
 				if e["p"] == CPU:
+					UIKit.sfx("play")
 					_show_played(e["card"].card)
 			"exhaust", "bounce", "mod":
 				_pulse(e["unit"], Color(0.6, 0.85, 1.0))
