@@ -136,6 +136,15 @@ Secondo passaggio di restyling, con priorità alla gerarchia visiva e all'uso su
 
 Nessuna modifica a regole, effetti delle carte, costi, keyword o bilanciamento. Verifica visiva e test in Godot 4.7.2 ancora da eseguire.
 
+## Versione 1.6 (13/12/2026): scelte di battaglia più leggibili
+
+- Il pannello delle decisioni contestuali ora scorre verticalmente quando una scelta presenta molte opzioni (per esempio difese, reazioni o selezioni multiple), evitando di coprire mano e tavolo.
+- Altezza e area visibile del pannello si adattano allo spazio residuo sotto le istruzioni del turno.
+- I pulsanti mantengono il testo completo disponibile tramite tooltip quando la larghezza non consente di mostrarlo interamente.
+- Nessuna modifica alle risposte disponibili, alle priorità di risoluzione o alle regole: cambia soltanto la presentazione delle scelte.
+
+Verifica runtime e screenshot Godot ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
