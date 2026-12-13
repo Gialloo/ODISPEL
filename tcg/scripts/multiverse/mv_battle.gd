@@ -1193,7 +1193,7 @@ func _build_side() -> void:
 		"yes_no":
 			if String(req.get("key", "")) == "burst":
 				banner.text = "BURST"
-				info.text = tr("Your broken Seal was %s. Use its BURST for free?") % String(req["card"].card["name"])
+				info.text = tr("Your broken Seal was %s. Use its BURST for free?") % MVCards.localize(String(req.get("name", "")))
 				_btn(tr("Use it"), func(): _answer(true), true)
 				_btn(tr("Discard it"), func(): _answer(false))
 				return
