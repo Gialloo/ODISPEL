@@ -344,6 +344,19 @@ class LeaderAura extends Control:
 		st.shadow_color = Color(sig["col"], a)
 		st.shadow_size = int(10 + 8 * ph + boost * 24)
 		draw_style_box(st, r)
+		# Aura a tre livelli: alone, archi di risonanza e scintille orbitanti.
+		# Resta dietro alla carta e non altera mai le aree cliccabili.
+		var c := size * 0.5
+		var rr := minf(size.x, size.y) * (0.39 + 0.012 * ph)
+		var rot := t * TAU / b
+		draw_arc(c, rr, rot, rot + PI * 0.72, 40, Color(sig["col"].lightened(0.35), 0.28 * MVFx.level()), 1.5, true)
+		draw_arc(c, rr * 1.12, -rot * 0.65, -rot * 0.65 + PI * 0.38, 28, Color(UIKit.GOLD, 0.24 * MVFx.level()), 1.0, true)
+		for i in 3:
+			var ang := rot * (1.0 if leader_id != "E0-L03" else 1.35) + TAU * i / 3.0
+			var orbit := rr * (1.0 + i * 0.045)
+			var p := c + Vector2.from_angle(ang) * orbit
+			draw_circle(p, 1.8 + boost * 1.8, Color.WHITE if i == 0 else Color(sig["col"].lightened(0.4), 0.72 * MVFx.level()))
+			draw_circle(p, 4.0 + boost * 2.0, Color(sig["col"], 0.12 * MVFx.level()))
 
 
 static func attach_aura(v: Control, leader_id: String) -> LeaderAura:
