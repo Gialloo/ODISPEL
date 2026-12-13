@@ -304,7 +304,7 @@ func _build_ui() -> void:
 		[func(x): deck_me = x, func(x): disc_me = x, func(x): seal_me = x, func(x): deck_op = x, func(x): disc_op = x, func(x): seal_op = x][i].call(pl)
 	insp_bg = Panel.new()
 	insp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	insp_bg.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.82), Color(SILVER, 0.16), 12, 1))
+	insp_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.94), Color(GOLD_ACCENT, 0.24), 16, 1))
 	add_child(insp_bg)
 	viewer = Control.new()
 	viewer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -329,12 +329,16 @@ func _build_ui() -> void:
 	# fondi scuri dietro ai testi (richiesta dell'autore: testi leggibili sopra qualsiasi sfondo)
 	log_bg = Panel.new()
 	log_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_bg.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.8), Color(SILVER, 0.13), 12, 1))
+	log_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.96), Color(SILVER, 0.20), 14, 1))
 	add_child(log_bg)
 	info_bg = Panel.new()
 	info_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	info_bg.add_theme_stylebox_override("panel", UIKit.box(Color(GRAPHITE, 0.85), Color(SILVER, 0.16), 12, 1))
+	info_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.97), Color(GOLD_ACCENT, 0.34), 14, 1))
 	add_child(info_bg)
+	action_bg = Panel.new()
+	action_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	action_bg.add_theme_stylebox_override("panel", UIKit.box(Color("0B1018", 0.94), Color(SILVER, 0.18), 14, 1))
+	add_child(action_bg)
 	for i in 2:
 		var nb := Panel.new()
 		nb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -360,13 +364,16 @@ func _build_ui() -> void:
 	side.add_theme_constant_override("separation", 8)
 	add_child(side)
 	var menu_b := UIKit.button("Menu", _battle_menu, Vector2(64, 40), 15)
+	_style_battle_button(menu_b, GOLD_ACCENT)
 	menu_b.position = Vector2(8, 8)
 	add_child(menu_b)
 	_log_open = not DisplayServer.is_touchscreen_available()   # telefono: registro chiuso, si apre a richiesta
 	log_btn = UIKit.button(tr("Log"), _toggle_log, Vector2(96, 40), 14)
+	_style_battle_button(log_btn, SILVER)
 	log_btn.position = Vector2(76, 8)
 	add_child(log_btn)
 	help_btn = UIKit.button("?", _toggle_rules, Vector2(34, 40), 18)
+	_style_battle_button(help_btn, GOLD_ACCENT)
 	help_btn.position = Vector2(176, 8)
 	add_child(help_btn)
 	if not online.is_empty() and not _spectator:   # emote: 6 frasi fisse, l'avversario si può silenziare (QoL 13/12/2026)
@@ -716,6 +723,9 @@ func refresh() -> void:
 		sh += (b as Control).custom_minimum_size.y + 8
 	side.position = Vector2(rx - 2, h - 118 - sh)
 	side.size = Vector2(right_w - 8, sh)
+	action_bg.visible = sh > 0.0
+	action_bg.position = side.position - Vector2(5, 9)
+	action_bg.size = side.size + Vector2(10, 18)
 	_toast_bottom = side.position.y - 8
 	_show_events()
 
@@ -752,6 +762,7 @@ var _log_open := true
 var log_btn: Button
 var help_btn: Button
 var insp_bg: Panel
+var action_bg: Panel
 var pile_top: Control
 var _rules_ov: Control = null
 
@@ -1028,15 +1039,37 @@ func _card_targets(inst) -> Array:
 
 # ------------------------------------------------------------------ side panel (buttons for the current decision)
 
+func _style_battle_button(b: Button, accent: Color = GOLD_ACCENT) -> void:
+	var normal := UIKit.box(Color("151C26", 0.98), Color(SILVER, 0.22), 10, 1)
+	normal.shadow_color = Color(0, 0, 0, 0.38)
+	normal.shadow_size = 3
+	var hover := UIKit.box(Color("202B38", 1.0), Color(accent, 0.78), 10, 2)
+	hover.shadow_color = Color(accent, 0.18)
+	hover.shadow_size = 6
+	var pressed := UIKit.box(Color("0A1018", 1.0), Color(accent, 0.9), 10, 2)
+	var disabled := UIKit.box(Color("10151C", 0.72), Color(SILVER, 0.10), 10, 1)
+	disabled.shadow_size = 0
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("disabled", disabled)
+	b.add_theme_color_override("font_color", Color("E8EDF4"))
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", accent.lightened(0.35))
+	b.add_theme_color_override("font_disabled_color", Color("788391"))
+
+
 func _btn(text: String, cb: Callable, gold := false) -> Button:
 	text = MVCards.localize(text)
 	var b := UIKit.button(text, cb, Vector2(196, 50), 14 if text.length() > 20 else 17)
 	b.clip_text = true
 	b.custom_minimum_size = Vector2(196, 58 if gold else 48)
 	if gold:
-		UIKit.select_style(b, UIKit.GOLD, 12)   # pulsante principale: oro pieno con alone, premuto = si abbassa
+		UIKit.select_style(b, UIKit.GOLD, 12)
 		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			b.add_theme_color_override(st, Color(1, 0.97, 0.88))   # pulsante principale: testo pieno, non attenuato
+			b.add_theme_color_override(st, Color(1, 0.97, 0.88))
+	else:
+		_style_battle_button(b)
 	side.add_child(b)
 	return b
 
