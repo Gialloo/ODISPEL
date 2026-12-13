@@ -254,7 +254,7 @@ func _show_list(did: String) -> void:
 	var panel := PanelContainer.new()
 	var ld := MVCards.leader(String(d["leader"]))
 	var col: Color = MVCardView.ARCH_COLORS.get(String(ld["arch"]), UIKit.ACCENT)
-	panel.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.97), col, 14, 2))
+	panel.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("090F18", 0.99), col, 16, true))
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.offset_left = 30
 	panel.offset_right = -30
@@ -310,7 +310,7 @@ func _show_list(did: String) -> void:
 func _booster_panel(kind: String) -> PanelContainer:
 	var p := PanelContainer.new()
 	var col: Color = MVEconomy.GOLD_COL if kind == "standard" else MVEconomy.GEMS_COL
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.92), col, 12, 2))
+	p.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("0B111A", 0.98), col, 16, true))
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
 	p.add_child(vb)
@@ -393,6 +393,13 @@ func _open(kind: String) -> void:
 		slot.size = cs
 		slot.pivot_offset = cs * 0.5
 		overlay.add_child(slot)
+		var rarity_col: Color = MVEconomy.RARITY_COLOR[String(it["rarity"])]
+		var frame := Panel.new()
+		frame.position = Vector2(-4, -4)
+		frame.size = cs + Vector2(8, 8)
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("070D16", 0.99), rarity_col, 14, true))
+		slot.add_child(frame)
 		var back := MVCardView.new()
 		back.interactive = false
 		back.setup_card(MVCards.card(it["id"]), cs)
