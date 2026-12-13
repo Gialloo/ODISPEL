@@ -48,6 +48,9 @@ func _build() -> void:
 	body.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(body)
 	var vs := get_viewport_rect().size
+	if vs.x < 900.0:
+		_build_compact(vs)
+		return
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	for i in MVEconomy.decks().size():
@@ -154,6 +157,214 @@ func _build() -> void:
 		ep.add_child(ev)
 		grid.add_child(ep)
 	_side(vs)
+
+
+## Deck Builder verticale per telefoni e finestre strette: filtri, carte e lista del mazzo in un unico flusso.
+func _build_compact(vs: Vector2) -> void:
+	UIKit.page_header(body, tr("DECK BUILDER"), func(): UIKit.go(get_tree(), "menu"), null, Color("5CA8FF"))
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(10, 74)
+	sc.size = Vector2(vs.x - 20, vs.y - 84)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(sc)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 10)
+	sc.add_child(content)
+
+	var deck_tabs := HFlowContainer.new()
+	deck_tabs.add_theme_constant_override("h_separation", 6)
+	deck_tabs.add_theme_constant_override("v_separation", 6)
+	for i in MVEconomy.decks().size():
+		var di := i
+		var tab := UIKit.button(String(MVEconomy.decks()[i]["name"]).left(14), _pick.bind(di), Vector2(0, 38), 13)
+		if i == index:
+			UIKit.select_style(tab, MVEconomy.GOLD_COL, 9)
+		deck_tabs.add_child(tab)
+	var new_tab := UIKit.button("+ " + tr("New deck"), _new_deck, Vector2(0, 38), 13)
+	deck_tabs.add_child(new_tab)
+	content.add_child(deck_tabs)
+
+	content.add_child(UIKit.section_title(tr("CHOOSE YOUR CHAMPION"), MVEconomy.GOLD_COL, 15))
+	var leaders := HFlowContainer.new()
+	leaders.add_theme_constant_override("h_separation", 8)
+	leaders.add_theme_constant_override("v_separation", 8)
+	content.add_child(leaders)
+	for lid in MVCards.leader_ids(MVEconomy.owns_leader):
+		var leader_id := String(lid)
+		var ld := MVCards.leader(leader_id)
+		var sig: Color = MVFx.LEADER_SIGNATURE.get(leader_id, {"col": UIKit.ACCENT})["col"]
+		var lb := Button.new()
+		lb.custom_minimum_size = Vector2(112, 166)
+		lb.add_theme_stylebox_override("normal", UIKit.box(Color("0A111B", 0.96), Color(sig, 0.85) if leader_id == deck["leader"] else Color(sig, 0.32), 10, 2 if leader_id == deck["leader"] else 1))
+		lb.add_theme_stylebox_override("hover", UIKit.box(Color("172333", 0.98), Color(sig, 0.9), 10, 2))
+		lb.pressed.connect(_set_leader.bind(leader_id))
+		var lv := VBoxContainer.new()
+		lv.set_anchors_preset(Control.PRESET_FULL_RECT)
+		lv.offset_left = 5
+		lv.offset_top = 5
+		lv.offset_right = -5
+		lv.offset_bottom = -5
+		lv.alignment = BoxContainer.ALIGNMENT_CENTER
+		lv.add_theme_constant_override("separation", 3)
+		lv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var champ := MVGame.Leader.new()
+		champ.card_data = ld
+		champ.seals = int(ld.get("seals", 0))
+		var lcv := MVCardView.new()
+		lcv.interactive = false
+		lcv.setup_unit(null, champ, Vector2(82, 115))
+		lcv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lv.add_child(lcv)
+		var ln := UIKit.label(MVCards.name(ld), 11, sig, HORIZONTAL_ALIGNMENT_CENTER)
+		ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lv.add_child(ln)
+		lb.add_child(lv)
+		leaders.add_child(lb)
+
+	content.add_child(UIKit.section_title(tr("CARD FILTERS"), Color("AEB9C6"), 15))
+	var arch_row := HFlowContainer.new()
+	arch_row.add_theme_constant_override("h_separation", 5)
+	arch_row.add_theme_constant_override("v_separation", 5)
+	for a in [["", "All"], ["AS", "ASSAULT"], ["DO", "DOMINION"], ["DE", "DECEPTION"]]:
+		var av := String(a[0])
+		var ab := UIKit.button(tr(String(a[1])), _set_arch.bind(av), Vector2(0, 36), 12)
+		if arch_f == av:
+			UIKit.select_style(ab, MVEconomy.GOLD_COL, 8)
+		arch_row.add_child(ab)
+	content.add_child(arch_row)
+	var type_row := HFlowContainer.new()
+	type_row.add_theme_constant_override("h_separation", 5)
+	type_row.add_theme_constant_override("v_separation", 5)
+	for ty in [["", "All"], ["CH", "Character"], ["TC", "Technique"], ["EQ", "Equipment"]]:
+		var tv := String(ty[0])
+		var tb := UIKit.button(tr(String(ty[1])), _set_type.bind(tv), Vector2(0, 36), 12)
+		if type_f == tv:
+			UIKit.select_style(tb, Color("5CA8FF"), 8)
+		type_row.add_child(tb)
+	content.add_child(type_row)
+	var cost_row := HBoxContainer.new()
+	var co := OptionButton.new()
+	co.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	co.custom_minimum_size = Vector2(0, 38)
+	co.add_item(tr("Cost: all"))
+	for cv in range(1, 7):
+		co.add_item(tr("Cost %s") % (str(cv) if cv < 6 else "6+"))
+	co.select(0 if cost_f < 0 else cost_f)
+	co.item_selected.connect(func(i):
+		cost_f = -1 if i == 0 else i
+		_sc = null
+		_build())
+	cost_row.add_child(co)
+	var owned_btn := UIKit.button(tr("Owned"), func(): _set_arch(arch_f), Vector2(82, 38), 12)
+	owned_btn.disabled = true
+	cost_row.add_child(owned_btn)
+	content.add_child(cost_row)
+	if search.get_parent() != null:
+		search.get_parent().remove_child(search)
+	search.custom_minimum_size = Vector2(0, 40)
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(search)
+
+	var ids: Array = MVCards.cards.keys()
+	ids.sort_custom(func(a, b): return int(MVCards.card(a)["cost"]) < int(MVCards.card(b)["cost"]) or (int(MVCards.card(a)["cost"]) == int(MVCards.card(b)["cost"]) and a < b))
+	var grid := GridContainer.new()
+	grid.columns = 2 if vs.x < 390 else 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 10)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(grid)
+	for id in ids:
+		var cc := int(MVCards.card(id)["cost"])
+		if cost_f > 0 and (cc != cost_f if cost_f < 6 else cc < 6):
+			continue
+		if MVEconomy.owned(id) == 0 or (arch_f != "" and not MVCards.in_arch(MVCards.card(id), arch_f)):
+			continue
+		if (type_f != "" and MVCards.card(id)["type"] != type_f) or not MVCards.matches(MVCards.card(id), query):
+			continue
+		grid.add_child(_cell(id))
+	if grid.get_child_count() == 0:
+		content.add_child(UIKit.label(tr("No cards match these filters."), 14, UIKit.MUTED))
+
+	_mobile_deck_summary(content, vs)
+
+
+func _mobile_deck_summary(parent: VBoxContainer, vs: Vector2) -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UIKit.box(Color("080E17", 0.97), Color("5CA8FF", 0.5), 14, 1))
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 7)
+	panel.add_child(vb)
+	vb.add_child(UIKit.section_title(tr("YOUR DECK"), Color("5CA8FF"), 16))
+	var name_e := LineEdit.new()
+	name_e.text = String(deck.get("name", ""))
+	name_e.max_length = 24
+	name_e.placeholder_text = tr("Deck name")
+	name_e.text_changed.connect(func(t): deck["name"] = t)
+	vb.add_child(name_e)
+	var n: int = deck["cards"].size()
+	vb.add_child(UIKit.label(tr("%d / 40 cards · max 3 copies per name") % n, 15, Color("5FD49A") if n >= MVGame.DECK_MIN else UIKit.TEXT))
+	var pb := ProgressBar.new()
+	pb.max_value = MVGame.DECK_MAX
+	pb.value = n
+	pb.show_percentage = false
+	pb.custom_minimum_size = Vector2(0, 12)
+	pb.add_theme_stylebox_override("background", UIKit.box(Color("050A11"), Color("5CA8FF", 0.35), 6, 1))
+	pb.add_theme_stylebox_override("fill", UIKit.box(Color("5FD49A") if n >= MVGame.DECK_MIN else Color("5CA8FF"), Color(0, 0, 0, 0), 6, 0))
+	vb.add_child(pb)
+	vb.add_child(_curve())
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, minf(240.0, vs.y * 0.34))
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	sc.add_child(list)
+	var uniq: Array = []
+	for id in deck["cards"]:
+		if not uniq.has(id):
+			uniq.append(id)
+	uniq.sort_custom(func(a, b): return int(MVCards.card(a)["cost"]) < int(MVCards.card(b)["cost"]) or (int(MVCards.card(a)["cost"]) == int(MVCards.card(b)["cost"]) and a < b))
+	if uniq.is_empty():
+		list.add_child(UIKit.label(tr("Tap cards above to add them to your deck."), 14, UIKit.MUTED))
+	for id in uniq:
+		var cid := String(id)
+		var c := MVCards.card(cid)
+		var rm := UIKit.button("%d  %s  ×%d" % [int(c["cost"]), MVCards.name(c), _count(cid)], func(): _remove(cid), Vector2(0, 34), 13)
+		rm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rm.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		list.add_child(rm)
+	vb.add_child(sc)
+	if msg != "":
+		var ml := UIKit.label(msg, 13, UIKit.DANGER if not msg.begins_with("OK") else Color("5FD49A"))
+		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(ml)
+	var save_row := HFlowContainer.new()
+	save_row.add_theme_constant_override("h_separation", 6)
+	save_row.add_theme_constant_override("v_separation", 6)
+	var save := UIKit.button(tr("Save"), _save, Vector2(0, 42), 14)
+	save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_row.add_child(save)
+	var del := UIKit.button(tr("Delete"), func():
+		MVEconomy.delete_deck(index)
+		_new_deck(), Vector2(0, 42), 14)
+	del.disabled = index < 0
+	del.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_row.add_child(del)
+	var complete := UIKit.button(tr("Complete"), _complete, Vector2(0, 42), 14)
+	complete.disabled = n >= MVGame.DECK_MAX
+	complete.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_row.add_child(complete)
+	vb.add_child(save_row)
+	var code_row := HFlowContainer.new()
+	code_row.add_theme_constant_override("h_separation", 6)
+	var copy := UIKit.button(tr("Copy code"), _copy_code, Vector2(0, 38), 12)
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	code_row.add_child(copy)
+	var paste := UIKit.button(tr("Paste code"), _paste_code, Vector2(0, 38), 12)
+	paste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	code_row.add_child(paste)
+	vb.add_child(code_row)
+	parent.add_child(panel)
 
 
 func _cell(id: String) -> Control:
