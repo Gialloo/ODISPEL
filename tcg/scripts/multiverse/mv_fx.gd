@@ -107,6 +107,11 @@ static func summon(parent: Control, v: Control, pos: Vector2, col: Color, side_d
 		s.draw_circle(cc, r, Color(col, 0.18))
 		s.draw_arc(cc, r, k * 5.0, k * 5.0 + 4.6, 40, Color(col.lightened(0.4), 0.9), 3.0, true)
 		s.draw_arc(cc, r * 0.7, -k * 7.0, -k * 7.0 + 3.0, 32, Color(1, 1, 1, 0.6), 2.0, true)
+		# Tacche runiche orbitanti: aggiungono profondità al portale senza geometria pesante.
+		for i in 8:
+			var ang := TAU * i / 8.0 - k * 3.2
+			var direction := Vector2.from_angle(ang)
+			s.draw_line(cc + direction * r * 0.78, cc + direction * r * 1.04, Color(col.lightened(0.55), 0.72 * close), 1.6, true)
 		# colonna di luce della materializzazione
 		var bh := s.size.y * open * close
 		s.draw_rect(Rect2(cc.x - r * 0.35, cc.y - bh * 0.5, r * 0.7, bh), Color(col.lightened(0.5), 0.12)), 0.75 * maxf(0.5, L), delay)
@@ -147,8 +152,23 @@ static func impact_kind(card: Dictionary, is_leader: bool) -> String:
 	return "physical"
 
 
+## Flash di contatto comune: breve stella radiale che rende leggibile il punto d'impatto.
+static func _impact_flash(parent: Control, at: Vector2, col: Color, delay: float) -> void:
+	_shape(parent, at, 66.0, func(s: Control, k: float):
+		var cc := s.size * 0.5
+		var reach := lerpf(9.0, 54.0, ease(k, 0.45))
+		for i in 8:
+			var ang := TAU * i / 8.0 + 0.18
+			var dir := Vector2.from_angle(ang)
+			var inner := reach * (0.28 + 0.08 * sin(k * PI))
+			var outer := reach * (0.78 + 0.12 * sin(k * PI + i))
+			s.draw_line(cc + dir * inner, cc + dir * outer, Color(col.lightened(0.55), 0.72 * (1.0 - k)), 2.2 * (1.0 - k * 0.45), true)
+		s.draw_circle(cc, 8.0 * (1.0 - k), Color(1.0, 0.96, 0.82, 0.58 * (1.0 - k))), 0.22, delay)
+
+
 static func impact(parent: Control, at: Vector2, kind: String, col: Color, delay: float) -> void:
 	var L := level()
+	_impact_flash(parent, at, col, delay)
 	match kind:
 		"slash":
 			_shape(parent, at, 90, func(s: Control, k: float):
@@ -168,7 +188,12 @@ static func impact(parent: Control, at: Vector2, kind: String, col: Color, delay
 			ring(parent, at, 8, 85, Color(col.lightened(0.3), 1), 10.0, 0.4, delay)
 			ring(parent, at, 4, 55, Color(1, 1, 1, 0.9), 4.0, 0.3, delay + dur(0.05))
 			_shape(parent, at, 60, func(s: Control, k: float):
-				s.draw_circle(s.size * 0.5, 50 * (1.0 - k), Color(col.lightened(0.6), 0.5 * (1.0 - k))), 0.3, delay)
+				var cc := s.size * 0.5
+				s.draw_circle(cc, 50 * (1.0 - k), Color(col.lightened(0.6), 0.5 * (1.0 - k)))
+				for i in 6:
+					var a := TAU * i / 6.0 - k * 2.2
+					var p := cc + Vector2.from_angle(a) * 38.0 * (1.0 - k * 0.55)
+					s.draw_circle(p, 2.5 * (1.0 - k), Color(1.0, 0.98, 0.86, 0.82 * (1.0 - k))), 0.3, delay)
 			particles(parent, at, col, 18, delay, false, 180.0)
 		"dimensional":
 			# squarcio: anello che implode, poi esplode
@@ -177,8 +202,15 @@ static func impact(parent: Control, at: Vector2, kind: String, col: Color, delay
 			_shape(parent, at, 70, func(s: Control, k: float):
 				var cc := s.size * 0.5
 				var h := 60.0 * sin(k * PI)
-				s.draw_line(cc + Vector2(-h * 0.3, -h), cc + Vector2(h * 0.3, h), Color(0, 0, 0, 0.9), 10.0 * sin(k * PI), true)
-				s.draw_line(cc + Vector2(-h * 0.3, -h), cc + Vector2(h * 0.3, h), Color(col.lightened(0.5), 0.9), 3.0, true), 0.5 * maxf(0.6, L), delay)
+				var a := cc + Vector2(-h * 0.3, -h)
+				var b := cc + Vector2(h * 0.3, h)
+				s.draw_line(a, b, Color(0, 0, 0, 0.9), 10.0 * sin(k * PI), true)
+				s.draw_line(a, b, Color(col.lightened(0.5), 0.9), 3.0, true)
+				# Diramazioni laterali: lo squarcio appare come una fenditura dimensionale.
+				for i in 2:
+					var branch := a.lerp(b, 0.38 + i * 0.24)
+					var side := Vector2(-1.0 if i == 0 else 1.0, 0.0)
+					s.draw_line(branch, branch + side * h * 0.34 + Vector2(0, -h * 0.18), Color(col.lightened(0.35), 0.72 * sin(k * PI)), 2.0, true)), 0.5 * maxf(0.6, L), delay)
 			particles(parent, at, col, 20, delay + dur(0.25))
 		"dark":
 			_shape(parent, at, 70, func(s: Control, k: float):
