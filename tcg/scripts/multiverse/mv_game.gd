@@ -1,7 +1,7 @@
 class_name MVGame
 extends RefCounted
 ## Multiverse TCG rules engine (Core Rules reconciliation 0.4, 11/12/2026).
-## GDScript port of tcg/multiverse/engine.py + effects.py: same rules, same card behaviour.
+## GDScript port of tcg/multiverse/engine.py + effects.py, now the reference engine (the Python twin is archived at rules 0.4, 13/12/2026).
 ## Every decision is asked to agents[p] with `await`: the AI answers at once (the game then runs
 ## synchronously, which is what tests and simulations use), the human agent waits for the UI.
 ## Rules choices and their sources: tcg/docs/CONTRADDIZIONI.md.
