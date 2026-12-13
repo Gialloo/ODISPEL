@@ -261,6 +261,18 @@ Terzo passaggio di coerenza visiva, applicato al tavolo e alle decisioni durante
 
 Verifica visiva, controllo script, test runtime con Godot 4.7.2 e misurazione prestazioni su PC/mobile ancora da eseguire.
 
+## Versione 2.8 (13/12/2026): audio e impostazioni premium
+
+Quarto passaggio di rifinitura, dedicato alla coerenza dei controlli audio e alla schermata Impostazioni.
+
+- Effetti sonori: rispettano ora sia l'interruttore Audio generale sia il Volume generale, oltre al Volume effetti.
+- Musica: aggiunto aggiornamento immediato dei livelli durante la regolazione; il mute arresta la riproduzione e la riattivazione riprende il tema selezionato.
+- Impostazioni: aggiunto il controllo dedicato al Volume musica, con aggiornamento in tempo reale.
+- Pannelli delle Impostazioni uniformati alle superfici premium condivise.
+- Nessuna modifica a contenuti audio, eventi che attivano i suoni, sequenze di gioco o regole.
+
+Verifica audio reale, test runtime e controllo script con Godot 4.7.2 ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
