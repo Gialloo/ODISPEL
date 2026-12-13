@@ -35,6 +35,7 @@ const SCENES := {
 static var _theme: Theme
 static var _fonts := {}
 static var _noise: NoiseTexture2D
+static var _scene_transition_busy := false
 
 
 ## Rumore condiviso da tutte le illustrazioni delle carte (generato una volta, in un thread).
@@ -89,8 +90,38 @@ static func profile():
 
 
 static func go(tree: SceneTree, key: String) -> void:
+	if not SCENES.has(key) or _scene_transition_busy:
+		return
 	sfx("click")
-	tree.change_scene_to_file(SCENES[key])
+	var settings_profile = profile()
+	var anim_preset := String(settings_profile.settings().get("mv_anim", "full")) if settings_profile != null else "full"
+	var fade_out_time := 0.08 if anim_preset == "competitive" else (0.12 if anim_preset == "balanced" else 0.16)
+	var fade_in_time := 0.12 if anim_preset == "competitive" else (0.18 if anim_preset == "balanced" else 0.24)
+	var overlay := CanvasLayer.new()
+	overlay.layer = 128
+	var veil := ColorRect.new()
+	veil.color = Color(0.015, 0.02, 0.04, 0.0)
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(veil)
+	tree.root.add_child(overlay)
+	_scene_transition_busy = true
+	var on_scene_changed := func(_scene: Node):
+		var reveal := veil.create_tween()
+		reveal.tween_property(veil, "color:a", 0.0, fade_in_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		reveal.tween_callback(func():
+			overlay.queue_free()
+			_scene_transition_busy = false)
+	tree.scene_changed.connect(on_scene_changed, CONNECT_ONE_SHOT)
+	var fade := veil.create_tween()
+	fade.tween_property(veil, "color:a", 1.0, fade_out_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	fade.tween_callback(func():
+		var err := tree.change_scene_to_file(SCENES[key])
+		if err != OK:
+			if tree.scene_changed.is_connected(on_scene_changed):
+				tree.scene_changed.disconnect(on_scene_changed)
+			_scene_transition_busy = false
+			overlay.queue_free())
 
 
 static func shader(name: String) -> Shader:
@@ -115,6 +146,45 @@ static func box(bg: Color, border: Color = Color(0, 0, 0, 0), radius: int = 10, 
 		s.shadow_color = Color(border.r, border.g, border.b, minf(border.a, 1.0) * 0.30)
 		s.shadow_size = 7
 	return s
+
+
+## Superfici premium: metallo satinato, profondità controllata e accento cromatico leggibile.
+static func premium_surface(bg: Color, accent: Color = GOLD, radius: int = 16, emphasis: bool = false) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = Color(accent, 0.68 if emphasis else 0.38)
+	s.set_border_width_all(2 if emphasis else 1)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = 16
+	s.content_margin_right = 16
+	s.content_margin_top = 12
+	s.content_margin_bottom = 12
+	s.anti_aliasing = true
+	s.shadow_color = Color(accent, 0.18 if emphasis else 0.09)
+	s.shadow_size = 13 if emphasis else 8
+	s.shadow_offset = Vector2(0, 4)
+	return s
+
+
+## Pulsante premium riutilizzabile: contrasto alto, oro riservato all'azione primaria.
+static func premium_button(text: String, cb: Callable, min_size: Vector2 = Vector2(220, 56), font_size: int = 22, accent: Color = GOLD, primary: bool = false) -> Button:
+	var b := button(text, cb, min_size, font_size)
+	b.add_theme_font_override("font", font("bold"))
+	var normal := premium_surface(Color("111923", 0.98), accent, 12, primary)
+	var hover := premium_surface(Color("1B2938", 1.0), accent.lightened(0.24), 12, true)
+	var pressed := premium_surface(Color("0A111A", 1.0), accent, 12, true)
+	pressed.content_margin_top += 2
+	pressed.content_margin_bottom -= 2
+	var disabled := premium_surface(Color("10151D", 0.82), Color("596474", 0.55), 12, false)
+	disabled.shadow_size = 0
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("disabled", disabled)
+	b.add_theme_color_override("font_color", TEXT if not primary else Color("FFF7E5"))
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", accent.lightened(0.35))
+	return b
 
 
 ## Pulsante a strati: fondo, bordo, ombra che lo solleva. Hover = alone azzurro, premuto = si abbassa e diventa oro.
@@ -254,14 +324,11 @@ static func _juice(b: Button) -> void:
 
 ## Voce di menu principale: pulsante largo con barretta colorata a sinistra e testo allineato a sinistra.
 static func menu_button(text: String, cb: Callable, accent: Color, min_size: Vector2 = Vector2(250, 58), font_size: int = 22) -> Button:
-	var b := button(text, cb, min_size, font_size)
+	var b := premium_button(text, cb, min_size, font_size, accent, false)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for st in ["normal", "hover", "pressed"]:
-		var sb := btn_box(st, 12)
+		var sb := premium_surface(Color("111923", 0.98) if st != "pressed" else Color("0A111A"), accent.lightened(0.18) if st == "hover" else accent, 12, st != "normal")
 		sb.content_margin_left = 30
-		if st == "hover":
-			sb.border_color = accent.lightened(0.35)
-			sb.shadow_color = Color(accent, 0.55)
 		b.add_theme_stylebox_override(st, sb)
 	var bar := ColorRect.new()
 	bar.color = accent
@@ -350,7 +417,7 @@ static func page_header(parent: Control, title_text: String, back: Callable, rig
 	bar.offset_top = 8
 	bar.offset_bottom = 62
 	bar.add_theme_constant_override("separation", 12)
-	var bk := button("<  " + TranslationServer.translate("Back"), back, Vector2(150, 52), 22)
+	var bk := premium_button("<  " + TranslationServer.translate("Back"), back, Vector2(150, 52), 20, accent, false)
 	bar.add_child(bk)
 	var t := label(title_text, 30, accent.lightened(0.1), HORIZONTAL_ALIGNMENT_CENTER)
 	t.add_theme_font_override("font", font("display"))

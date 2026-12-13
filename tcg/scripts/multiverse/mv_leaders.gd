@@ -25,13 +25,14 @@ func _ready() -> void:
 	sc.add_child(row)
 	var colw := (vs.x - 32 - 14 * (row.columns - 1) - 16) / float(row.columns)
 	var stats: Dictionary = UIKit.profile().pd.data.get("stats", {}).get("per_leader", {})
+	var reveal_index := 0
 	for lid in MVCards.leader_ids(MVEconomy.owns_leader):
 		var ld := MVCards.leader(lid)
 		var sig: Color = MVFx.LEADER_SIGNATURE.get(lid, {"col": UIKit.ACCENT})["col"]
 		var p := PanelContainer.new()
 		p.custom_minimum_size = Vector2(colw, 440 if row.columns == 1 else 420)
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p.add_theme_stylebox_override("panel", UIKit.box(Color("090E16", 0.96), Color(sig, 0.58), 16, 2))
+		p.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("080D16", 0.98), sig, 18, true))
 		row.add_child(p)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 5)
@@ -45,8 +46,17 @@ func _ready() -> void:
 		var cv := MVCardView.new()
 		cv.interactive = false
 		cv.setup_unit(null, u, Vector2(150, 210))
+		cv.pivot_offset = Vector2(75, 105)
+		cv.scale = Vector2(0.9, 0.9)
+		cv.modulate.a = 0.0
+		MVFx.ring(holder, Vector2((colw - 20) * 0.5, 113), 82, 96, Color(sig, 0.62), 1.6, 0.72, reveal_index * 0.08)
 		holder.add_child(cv)
-		MVFx.attach_aura(cv, lid).boost = 0.4
+		MVFx.attach_aura(cv, lid).boost = 0.9
+		var reveal := cv.create_tween()
+		reveal.tween_interval(reveal_index * 0.08)
+		reveal.tween_property(cv, "modulate:a", 1.0, 0.24)
+		reveal.parallel().tween_property(cv, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		reveal_index += 1
 		var nm := UIKit.section_title(MVCards.name(ld), sig, 18)
 		nm.get_child(2).clip_text = true
 		v.add_child(nm)

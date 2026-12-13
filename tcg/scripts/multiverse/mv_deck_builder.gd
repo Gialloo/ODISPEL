@@ -305,7 +305,7 @@ func _build_compact(vs: Vector2) -> void:
 
 func _mobile_deck_summary(parent: VBoxContainer, vs: Vector2) -> void:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UIKit.box(Color("080E17", 0.97), Color("5CA8FF", 0.5), 14, 1))
+	panel.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("080E17", 0.98), Color("5CA8FF"), 14, true))
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 7)
 	panel.add_child(vb)
@@ -383,21 +383,37 @@ func _mobile_deck_summary(parent: VBoxContainer, vs: Vector2) -> void:
 
 func _cell(id: String) -> Control:
 	var cs := Vector2(102, 143)
-	var box := Control.new()
-	box.custom_minimum_size = cs + Vector2(0, 18)
+	var tile := Control.new()
+	tile.custom_minimum_size = Vector2(110, 174)
+	var card_data := MVCards.card(id)
+	var accent: Color = MVCardView.ARCH_COLORS.get(String(card_data.get("arch", "")), UIKit.ACCENT)
+	# Cornice obsidian discreta: la carta resta il fulcro e conserva tutta la propria area interattiva.
+	var frame := Panel.new()
+	frame.position = Vector2(0, 0)
+	frame.size = Vector2(108, 170)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("080E17", 0.98), accent, 10, false))
+	tile.add_child(frame)
 	var cv := MVCardView.new()
-	cv.setup_card(MVCards.card(id), cs)
+	cv.position = Vector2(3, 3)
+	cv.setup_card(card_data, cs)
 	var n := _count(id)
 	var cap := mini(MVEconomy.DECK_LIMIT, MVEconomy.owned(id))
 	if n >= cap:
 		cv.modulate = Color(1, 1, 1, 0.4)
 	cv.clicked.connect(func(_v): _add(id))
-	box.add_child(cv)
-	var tag := UIKit.label("%d/%d" % [n, cap], 14, MVEconomy.GOLD_COL if n > 0 else UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	tag.position = Vector2(0, cs.y)
-	tag.size = Vector2(cs.x, 18)
-	box.add_child(tag)
-	return box
+	tile.add_child(cv)
+	# Contatore possedute/inserite sempre leggibile, senza coprire illustrazione o testo.
+	var counter := PanelContainer.new()
+	counter.position = Vector2(5, 148)
+	counter.size = Vector2(98, 18)
+	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	counter.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("050A11", 0.98), accent, 7, n > 0))
+	var tag := UIKit.label("%d / %d IN DECK" % [n, cap], 10, MVEconomy.GOLD_COL if n > 0 else UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	counter.add_child(tag)
+	tile.add_child(counter)
+	return tile
 
 
 func _has_owned_cards() -> bool:
@@ -461,7 +477,7 @@ func _new_deck() -> void:
 
 func _side(vs: Vector2) -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(Color("11151B"), 0.92), Color("AEB9C6", 0.4), 12, 2))
+	p.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("0B111A", 0.98), Color("5CA8FF"), 14, true))
 	p.position = Vector2(vs.x - 350, 78)
 	p.size = Vector2(334, vs.y - 88)
 	body.add_child(p)

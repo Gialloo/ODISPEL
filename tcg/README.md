@@ -223,6 +223,114 @@ Verifica visiva, shader e prestazioni su Godot 4.7.2 ancora da eseguire.
 
 Verifica visiva, runtime Godot 4.7.2 e prestazioni su dispositivi reali ancora da eseguire.
 
+## Versione 2.5 (13/12/2026): Premium Product Presentation
+
+Primo passaggio di consolidamento della direzione commerciale: meno stili isolati, più coerenza tra menu, navigazione e galleria Champion.
+
+- Introdotte in `UIKit` superfici premium riutilizzabili: fondi obsidian, bordi metallici sobri, profondità controllata e accenti colore coerenti.
+- Introdotti pulsanti premium con stati normal/hover/pressed/disabled distinti; l'oro è riservato alle azioni primarie, mentre le azioni secondarie mantengono il proprio colore di sezione.
+- Menu principale: DUEL diventa il fulcro visivo, con trattamento primario condiviso tra desktop e mobile; pannelli di navigazione e gruppi mobile usano superfici coerenti.
+- Le voci di navigazione e il comando Back adottano lo stesso linguaggio visivo.
+- La galleria Champion usa pannelli premium con accento cromatico legato alla Fazione.
+- Nessuna modifica a regole, carte, costi, progressione, economia o flussi di gioco.
+
+Verifica visiva, controllo script e test runtime con Godot 4.7.2 ancora da eseguire.
+
+## Versione 2.6 (13/12/2026): collezione, Deck Builder e Shop premium
+
+Secondo passaggio della presentazione commerciale, dedicato ai sistemi che il giocatore consulta e usa più spesso fuori dalla battaglia.
+
+- Collezione: cornici obsidian con accento della rarità, contatore delle copie possedute e varianti in un chip dedicato; la selezione resta evidenziata senza coprire la carta.
+- Pannello dettagli della Collezione e riepilogo del Deck Builder aggiornati alle superfici premium condivise.
+- Deck Builder: carte della raccolta presentate in tile incorniciate con accento della Fazione e indicatore copie inserite rispetto al limite effettivo posseduto; miniature, testi e aree interattive restano separati.
+- Shop: pannelli booster e finestra elenco mazzo con superfici premium; le carte del reveal booster ricevono una cornice legata alla rarità.
+- Nessuna modifica a proprietà, possesso, limiti copie, validazione mazzi, prezzi, probabilità, ricompense o economia.
+
+Verifica visiva, controllo script e test runtime con Godot 4.7.2 ancora da eseguire.
+
+## Versione 2.7 (13/12/2026): battaglia con superfici premium
+
+Terzo passaggio di coerenza visiva, applicato al tavolo e alle decisioni durante la partita.
+
+- HUD Energia: superficie premium con accento della Fazione e maggiore profondità; l'evidenza del turno attivo resta distinta.
+- I pannelli dell'ispettore, del registro, delle istruzioni e delle azioni contestuali condividono ora superfici obsidian e bordi metallici.
+- Regole rapide, dettagli carta e finestre di conferma adottano lo stesso trattamento premium, mantenendo gli accenti cromatici funzionali.
+- I pulsanti contestuali della battaglia condividono superfici e stati premium (normale, hover, pressione, focus e disabilitato), mantenendo gli stessi callback e le stesse scelte.
+- I pulsanti e le scelte disponibili non cambiano: nessuna modifica a REACTION, BLOCK, REDIRECT, priorità, fasi, costi, bersagli o risoluzione.
+- Nessuna modifica al layout delle zone, al numero di slot o alle dimensioni funzionali delle carte.
+
+Verifica visiva, controllo script, test runtime con Godot 4.7.2 e misurazione prestazioni su PC/mobile ancora da eseguire.
+
+## Versione 2.8 (13/12/2026): audio e impostazioni premium
+
+Quarto passaggio di rifinitura, dedicato alla coerenza dei controlli audio e alla schermata Impostazioni.
+
+- Effetti sonori: rispettano ora sia l'interruttore Audio generale sia il Volume generale, oltre al Volume effetti.
+- Musica: aggiunto aggiornamento immediato dei livelli durante la regolazione; il mute arresta la riproduzione e la riattivazione riprende il tema selezionato.
+- Impostazioni: aggiunto il controllo dedicato al Volume musica, con aggiornamento in tempo reale.
+- Pannelli delle Impostazioni uniformati alle superfici premium condivise.
+- Nessuna modifica a contenuti audio, eventi che attivano i suoni, sequenze di gioco o regole.
+
+Verifica audio reale, test runtime e controllo script con Godot 4.7.2 ancora da eseguire.
+
+## Versione 2.9 (13/12/2026): Audio-Visual Identity
+
+Quinto passaggio di presentazione: i segnali sonori seguono gli eventi già prodotti dal motore, senza introdurre nuove condizioni o modificare la risoluzione delle azioni.
+
+- Battaglia: cue dedicati per inizio turno, pescata, attacco, impatto, distruzione, rottura del Sigillo e risveglio del Champion.
+- Difesa: REACTION, GUARD/BLOCK e REDIRECT hanno firme sonore distinte dall'attacco.
+- Tecniche ed Equipaggiamenti CPU ricevono un cue di giocata sincronizzato con la relativa rivelazione.
+- Shop: apertura booster mantenuta; ogni carta rivelata usa un cue graduato per rarità, con una firma speciale per la rarità massima e le varianti premium.
+- I suoni usano gli effetti già presenti nel generatore sintetico; nessun asset audio esterno o dipendenza aggiunta.
+- Nessuna modifica a regole, carte, trigger, priorità, costi, esiti o ricompense. I suoni sono soltanto feedback successivi agli eventi.
+
+Verifica d'ascolto, test script/runtime con Godot 4.7.2 e controllo mix su PC/mobile ancora da eseguire.
+
+## Versione 3.0 (13/12/2026): Cinematic Experience & Champion Showcase
+
+Sesto passaggio di presentazione: transizioni più fluide tra schermate e una galleria Champion con ingressi visivi scanditi.
+
+- Navigazione: `UIKit.go()` introduce una dissolvenza breve verso il nero e una riapertura progressiva della nuova schermata. La transizione usa un overlay dedicato e blocca richieste duplicate mentre è in corso.
+- Durata delle dissolvenze adattata al preset animazioni già disponibile: Completa, Bilanciata o Competitiva.
+- La navigazione mantiene le stesse destinazioni e gli stessi callback; nessuna schermata o funzione di gioco viene rimossa.
+- Galleria Champion: le carte entrano con un reveal sequenziale, scala morbida e aura di fazione più intensa.
+- Ogni anteprima riceve un anello di risonanza coordinato al colore della propria Fazione; gli effetti restano dietro la carta e non intercettano input.
+- Layout e dimensioni delle carte, dati dei Leader, statistiche e abilità restano invariati.
+- Nessuna modifica a regole, carte, mazzi, economia, progressione o combattimento.
+
+Verifica delle transizioni, test runtime e controllo prestazioni con Godot 4.7.2 su desktop e dispositivi mobili ancora da eseguire.
+
+## Versione 3.1 (13/12/2026): Screen Polish & Quality Assurance
+
+Settimo passaggio: rifinitura responsive delle schermate e revisione statica dei punti di interazione più delicati.
+
+- Collezione mobile: filtri organizzati in un pannello scorrevole, ricerca sempre accessibile, griglia carte adattiva e dettagli/crafting sotto la griglia nello stesso flusso verticale.
+- Collezione: campo ricerca mantenuto in primo piano anche dopo il rebuild causato dai filtri; larghezza del pannello dettagli e dei pulsanti adattata ai display stretti.
+- Shop: schede di navigazione scorrevoli su display stretti; scaffali Structure/Special Deck consultabili con scorrimento orizzontale; booster impilati verticalmente e contenuti in uno scroll mobile.
+- Apertura booster: disposizione 2×4 su schermi stretti e 4×2 su schermi ampi; dimensioni delle carte e pulsanti ricalcolati sullo spazio disponibile.
+- Reveal Champion dopo l'acquisto: carte consultabili orizzontalmente su mobile, testo adattivo e pulsante Continua sempre raggiungibile.
+- Impostazioni: colonne convertite in flusso verticale su display stretti, pagina scorrevole, righe e slider adattivi; controlli di accessibilità e rete dimensionati per la larghezza disponibile.
+- Controllo statico: corretta la chiusura del callback audio del reveal booster; nessuna modifica a regole, carte, costi, probabilità, progressione o ricompense.
+
+**Stato QA:** revisione del codice e coerenza dei layout eseguite a livello sorgente. Compilazione degli script, suite test, screenshot e prova interattiva con Godot 4.7.2 non sono stati eseguiti in questo ambiente e restano necessari prima del merge.
+
+Comandi di verifica da eseguire dalla cartella `tcg/`:
+
+```bash
+godot --headless -s tools/check_scripts.gd
+godot --headless -s tests/test_mv_rules.gd
+godot --headless -s tests/test_mv_cards.gd
+godot --headless -s tests/test_mv_effects.gd
+godot --headless --path . -s tests/test_economy.gd
+godot --path . -s tools/screens.gd -- user://qa_shots mv_collection 2 lang=it
+godot --path . -s tools/screens.gd -- user://qa_shots mv_shop 2 lang=it
+godot --path . -s tools/screens.gd -- user://qa_shots mv_leaders 2 lang=it
+godot --path . -s tools/screens.gd -- user://qa_shots settings 2 lang=it
+godot --path . -s tools/mv_screens.gd -- user://qa_shots A2 X1 it
+```
+
+Per l'audit visivo, controllare almeno 390×844 mobile, 768×1024 tablet e 1280×720 desktop.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.

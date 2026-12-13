@@ -40,7 +40,7 @@ func _ready() -> void:
 	logo.position = Vector2(vs.x * 0.5 - 260, 6)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(logo)
-	var sub := UIKit.label("Expansion 0 · Playable Build 2.0", 16, Color("AEB9C6"), HORIZONTAL_ALIGNMENT_CENTER)
+	var sub := UIKit.label("TACTICAL CARD BATTLES  ·  EXPANSION 0", 14, Color("C4CBD5"), HORIZONTAL_ALIGNMENT_CENTER)
 	sub.size = Vector2(vs.x, 20)
 	sub.position = Vector2(0, 204)
 	add_child(sub)
@@ -50,9 +50,8 @@ func _ready() -> void:
 	_showcase(vs)
 	UIKit.music("play", "menu")
 	var oy := maxf(0.0, (vs.y - 720.0) * 0.5)   # schermi più alti (4:3): il blocco centrale si sposta verso il centro
-	var duel := UIKit.button(tr("DUEL"), _open_play, Vector2(340, 84), 36)
+	var duel := UIKit.premium_button(tr("DUEL"), _open_play, Vector2(340, 84), 36, UIKit.GOLD, true)
 	duel.add_theme_font_override("font", UIKit.font("display"))
-	UIKit.select_style(duel, Color("E8C77E"), 18)
 	duel.add_theme_color_override("font_color", Color.WHITE)
 	duel.set_meta("pulse", true)
 	duel.position = Vector2(vs.x * 0.5 - 170, vs.y - 120 - oy * 0.3)
@@ -113,7 +112,7 @@ func _build_mobile_menu(vs: Vector2) -> void:
 	logo.show_tcg = true
 	logo_holder.add_child(logo)
 	content.add_child(logo_holder)
-	var sub := UIKit.label("EXPANSION 0 · PLAYABLE BUILD 2.0", 11, Color("AEB9C6"), HORIZONTAL_ALIGNMENT_CENTER)
+	var sub := UIKit.label("TACTICAL CARD BATTLES  ·  EXPANSION 0", 11, Color("C4CBD5"), HORIZONTAL_ALIGNMENT_CENTER)
 	content.add_child(sub)
 	var wallet := HFlowContainer.new()
 	wallet.add_theme_constant_override("h_separation", 6)
@@ -135,9 +134,8 @@ func _build_mobile_menu(vs: Vector2) -> void:
 	content.add_child(showcase)
 	var champion_name := UIKit.label(MVCards.name(ld.card_data), 17, MVFx.LEADER_SIGNATURE[lid]["col"], HORIZONTAL_ALIGNMENT_CENTER)
 	content.add_child(champion_name)
-	var duel := UIKit.button(tr("DUEL"), _open_play, Vector2(0, 66), 28)
+	var duel := UIKit.premium_button(tr("DUEL"), _open_play, Vector2(0, 66), 28, UIKit.GOLD, true)
 	duel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIKit.select_style(duel, Color("E8C77E"), 16)
 	duel.add_theme_color_override("font_color", Color.WHITE)
 	content.add_child(duel)
 	var quick := HFlowContainer.new()
@@ -169,7 +167,7 @@ func _build_mobile_menu(vs: Vector2) -> void:
 
 func _add_mobile_menu_group(parent: VBoxContainer, title: String, accent: Color, items: Array) -> void:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UIKit.box(Color("080E17", 0.94), Color(accent, 0.42), 14, 1))
+	panel.add_theme_stylebox_override("panel", UIKit.premium_surface(Color("080E17", 0.96), accent, 16, false))
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
@@ -191,7 +189,7 @@ func _add_mobile_menu_group(parent: VBoxContainer, title: String, accent: Color,
 ## Pannello di menu: intestazione sfumata e voci con barretta colorata (stile store Shadowverse / Master Duel).
 func _menu_panel(title: String, col: Color, items: Array) -> PanelContainer:
 	var p := PanelContainer.new()
-	var sb := UIKit.box(Color(0.04, 0.05, 0.12, 0.88), Color(col, 0.65), 16, 2)
+	var sb := UIKit.premium_surface(Color("080D16", 0.97), col, 18, true)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 10
