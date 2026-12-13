@@ -102,17 +102,20 @@ static func go(tree: SceneTree, key: String) -> void:
 	overlay.add_child(veil)
 	tree.root.add_child(overlay)
 	_scene_transition_busy = true
-	tree.scene_changed.connect(func(_scene: Node):
+	var on_scene_changed := func(_scene: Node):
 		var reveal := veil.create_tween()
 		reveal.tween_property(veil, "color:a", 0.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		reveal.tween_callback(func():
 			overlay.queue_free()
-			_scene_transition_busy = false), CONNECT_ONE_SHOT)
+			_scene_transition_busy = false)
+	tree.scene_changed.connect(on_scene_changed, CONNECT_ONE_SHOT)
 	var fade := veil.create_tween()
 	fade.tween_property(veil, "color:a", 1.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	fade.tween_callback(func():
 		var err := tree.change_scene_to_file(SCENES[key])
 		if err != OK:
+			if tree.scene_changed.is_connected(on_scene_changed):
+				tree.scene_changed.disconnect(on_scene_changed)
 			_scene_transition_busy = false
 			overlay.queue_free())
 
