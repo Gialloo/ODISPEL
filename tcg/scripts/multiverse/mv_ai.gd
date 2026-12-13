@@ -235,6 +235,8 @@ func best_attack(g: MVGame, p: int) -> Array:
 
 
 func _attack(g: MVGame, p: int) -> bool:
+	if _charge_step(g, p):                              # regole 1.3: Energia avanzata su chi attacca
+		return true
 	var best := best_attack(g, p)
 	if best.is_empty():
 		for inst in g.players[p].hand.duplicate():      # a buff that enables a hit
@@ -253,6 +255,39 @@ func _attack(g: MVGame, p: int) -> bool:
 	if best[0] <= 0:
 		return false
 	return await g.declare_attack(p, best[1], best[2])
+
+
+## Regole 1.3: con l'Energia che avanza dà +1 ATK a chi può così vincere un combattimento o rompere un Sigillo,
+## oppure accende un EXALTED. Un'Energia alla volta: il ciclo delle azioni ricalcola dopo ogni passo.
+func _charge_step(g: MVGame, p: int) -> bool:
+	var pl: MVGame.Player = g.players[p]
+	var avail := pl.bonus_energy + maxi(0, pl.temp_energy - _reserve(g, p))
+	if avail < MVGame.CHARGE_COST or g.phase != "main":
+		return false
+	var attackers: Array = pl.field.filter(func(u): return u.ready)
+	if pl.leader.ready and not guard_stance(g, p) and g.can_charge(p, pl.leader):
+		attackers.append(pl.leader)
+	var pick = null
+	var pick_v := 0.0
+	for a in attackers:
+		var need_x := MVGame.exalted_need(a.card())
+		if need_x > 0 and g.charge_of(a) < need_x and need_x - g.charge_of(a) <= avail and g.abilities_on(a):
+			var v0 := 30.0
+			if v0 > pick_v:
+				pick = a
+				pick_v = v0
+		for t in g.attack_targets(p, a):
+			var need: int = g.seal_threshold(t) if t.is_leader else g.defense(t)
+			var gap := need - (g.atk(a) + _est_bonus(g, a, t))
+			if gap < 1 or gap > avail:
+				continue
+			var v := (60.0 if t.is_leader else 20.0 + unit_value(t)) - gap * 5.0
+			if v > pick_v:
+				pick = a
+				pick_v = v
+	if pick == null:
+		return false
+	return g.charge(p, pick)
 
 
 func _buff_helps(g: MVGame, p: int, u, x: int) -> bool:

@@ -1150,6 +1150,10 @@ func _build_side() -> void:
 				_btn(tr("Cancel"), _clear_sel)
 			elif sel_attacker != null:
 				info.text = tr("Red: it hits. Orange: too strong.")
+				if g.can_charge(HUMAN, sel_attacker):     # regole 1.3: Energia assegnata
+					var su = sel_attacker
+					var ch := g.charge_of(su)
+					_btn(tr("Give Energy: +1 ATK (1 E)") if ch == 0 else tr("Give Energy: +1 ATK (1 E) · now +%d") % ch, func(): _answer({"type": "charge", "unit": su}), true)
 				_btn(tr("Cancel"), _clear_sel)
 			else:
 				if g.turn <= 4:   # dopo i primi turni l'aiuto sparisce: lo dicono già le luci sulle carte

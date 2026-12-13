@@ -101,12 +101,17 @@
    "atk": 3,
    "def": 3,
    "block": 1,
-   "keywords": [],
+   "keywords": [
+    "EXALTED"
+   ],
    "timing": null,
-   "text": "When this Character enters the Field, choose 1 opposing Character. It gets -2 DEF until the end of the turn. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
+   "text": "When this Character enters the Field, choose 1 opposing Character. It gets -2 DEF until the end of the turn. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat. EXALTED: When this Character attacks, draw 1 card.",
    "set": "SD01",
    "version": "0.1",
-   "token": false
+   "token": false,
+   "exalted": 1,
+   "exalted_fx": "draw",
+   "exalted_v": 1
   },
   {
    "id": "SD01-005",
@@ -150,12 +155,17 @@
    "atk": 3,
    "def": 3,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "EXALTED"
+   ],
    "timing": null,
-   "text": "When this Character enters the Field, choose 1 opposing Exhausted Character. It gets -2 DEF until the end of the turn.",
+   "text": "When this Character enters the Field, choose 1 opposing Exhausted Character. It gets -2 DEF until the end of the turn. EXALTED X2: When this Character attacks, it gets +2 ATK for that combat.",
    "set": "SD01",
    "version": "0.1",
-   "token": false
+   "token": false,
+   "exalted": 2,
+   "exalted_fx": "atk",
+   "exalted_v": 2
   },
   {
    "id": "SD01-007",
@@ -476,12 +486,17 @@
    "atk": 2,
    "def": 2,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "EXALTED"
+   ],
    "timing": null,
-   "text": "When this Character enters the Field, if you control another DARK MOLA Construct, draw 1 card.",
+   "text": "When this Character enters the Field, if you control another DARK MOLA Construct, draw 1 card. EXALTED: This Character gets +1 DEF until your next turn.",
    "set": "SD02",
    "version": "0.1",
-   "token": false
+   "token": false,
+   "exalted": 1,
+   "exalted_fx": "def_self",
+   "exalted_v": 1
   },
   {
    "id": "SD02-003",
@@ -526,12 +541,17 @@
    "atk": 2,
    "def": 4,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "EXALTED"
+   ],
    "timing": null,
-   "text": "When this Character enters the Field, choose 1 DARK MOLA Construct you control. It gets +1 DEF until the end of the turn.",
+   "text": "When this Character enters the Field, choose 1 DARK MOLA Construct you control. It gets +1 DEF until the end of the turn. EXALTED X2: Your other Characters get +1 DEF until your next turn.",
    "set": "SD02",
    "version": "0.1",
-   "token": false
+   "token": false,
+   "exalted": 2,
+   "exalted_fx": "def_others",
+   "exalted_v": 1
   },
   {
    "id": "SD02-005",
@@ -848,12 +868,17 @@
    "atk": 3,
    "def": 3,
    "block": 1,
-   "keywords": [],
+   "keywords": [
+    "EXALTED"
+   ],
    "timing": null,
-   "text": "When this Character enters the Field, choose 1 opposing Character. It gets -1 ATK until the end of the turn. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
+   "text": "When this Character enters the Field, choose 1 opposing Character. It gets -1 ATK until the end of the turn. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat. EXALTED: When this Character attacks, the target gets -1 DEF for that combat.",
    "set": "SD03",
    "version": "0.1",
-   "token": false
+   "token": false,
+   "exalted": 1,
+   "exalted_fx": "pierce",
+   "exalted_v": 1
   },
   {
    "id": "SD03-003",
@@ -921,12 +946,17 @@
    "atk": 3,
    "def": 3,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "EXALTED"
+   ],
    "timing": null,
-   "text": "When this Character enters the Field, choose 1 opposing Exhausted Character. It gets -2 DEF until the end of the turn.",
+   "text": "When this Character enters the Field, choose 1 opposing Exhausted Character. It gets -2 DEF until the end of the turn. EXALTED X2: When this Character attacks, draw 1 card.",
    "set": "SD03",
    "version": "0.1",
-   "token": false
+   "token": false,
+   "exalted": 2,
+   "exalted_fx": "draw",
+   "exalted_v": 1
   },
   {
    "id": "SD03-006",
@@ -1244,12 +1274,17 @@
    "atk": 2,
    "def": 3,
    "block": 1,
-   "keywords": [],
+   "keywords": [
+    "EXALTED"
+   ],
    "timing": null,
-   "text": "When this Character enters the Field, look at the top 3 cards of your Main Deck. You may reveal 1 DARK MOLA TECHNIQUE and add it to your hand. Place the remaining cards on the bottom of your Main Deck in any order. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat.",
+   "text": "When this Character enters the Field, look at the top 3 cards of your Main Deck. You may reveal 1 DARK MOLA TECHNIQUE and add it to your hand. Place the remaining cards on the bottom of your Main Deck in any order. BLOCK 1 — When your Leader or a Character you control is attacked, you may discard this card from your hand without paying its Energy Cost: the attacking Character gets -1 ATK for this combat. EXALTED: When this Character attacks, draw 1 card.",
    "set": "SD04",
    "version": "0.1",
-   "token": false
+   "token": false,
+   "exalted": 1,
+   "exalted_fx": "draw",
+   "exalted_v": 1
   },
   {
    "id": "SD04-004",
@@ -1268,12 +1303,17 @@
    "atk": 4,
    "def": 3,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "EXALTED"
+   ],
    "timing": null,
-   "text": "When this Character enters the Field, choose 1 opposing Character. It gets -1 DEF until the end of the turn. If you played a DARK MOLA TECHNIQUE earlier this turn, it gets -2 DEF instead.",
+   "text": "When this Character enters the Field, choose 1 opposing Character. It gets -1 DEF until the end of the turn. If you played a DARK MOLA TECHNIQUE earlier this turn, it gets -2 DEF instead. EXALTED X2: When this Character attacks, it gets +2 ATK for that combat.",
    "set": "SD04",
    "version": "0.1",
-   "token": false
+   "token": false,
+   "exalted": 2,
+   "exalted_fx": "atk",
+   "exalted_v": 2
   },
   {
    "id": "SD04-005",

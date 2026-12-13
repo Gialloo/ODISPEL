@@ -520,6 +520,16 @@ func _overlays(k: float) -> void:
 		draw_string(UIKit.font("bold"), Vector2(0, size.y * 0.42), tr("EXHAUSTED"), HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(16, k, 9), Color(1, 0.75, 0.6, 0.9))
 	if dim:
 		draw_style_box(UIKit.box(Color(0.02, 0.02, 0.06, 0.5), Color(0, 0, 0, 0), int(12 * k), 0), r)
+	if game != null and unit != null and game.charge_of(unit) > 0:
+		# regole 1.3: Energie assegnate, gettone dorato in alto a sinistra; con EXALTED attivo si accende
+		var nch := game.charge_of(unit)
+		var cc := Vector2(30, 52) * k
+		var lit := game.exalted_on(unit)
+		draw_circle(cc, 17 * k, Color(0.05, 0.04, 0.02, 0.9))
+		draw_circle(cc, 15 * k, Color("F5C542") if lit else Color("C9932E"))
+		draw_string(UIKit.font("bold"), cc + Vector2(-15, 6) * k, "+%d" % nch, HORIZONTAL_ALIGNMENT_CENTER, 30 * k, _fs(16, k, 9), Color(0.12, 0.06, 0.0))
+		if lit:
+			draw_string(UIKit.font("bold"), Vector2(0, 74 * k), "EXALTED", HORIZONTAL_ALIGNMENT_CENTER, size.x, _fs(13, k, 8), Color("FFE08A"))
 	if highlight.a > 0:
 		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 180.0)
 		_halo(r, highlight, highlight.a * pulse, k)   # alone morbido: la luce "esce" dalla carta, si vede da lontano
@@ -674,7 +684,7 @@ func _process(d: float) -> void:
 # ------------------------------------------------------------------ spiegazione delle parole chiave
 ## Col mouse sopra una parola chiave (o sul testo della carta) compare un bannerino che spiega cosa fa
 ## (richiesta dell'autore, 11/12/2026). Al telefono la stessa spiegazione è nell'ispettore (tocco lungo).
-const KW_HELP := ["INTERCEPT", "RUSH", "BREACH", "FORTIFY", "SPIKES", "COUNTER", "MOMENTUM", "DISRUPT", "BLOCK", "REDIRECT", "REACTION", "QUICK", "BURST"]
+const KW_HELP := ["INTERCEPT", "RUSH", "BREACH", "FORTIFY", "SPIKES", "COUNTER", "MOMENTUM", "DISRUPT", "BLOCK", "REDIRECT", "REACTION", "QUICK", "BURST", "EXALTED"]
 
 func card_keywords() -> Array:
 	var out: Array = []

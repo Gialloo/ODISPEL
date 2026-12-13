@@ -511,5 +511,9 @@
  "Discard it": "Scartalo",
  "%s takes %s": "%s prende %s",
  "%s returns to hand": "%s torna in mano",
- "SPECIAL DECK": "SPECIAL DECK"
+ "SPECIAL DECK": "SPECIAL DECK",
+ "Give Energy: +1 ATK (1 E)": "Dai Energia: +1 ATK (1 E)",
+ "Give Energy: +1 ATK (1 E) · now +%d": "Dai Energia: +1 ATK (1 E) · ora +%d",
+ "P%d gives Energy to %s (%d)": "G%d dà Energia a %s (%d)",
+ "KW_EXALTED": "EXALTED: dai Energia a questa carta nella tua fase principale (1 Energia = +1 ATK fino a fine turno). Con almeno 1 Energia l'effetto EXALTED si attiva; EXALTED X2 ne vuole almeno 2."
 }

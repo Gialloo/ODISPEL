@@ -1046,3 +1046,53 @@ func test_leader_mask_of_a_thousand() -> void:
 	var top2: MVGame.CardInst = g.players[0].deck[0]
 	await tech(g, 0, "E0-016", [g.players[0].field[0]])
 	ok(g.players[0].deck[0] == top2, "una volta per turno")
+
+
+func test_exalted_all() -> void:
+	## Regole 1.3: ogni carta E0 con EXALTED fa quello che dice, e solo con le Energie richieste.
+	for c in MVCards.cards.values():
+		if String(c.get("set", "E0")) != "E0" or int(c.get("exalted", 0)) <= 0:
+			continue
+		var cid := String(c["id"])
+		cov([cid])
+		var g := new_game()
+		g.players[0].temp_energy = 10
+		var u := put(g, 0, cid)
+		var foe := put(g, 1, "E0-031")                  # 1/2, Pronto
+		var other := put(g, 0, "E0-031")
+		var need := int(c["exalted"])
+		for i in need - 1:
+			g.charge(0, u)
+		ok(not g.exalted_on(u), "%s: spento sotto le Energie richieste" % cid)
+		var d_other := g.defense(other)
+		var d_self := g.defense(u)
+		g.charge(0, u)
+		ok(g.exalted_on(u), "%s: acceso con %d Energie" % [cid, need])
+		var v := int(c.get("exalted_v", 1))
+		var fx := String(c["exalted_fx"])
+		if fx == "def_self":
+			ok(g.defense(u) == d_self + v, "%s: +%d DEF" % [cid, v])
+			continue
+		if fx == "def_others":
+			ok(g.defense(other) == d_other + v, "%s: gli altri +%d DEF" % [cid, v])
+			continue
+		var h0: int = g.players[0].hand.size()
+		var oh: int = g.players[1].hand.size()
+		var cb := MVGame.Combat.new()
+		cb.attacker = u
+		cb.att_player = 0
+		cb.target = foe
+		await g.on_attack_declared(cb)
+		match fx:
+			"atk":
+				ok(cb.atk_mod >= v, "%s: +%d ATK in combattimento" % [cid, v])
+			"draw":
+				ok(g.players[0].hand.size() >= h0 + v, "%s: pesca %d" % [cid, v])
+			"breach":
+				ok(u.breach_until == g.turn, "%s: BREACH" % cid)
+			"pierce":
+				ok(cb.def_mod <= -v, "%s: bersaglio -%d DEF" % [cid, v])
+			"discard":
+				ok(g.players[1].hand.size() == maxi(0, oh - v), "%s: l'avversario scarta" % cid)
+			"exhaust":
+				ok(not foe.ready, "%s: rende Esausto" % cid)

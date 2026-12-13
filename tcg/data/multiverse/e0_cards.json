@@ -12,14 +12,18 @@
    "def": 1,
    "block": null,
    "keywords": [
-    "BURST"
+    "BURST",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "Seal broken: play it free, Exhausted.",
+   "text": "Seal broken: play it free, Exhausted. EXALTED: When this Character attacks, it gets +1 ATK for that combat.",
    "text_v1_0": "",
    "name_it": "INIZIATO DELLA LINEA ROSSA",
-   "text_it": "Sigillo rotto: giocalo gratis, Esausto.",
-   "family": "REDLINE"
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto. EXALTED: quando attacca, +1 ATK per quel combattimento.",
+   "family": "REDLINE",
+   "exalted": 1,
+   "exalted_fx": "atk",
+   "exalted_v": 1
   },
   {
    "id": "E0-002",
@@ -74,14 +78,18 @@
    "block": null,
    "keywords": [
     "BREACH",
-    "BURST"
+    "BURST",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "Seal broken: play it free, Exhausted.",
+   "text": "Seal broken: play it free, Exhausted. EXALTED X2: When this Character attacks, it gets +2 ATK for that combat.",
    "text_v1_0": "",
    "name_it": "ESPLORATORE DI BRACE",
-   "text_it": "Sigillo rotto: giocalo gratis, Esausto.",
-   "family": "EMBER"
+   "text_it": "Sigillo rotto: giocalo gratis, Esausto. EXALTED X2: quando attacca, +2 ATK per quel combattimento.",
+   "family": "EMBER",
+   "exalted": 2,
+   "exalted_fx": "atk",
+   "exalted_v": 2
   },
   {
    "id": "E0-005",
@@ -114,17 +122,21 @@
    "def": 2,
    "block": null,
    "keywords": [
-    "COUNTER"
+    "COUNTER",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "",
+   "text": "EXALTED: When this Character attacks, it gains BREACH for that combat.",
    "text_v1_0": "",
    "name_it": "VETERANO DELLA LINEA ARSA",
-   "text_it": "",
+   "text_it": "EXALTED: quando attacca, ottiene BREACH per quel combattimento.",
    "keywords_v1_0": [
     "SPIKES"
    ],
-   "family": "REDLINE"
+   "family": "REDLINE",
+   "exalted": 1,
+   "exalted_fx": "breach",
+   "exalted_v": 1
   },
   {
    "id": "E0-007",
@@ -157,14 +169,18 @@
    "def": 1,
    "block": null,
    "keywords": [
-    "BREACH"
+    "BREACH",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "",
+   "text": "EXALTED X2: When this Character attacks, draw 1 card.",
    "text_v1_0": "",
    "name_it": "SEGUGIO DELLA FORNACE",
-   "text_it": "",
-   "family": "EMBER"
+   "text_it": "EXALTED X2: quando attacca, pesca 1 carta.",
+   "family": "EMBER",
+   "exalted": 2,
+   "exalted_fx": "draw",
+   "exalted_v": 1
   },
   {
    "id": "E0-009",
@@ -217,14 +233,18 @@
    "def": 2,
    "block": null,
    "keywords": [
-    "BREACH"
+    "BREACH",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "",
+   "text": "EXALTED: When this Character attacks, Exhaust an opposing Character with ATK 2 or less.",
    "text_v1_0": "",
    "name_it": "MASSACRATORE CINEREO",
-   "text_it": "",
-   "family": "EMBER"
+   "text_it": "EXALTED: quando attacca, rendi Esausto un Personaggio avversario con ATK 2 o meno.",
+   "family": "EMBER",
+   "exalted": 1,
+   "exalted_fx": "exhaust",
+   "exalted_v": 2
   },
   {
    "id": "E0-012",
@@ -637,14 +657,18 @@
    "def": 3,
    "block": null,
    "keywords": [
-    "FORTIFY"
+    "FORTIFY",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "",
+   "text": "EXALTED: This Character gets +1 DEF until your next turn.",
    "text_v1_0": "",
    "name_it": "ACCOLITO DEL BASTIONE",
-   "text_it": "",
-   "family": "BASTION"
+   "text_it": "EXALTED: +1 DEF fino al tuo prossimo turno.",
+   "family": "BASTION",
+   "exalted": 1,
+   "exalted_fx": "def_self",
+   "exalted_v": 1
   },
   {
    "id": "E0-035",
@@ -657,14 +681,18 @@
    "def": 4,
    "block": null,
    "keywords": [
-    "INTERCEPT"
+    "INTERCEPT",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "",
+   "text": "EXALTED: This Character gets +2 DEF until your next turn.",
    "text_v1_0": "",
    "name_it": "CUSTODE DEL TRIBUNALE",
-   "text_it": "",
-   "family": "COURT"
+   "text_it": "EXALTED: +2 DEF fino al tuo prossimo turno.",
+   "family": "COURT",
+   "exalted": 1,
+   "exalted_fx": "def_self",
+   "exalted_v": 2
   },
   {
    "id": "E0-036",
@@ -695,14 +723,18 @@
    "def": 4,
    "block": null,
    "keywords": [
-    "INTERCEPT"
+    "INTERCEPT",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "",
+   "text": "EXALTED X2: When this Character attacks, draw 1 card.",
    "text_v1_0": "",
    "name_it": "SENTINELLA DELLA CITTADELLA",
-   "text_it": "",
-   "family": "BASTION"
+   "text_it": "EXALTED X2: quando attacca, pesca 1 carta.",
+   "family": "BASTION",
+   "exalted": 2,
+   "exalted_fx": "draw",
+   "exalted_v": 1
   },
   {
    "id": "E0-038",
@@ -774,14 +806,18 @@
    "def": 6,
    "block": null,
    "keywords": [
-    "FORTIFY"
+    "FORTIFY",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "",
+   "text": "EXALTED X2: Your other Characters get +1 DEF until your next turn.",
    "text_v1_0": "",
    "name_it": "CUSTODE DELL'ALTA CORTE",
-   "text_it": "",
-   "family": "COURT"
+   "text_it": "EXALTED X2: gli altri tuoi Personaggi hanno +1 DEF fino al tuo prossimo turno.",
+   "family": "COURT",
+   "exalted": 2,
+   "exalted_fx": "def_others",
+   "exalted_v": 1
   },
   {
    "id": "E0-042",
@@ -1156,13 +1192,18 @@
    "atk": 1,
    "def": 1,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "EXALTED"
+   ],
    "timing": null,
-   "text": "Whenever this Character attacks, look at the top card of your Main Deck. You may put it on the bottom of your Main Deck.",
+   "text": "Whenever this Character attacks, look at the top card of your Main Deck. You may put it on the bottom of your Main Deck. EXALTED: When this Character attacks, draw 1 card.",
    "text_v1_0": "Whenever this Character attacks, look at the top card of your Main Deck. You may put it on the bottom of your Main Deck.",
    "name_it": "CORRIERE MIRAGGIO",
-   "text_it": "Ogni volta che questo Personaggio attacca, guarda la prima carta del tuo Mazzo Principale. Puoi metterla in fondo al Mazzo Principale.",
-   "family": "MIRROR"
+   "text_it": "Ogni volta che questo Personaggio attacca, guarda la prima carta del tuo Mazzo Principale. Puoi metterla in fondo al Mazzo Principale. EXALTED: quando attacca, pesca 1 carta.",
+   "family": "MIRROR",
+   "exalted": 1,
+   "exalted_fx": "draw",
+   "exalted_v": 1
   },
   {
    "id": "E0-063",
@@ -1213,12 +1254,17 @@
    "atk": 3,
    "def": 3,
    "block": null,
-   "keywords": [],
+   "keywords": [
+    "EXALTED"
+   ],
    "timing": null,
-   "text": "",
+   "text": "EXALTED X2: When this Character attacks, your opponent discards 1 random card.",
    "text_v1_0": "",
    "name_it": "AGENTE DELLA SCIA",
-   "text_it": ""
+   "text_it": "EXALTED X2: quando attacca, l'avversario scarta 1 carta a caso.",
+   "exalted": 2,
+   "exalted_fx": "discard",
+   "exalted_v": 1
   },
   {
    "id": "E0-066",
@@ -1265,15 +1311,19 @@
    "def": 4,
    "block": null,
    "keywords": [
-    "COUNTER"
+    "COUNTER",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "",
+   "text": "EXALTED: When this Character attacks, the target gets -1 DEF for that combat.",
    "text_v1_0": "",
    "name_it": "DUELLANTE FANTASMA",
-   "text_it": "",
+   "text_it": "EXALTED: quando attacca, il bersaglio ha -1 DEF per quel combattimento.",
    "keywords_v1_0": [],
-   "family": "VEIL"
+   "family": "VEIL",
+   "exalted": 1,
+   "exalted_fx": "pierce",
+   "exalted_v": 1
   },
   {
    "id": "E0-069",
@@ -1306,14 +1356,18 @@
    "def": 4,
    "block": null,
    "keywords": [
-    "BREACH"
+    "BREACH",
+    "EXALTED"
    ],
    "timing": null,
-   "text": "",
+   "text": "EXALTED X2: When this Character attacks, the target gets -2 DEF for that combat.",
    "text_v1_0": "",
    "name_it": "INSEGUITORE DEL VELO",
-   "text_it": "",
-   "family": "VEIL"
+   "text_it": "EXALTED X2: quando attacca, il bersaglio ha -2 DEF per quel combattimento.",
+   "family": "VEIL",
+   "exalted": 2,
+   "exalted_fx": "pierce",
+   "exalted_v": 2
   },
   {
    "id": "E0-071",

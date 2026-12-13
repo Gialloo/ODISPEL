@@ -21,7 +21,9 @@ const MAX_COPIES := 3
 const TURN_LIMIT := 80
 const MAX_ENERGY := 10            # author, 11/12/2026: base Energy ramps 1..10
 ## Versione delle regole implementate (tcg/docs/CONTRADDIZIONI.md): i dispositivi in rete devono avere la stessa.
-const RULES_VERSION := "1.2"            # 1.2: ritorno alle regole 0.8 su mulligan e 2D (autore, 13/12/2026)
+const RULES_VERSION := "1.3"            # 1.3: Energia assegnata alle carte ed EXALTED (autore, 13/12/2026)
+const CHARGE_CHAMPION := true    # anche il Champion può ricevere Energia
+const CHARGE_COST := 1           # regole 1.3: 1 Energia = +1 ATK fino alla fine del tuo turno            # 1.2: ritorno alle regole 0.8 su mulligan e 2D (autore, 13/12/2026)
 
 static var _iid := 0
 
@@ -58,6 +60,8 @@ class Unit extends RefCounted:
 	var no_ability_until := -1
 	var entered_turn := 0
 	var via := ""                 # Special Deck: "leader" se è entrato con un'abilità del Leader (UMBRAL SQUIRE)
+	var charged := 0              # regole 1.3: Energia assegnata (come One Piece), vale fino alla fine del turno
+	var charged_turn := -1
 
 	func card() -> Dictionary:
 		return inst.card
@@ -77,6 +81,8 @@ class Leader extends RefCounted:
 	var ready := true
 	var defeated := false
 	var no_attack_until := -1     # Special Deck (CINDER SEAL, ABSOLUTE SILENCE): non può attaccare fino a quel turno
+	var charged := 0              # regole 1.3: anche il Champion può ricevere Energia
+	var charged_turn := -1
 
 	func card() -> Dictionary:
 		return card_data
@@ -479,11 +485,11 @@ func is_dm_construct(u) -> bool:
 
 func atk(u, c: Combat = null) -> int:
 	if u.is_leader:
-		var lv: int = u.base_atk()
+		var lv: int = u.base_atk() + charge_of(u)
 		if c != null and c.attacker == u:
 			lv += c.atk_mod
 		return maxi(0, lv)
-	var v := int(u.card()["atk"])
+	var v := int(u.card()["atk"]) + charge_of(u)
 	for m in u.mods:
 		if m[0] == "atk":
 			v += int(m[1])
@@ -522,6 +528,100 @@ func defense(u, c: Combat = null) -> int:
 	if c != null and c.target == u:
 		v += c.def_mod
 	return maxi(0, v)
+
+
+# ------------------------------------------------------------------ Energia assegnata ed EXALTED (regole 1.3)
+## Come One Piece: nella tua fase principale paghi 1 Energia e la dai a un tuo Personaggio o al Champion.
+## Ogni Energia assegnata dà +1 ATK fino alla fine del tuo turno. EXALTED Xn si attiva con almeno n Energie.
+
+func charge_of(u) -> int:
+	return int(u.charged) if u.charged_turn == turn else 0
+
+
+func can_charge(p: int, u) -> bool:
+	if phase != "main" or p != active or u == null:
+		return false
+	var pl: Player = players[p]
+	if not ((u == pl.leader and CHARGE_CHAMPION) or u in pl.field):
+		return false
+	return pl.energy() >= CHARGE_COST
+
+
+func charge(p: int, u) -> bool:
+	if not can_charge(p, u) or not pay(p, CHARGE_COST):
+		return false
+	if u.charged_turn != turn:
+		u.charged = 0
+		u.charged_turn = turn
+	u.charged += 1
+	glog(tr("P%d gives Energy to %s (%d)") % [p, u.name(), u.charged])
+	ev({"t": "charge", "p": p, "unit": u, "n": u.charged})
+	if u.charged == exalted_need(u.card()) and exalted_on(u):
+		_exalted_now(p, u)
+	return true
+
+
+## EXALTED con effetto immediato (scatta quando la carta raggiunge le Energie richieste).
+## «Fino al tuo prossimo turno»: il modificatore scade alla fine del turno avversario (turn + 1).
+func _exalted_now(p: int, u) -> void:
+	var c: Dictionary = u.card()
+	var v := int(c.get("exalted_v", 1))
+	match String(c.get("exalted_fx", "")):
+		"def_self":
+			if u.is_leader:          # i Champion non hanno DEF: per loro EXALTED userà altri effetti
+				return
+			u.mods.append(["def", v, turn + 1])
+			ev({"t": "mod", "unit": u, "stat": "def", "v": v})
+		"def_others":
+			for o in players[p].field:
+				if o != u:
+					o.mods.append(["def", v, turn + 1])
+					ev({"t": "mod", "unit": o, "stat": "def", "v": v})
+		_:
+			return
+	glog(tr("EXALTED: %s") % u.name())
+	ev({"t": "exalted", "p": p, "unit": u})
+
+
+## EXALTED «quando attacca».
+func _exalted_attack(c: Combat) -> void:
+	var a = c.attacker
+	var p := c.att_player
+	var d := opp(p)
+	var card: Dictionary = a.card()
+	var v := int(card.get("exalted_v", 1))
+	var fx := String(card.get("exalted_fx", ""))
+	match fx:
+		"atk":
+			c.atk_mod += v
+		"draw":
+			draw(p, v)
+		"breach":
+			if a.is_leader:
+				return
+			a.breach_until = turn
+		"pierce":
+			c.def_mod -= v
+		"discard":
+			for i in v:
+				random_discard(d)
+		"exhaust":
+			for t in await _target_opposing(p, "ability", "exhaust", func(x): return x.ready and atk(x) <= v, 1, a.name()):
+				exhaust(t)
+		_:
+			return
+	glog(tr("EXALTED: %s") % a.name())
+	ev({"t": "exalted", "p": p, "unit": a})
+
+
+## Quante Energie servono per l'EXALTED della carta (0 = la carta non ha EXALTED).
+static func exalted_need(card: Dictionary) -> int:
+	return int(card.get("exalted", 0))
+
+
+func exalted_on(u) -> bool:
+	var need := exalted_need(u.card())
+	return need > 0 and charge_of(u) >= need and abilities_on(u)
 
 
 func add_mod(u, stat: String, value: int) -> void:
@@ -1159,6 +1259,8 @@ func on_attack_declared(c: Combat) -> void:
 	var a = c.attacker
 	var p := c.att_player
 	var d := opp(p)
+	if exalted_on(a):
+		await _exalted_attack(c)
 	if not a.is_leader and abilities_on(a):
 		var cid: String = a.cid()
 		if cid == "E0-003" and not c.target.is_leader:
