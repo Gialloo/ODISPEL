@@ -1050,6 +1050,18 @@ func _build_side() -> void:
 			info.text = tr("%s: keep it on top or put it on the bottom?") % req["card"].card["name"]
 			_btn(tr("Keep on top"), func(): _answer(false), true)
 			_btn(tr("To the bottom"), func(): _answer(true))
+		"guard":
+			# Guardia (regole 0.7): scarti un Character dalla mano e l'attacco non passa
+			banner.text = tr("GUARD")
+			info.text = tr("Attack on %s. Discard a Character to stop it?") % req["unit"].name()
+			var seen_g := {}
+			for o in req["options"]:
+				var og = o
+				if seen_g.has(String(o.card["id"])):
+					continue
+				seen_g[String(o.card["id"])] = true
+				_btn("+%d DEF · %s" % [MVGame.guard_value(o), o.card["name"]], func(): _answer(og))
+			_btn(tr("No guard"), func(): _answer(null), true)
 		"counter_choice":
 			banner.text = tr("COUNTERATTACK")
 			info.text = tr("%s has COUNTER and SPIKES. Which one does it use against %s (DEF %d)?") % [req["unit"].name(), req["attacker"].name(), g.defense(req["attacker"])]
@@ -1392,6 +1404,10 @@ func _show_events() -> void:
 				if e["p"] == CPU:
 					_show_played(e["card"].card)
 				_toast("%s: %s" % [_who(e["p"]), e["card"].card["name"]], UIKit.ACCENT)
+			"guard":
+				if e["p"] == CPU:
+					_show_played(e["card"].card)
+				_toast(tr("%s: GUARD with %s (+%d DEF)") % [_who(e["p"]), e["card"].card["name"], int(e["value"])], UIKit.ACCENT)
 			"negate":
 				_toast(tr("MIRROR WRAITH negates the effect"), UIKit.ACCENT)
 			"prevent":
@@ -2230,7 +2246,7 @@ func _pump() -> void:
 	_rq.pop_front()
 	_r_seq += 1
 	var v = MVNetCodec.deref(g, m.get("v"))
-	if String(_remote_req.get("kind", "")) in ["defend", "redirect"]:
+	if String(_remote_req.get("kind", "")) in ["defend", "redirect", "guard"]:
 		v = MVNetCodec.canonical(v, _remote_req.get("options", []))
 	elif String(_remote_req.get("kind", "")) == "order_top":
 		v = MVNetCodec.canonical(v, _remote_req.get("cards", []))

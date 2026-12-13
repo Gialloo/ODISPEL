@@ -129,6 +129,7 @@ func _run(a: Array) -> void:
 			"targets": b._answer(driver.choose_targets(g, 0, r["key"], r["options"], r["n"]))
 			"redirect": b._answer(driver.choose_redirect(g, 0, g.combat, r["options"], r.get("forced", false)) if g.combat != null else driver.mirror_sigil(g, r["target"], r["options"]))
 			"defend": b._answer(driver.defender_response(g, 0, r["combat"], r["options"]))
+			"guard": b._answer(driver.choose_guard(g, 0, g.combat, r["options"], r["need"]))
 			"order_top": b._answer(driver.order_top(g, 0, r["cards"]))
 			"bottom_top": b._answer(driver.bottom_top(g, 0, r["card"]))
 			"yes_no": b._answer(true)

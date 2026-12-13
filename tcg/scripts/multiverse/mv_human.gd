@@ -102,6 +102,10 @@ func want_def_bonus(g: MVGame, p: int, c, src := "") -> bool:
 	return bool(await ask({"kind": "power", "src": src, "stat": "DEF", "unit": c.target}))
 
 
+func choose_guard(g: MVGame, d: int, c, options: Array, need: int):
+	return await ask({"kind": "guard", "options": options, "unit": c.target, "attacker": c.attacker, "need": need})
+
+
 func choose_counter(g: MVGame, d: int, c) -> String:
 	return String(await ask({"kind": "counter_choice", "unit": c.target, "attacker": c.attacker,
 		"atk": g.counter_value(c.target, c.attacker, "COUNTER", c), "def": g.counter_value(c.target, c.attacker, "SPIKES", c)}))

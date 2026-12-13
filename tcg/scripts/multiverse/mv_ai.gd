@@ -240,6 +240,17 @@ func fails_against(g: MVGame, c, t) -> bool:
 	return a < g.defense(t)
 
 
+## Guardia (regole 0.7): l'IA difende sempre il Champion e i Character da costo 2 in su, con la carta più economica.
+func choose_guard(g: MVGame, d: int, c, options: Array, need: int):
+	if not c.target.is_leader and int(c.target.card().get("cost", 0)) < 2:
+		return null
+	var best = null
+	for o in options:
+		if best == null or int(o.card.get("cost", 0)) < int(best.card.get("cost", 0)):
+			best = o
+	return best
+
+
 ## Con COUNTER e SPIKES insieme il difensore ne sceglie una: l'IA prende quella col valore più alto.
 func choose_counter(g: MVGame, d: int, c) -> String:
 	return "COUNTER" if g.counter_value(c.target, c.attacker, "COUNTER", c) >= g.counter_value(c.target, c.attacker, "SPIKES", c) else "SPIKES"

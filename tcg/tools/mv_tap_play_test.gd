@@ -51,6 +51,7 @@ func _run() -> void:
 		match k:
 			"mulligan": b._answer(false); continue
 			"dp": b._answer("2E"); continue
+			"guard": b._answer(null)
 			"counter_choice": b._answer("COUNTER"); continue
 			"power": b._answer(false); continue
 			"defend", "reaction": b._answer(null); continue

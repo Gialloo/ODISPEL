@@ -93,3 +93,12 @@ Esempi: Mantle (E0-057) usato, il Character torna in mano con Veil e rientra lo 
 Dati completi in `tcg/multiverse/SIM_RISULTATI_2026-12-11_v0.2.txt`.
 
 Con le regole 0.3 (combattimento reciproco, contrattacco solo da Ready): stessi numeri entro 1–2 punti, ASSAULT 76–92%. File `SIM_RISULTATI_2026-12-11_v0.3.txt`.
+
+## Regole 0.7 (autore, 13/12/2026: «Tutti e quattro» i correttivi di PROPOSTA_CORRETTIVI_CORE_2026-12-13.md)
+
+| Regola | Cosa fa il motore | Perché | Test |
+|---|---|---|---|
+| Chi inizia ha 1 Sigillo in meno | `FIRST_PLAYER_SEAL_MALUS = 1` in `setup()` | Chi iniziava vinceva il 66% delle partite simulate; con questa regola il 50% | test_07_first_player_one_seal_less |
+| Mazzo fisso da 40 carte | `DECK_MIN = DECK_MAX = 40`, deck builder fino a 40 | Pescate più costanti; le liste ufficiali erano già da 40 | test_07_deck_fixed_40 |
+| Guardia dalla mano | `_guard()` prima del confronto: il difensore può scartare un Character dalla mano (costo 1: +2 DEF, costo 2: +1 DEF), una Guardia per attacco, solo se basta a fermare l'attacco | Interazione nel turno avversario e valore alle carte tenute in mano; attiva nella Closed Alpha per misurarla (`GUARD_ENABLED`) | test_07_guard |
+| Liste D1, D2, D3 | `e0_decks.json`: D1 −3 E0-031 −2 E0-047 +2 E0-039 +2 E0-038 +1 E0-036; D2 −1 E0-039 −1 E0-040 +1 E0-052 +1 E0-055; D3 −2 E0-053 −1 E0-044 +2 E0-033 +1 E0-039 | D1 era al 38%, D2 al 61% | simulazione |

@@ -1,5 +1,5 @@
 extends Control
-## Multiverse: Deck Builder. Un Leader, 40-60 carte, massimo 3 copie per nome, solo carte possedute.
+## Multiverse: Deck Builder. Un Leader, 40 carte (regole 0.7), massimo 3 copie per nome, solo carte possedute.
 ## I mazzi salvati si scelgono in «Gioca» accanto ai mazzi di prova.
 
 var deck := {"name": "", "leader": "E0-L01", "cards": []}
@@ -231,7 +231,7 @@ func _side(vs: Vector2) -> void:
 	name_e.text_changed.connect(func(t): deck["name"] = t)
 	vb.add_child(name_e)
 	var n: int = deck["cards"].size()
-	vb.add_child(UIKit.label(tr("%d cards (40-60) · max 3 per name") % n, 16, Color("5FD49A") if n >= MVGame.DECK_MIN else UIKit.TEXT))
+	vb.add_child(UIKit.label(tr("%d cards (40) · max 3 per name") % n, 16, Color("5FD49A") if n >= MVGame.DECK_MIN else UIKit.TEXT))
 	var pb := ProgressBar.new()
 	pb.max_value = MVGame.DECK_MAX
 	pb.value = n

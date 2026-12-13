@@ -131,6 +131,7 @@ func _run(a: Array) -> void:
 			"order_top": b._answer(driver.order_top(g, me, r["cards"]))
 			"bottom_top": b._answer(driver.bottom_top(g, me, r["card"]))
 			"yes_no", "power": b._answer(true)
+			"guard": b._answer(null)
 			"counter_choice": b._answer("COUNTER")
 	await create_timer(1.0).timeout
 	var g2 = b.g
