@@ -163,6 +163,15 @@ Verifica runtime e screenshot Godot ancora da eseguire.
 
 Verifica runtime e screenshot Godot ancora da eseguire.
 
+## Versione 1.9 (13/12/2026): gerarchia del pannello Energia
+
+- Il nome del giocatore CPU ha una riga dedicata sopra all'indicatore Energia.
+- La testata Energia e il valore massimo sono allineati sulla seconda riga.
+- Il nome non collide più con l'indicatore dell'Energia temporanea nella parte inferiore del pannello.
+- Nessuna modifica a Energia base, bonus temporanei, costi o ordine di spesa.
+
+Verifica runtime e screenshot Godot ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
