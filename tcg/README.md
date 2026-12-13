@@ -202,6 +202,16 @@ Verifica runtime Godot e controllo su dispositivo reale ancora da eseguire.
 
 Test shader e verifica runtime Godot 4.7.2 ancora da eseguire; controllare in particolare leggibilità e prestazioni su telefono.
 
+## Versione 2.3 (13/12/2026): cornici showcase MR e risonanza Champion
+
+- Le carte MR e Full Art con dimensione leggibile ricevono una cornice showcase dedicata: doppio binario interno, sigilli agli angoli, gemme centrali e un punto luce mobile.
+- Le MR aggiungono quattro micro-luci orbitanti intorno alla gemma superiore; i dettagli non invadono le aree di nome, illustrazione o testo regole.
+- I Champion mostrano quattro glifi di risonanza in orbita intorno al ritratto, con ritmo legato alla firma individuale del Leader.
+- Le decorazioni showcase sono limitate alle carte sufficientemente grandi per restare nitide; le miniature mantengono una cornice pulita.
+- Nessuna modifica a regole, valori, rarità funzionale o risoluzione degli effetti.
+
+Verifica visiva, shader e prestazioni su Godot 4.7.2 ancora da eseguire.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.
