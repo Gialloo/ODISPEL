@@ -16,6 +16,13 @@ const THEMES := {
 	"DE": {"root": 103.83, "prog": [0, 1, -2, 1], "minor": true, "bpm": 116, "arp": "sine", "drums": true},
 }
 
+## Colonna sonora vera (autore, 13/12/2026): Ethereal Dawn in tutti i menu, Thunderous Charge in tutte le battaglie,
+## entrambe in loop. I temi sintetici restano solo come riserva se il file mancasse.
+const TRACKS := {
+	"menu": "res://assets/audio/music/ethereal_dawn.mp3",
+	"battle": "res://assets/audio/music/thunderous_charge.mp3",
+}
+
 var _player: AudioStreamPlayer
 var _voice: AudioStreamPlayer
 var _cache := {}
@@ -54,6 +61,15 @@ func play(theme: String) -> void:
 	if not _enabled():
 		_player.stop()
 		return
+	var track := _track(theme)
+	if track != null:
+		if _player.stream == track and _player.playing:
+			return
+		_player.stream = track
+		_player.volume_db = _vol("music_volume", 0.6) - 4.0
+		_player.pitch_scale = 1.0
+		_player.play()
+		return
 	if _cache.has(theme):
 		_start(theme)
 	elif not _pending.has(theme):
@@ -61,6 +77,20 @@ func play(theme: String) -> void:
 		WorkerThreadPool.add_task(func():
 			var s := _compose(THEMES[theme])
 			call_deferred("_ready_track", theme, s))
+
+
+## I temi di Fazione (AS, DO, DE) sono le battaglie: tutte usano lo stesso brano.
+func _track(theme: String) -> AudioStream:
+	var key := "menu" if theme == "menu" else "battle"
+	if _cache.has("file_" + key):
+		return _cache["file_" + key]
+	if not ResourceLoader.exists(TRACKS[key]):
+		return null
+	var st = load(TRACKS[key])
+	if st is AudioStreamMP3:
+		st.loop = true          # quando finisce ricomincia
+	_cache["file_" + key] = st
+	return st
 
 
 func _ready_track(theme: String, s: AudioStreamWAV) -> void:
@@ -97,7 +127,7 @@ func stop() -> void:
 
 ## Musica dinamica: nei momenti decisivi (pochi Sigilli) il brano accelera un poco.
 func intensity(high: bool) -> void:
-	if _player.playing:
+	if _player.playing and not (_player.stream is AudioStreamMP3):   # il brano vero non si stona
 		_player.pitch_scale = 1.06 if high else 1.0
 
 
