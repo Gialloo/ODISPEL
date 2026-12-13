@@ -85,10 +85,26 @@ func _special_cell(p: Dictionary) -> VBoxContainer:
 		bx.gui_input.connect(func(e): if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed: _show_list(d2))
 		cell.add_child(bx)
 	else:
-		var mega := UIKit.label(tr("3 FOIL Leaders\n120 Main Deck cards"), 18, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		# Mega Pack: i tre Leader FOIL in copertina
+		var mega := Control.new()
 		mega.custom_minimum_size = Vector2(230, 280)
-		mega.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var k := 0
+		for sub in p.get("contains", []):
+			var d0 := MVCards.deck(String(MVCards.product(String(sub)).get("deck", "")))
+			if d0.is_empty():
+				continue
+			var u := MVGame.Leader.new()
+			u.card_data = MVCards.leader(String(d0["leader"]))
+			u.seals = int(u.card_data["seals"])
+			var lv := MVCardView.new()
+			lv.interactive = false
+			lv.variant = true
+			lv.setup_unit(null, u, Vector2(110, 154))
+			lv.position = Vector2(4 + k * 58, 20 + k * 40)
+			mega.add_child(lv)
+			k += 1
 		cell.add_child(mega)
+		cell.add_child(UIKit.label(tr("3 FOIL Leaders · 120 Main Deck cards"), 14, UIKit.MUTED))
 	var nm := UIKit.label(String(p["display_name"]), 16, MVEconomy.GOLD_COL)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cell.add_child(nm)
@@ -107,8 +123,54 @@ func _special_cell(p: Dictionary) -> VBoxContainer:
 func _buy_special(pid: String) -> void:
 	if MVEconomy.acquire_product(pid):
 		UIKit.sfx("pack")
-		_toast(tr("%s added: cards in the Collection, deck in My decks.") % MVCards.product(pid)["display_name"])
+		_build()
+		_reveal_leaders(pid)
+		return
 	_build()
+
+
+## Dopo l'acquisto: i Leader FOIL del prodotto, grandi, con la loro aura. Tocca per chiudere.
+func _reveal_leaders(pid: String) -> void:
+	var p := MVCards.product(pid)
+	var lids: Array = []
+	for pr in p.get("leader_prints", []):
+		lids.append(String(pr).trim_suffix("-VF"))
+	for sub in p.get("contains", []):
+		for pr2 in MVCards.product(String(sub)).get("leader_prints", []):
+			lids.append(String(pr2).trim_suffix("-VF"))
+	var vs := get_viewport_rect().size
+	var ov := ColorRect.new()
+	ov.color = Color(0.02, 0.01, 0.06, 0.92)
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(ov)
+	var t := UIKit.title(String(p["display_name"]).to_upper(), 34)
+	t.position = Vector2(0, 24)
+	t.size = Vector2(vs.x, 50)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ov.add_child(t)
+	var cw := minf(300.0, (vs.x - 80) / maxf(1, lids.size()) - 20)
+	var sz := Vector2(cw, cw * 1.4)
+	var x0 := vs.x * 0.5 - (lids.size() * (sz.x + 20) - 20) * 0.5
+	for i in lids.size():
+		var u := MVGame.Leader.new()
+		u.card_data = MVCards.leader(String(lids[i]))
+		u.seals = int(u.card_data["seals"])
+		var cv := MVCardView.new()
+		cv.interactive = false
+		cv.variant = true
+		cv.setup_unit(null, u, sz)
+		cv.position = Vector2(x0 + i * (sz.x + 20), 96)
+		ov.add_child(cv)
+		MVFx.attach_aura(cv, String(lids[i])).boost = 0.6
+		cv.modulate.a = 0.0
+		cv.create_tween().tween_property(cv, "modulate:a", 1.0, 0.5).set_delay(0.25 * i)
+	var info := UIKit.label(tr("FOIL Leader unlocked · 40 cards in the Collection · deck ready in My decks") if lids.size() == 1 else tr("3 FOIL Leaders unlocked · 120 cards in the Collection · decks ready in My decks"), 18, MVEconomy.GOLD_COL, HORIZONTAL_ALIGNMENT_CENTER)
+	info.position = Vector2(0, 96 + sz.y + 24)
+	info.size = Vector2(vs.x, 30)
+	ov.add_child(info)
+	var b := UIKit.button(tr("Continue"), func(): ov.queue_free(), Vector2(220, 56), 20)
+	b.position = Vector2(vs.x * 0.5 - 110, minf(vs.y - 70, 96 + sz.y + 66))
+	ov.add_child(b)
 
 
 func _build_boosters() -> void:
