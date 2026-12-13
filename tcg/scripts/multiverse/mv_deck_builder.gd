@@ -245,8 +245,13 @@ func _side(vs: Vector2) -> void:
 	pb.add_theme_stylebox_override("fill", fillb)
 	vb.add_child(pb)
 	vb.add_child(_curve())
+	var tc := {}
+	for id in deck["cards"]:
+		var t := String(MVCards.card(id)["type"])
+		tc[t] = int(tc.get(t, 0)) + 1
+	vb.add_child(UIKit.label(tr("Characters %d · Techniques %d · Equipment %d") % [int(tc.get("CH", 0)), int(tc.get("TC", 0)), int(tc.get("EQ", 0))], 14, UIKit.MUTED))
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(310, vs.y - 470)
+	sc.custom_minimum_size = Vector2(310, vs.y - 548)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(sc)
 	var list := VBoxContainer.new()
@@ -281,6 +286,46 @@ func _side(vs: Vector2) -> void:
 	del.disabled = index < 0
 	hb.add_child(del)
 	vb.add_child(hb)
+	# codice del mazzo e completamento automatico (QoL 13/12/2026)
+	var hb2 := HBoxContainer.new()
+	hb2.add_child(UIKit.button(tr("Copy code"), _copy_code, Vector2(100, 40), 14))
+	hb2.add_child(UIKit.button(tr("Paste code"), _paste_code, Vector2(100, 40), 14))
+	var cb := UIKit.button(tr("Complete"), _complete, Vector2(100, 40), 14)
+	cb.disabled = n >= MVGame.DECK_MAX
+	hb2.add_child(cb)
+	vb.add_child(hb2)
+
+
+func _copy_code() -> void:
+	DisplayServer.clipboard_set(MVDeckCode.encode(deck))
+	msg = "OK: " + tr("Deck code copied.")
+	_build()
+
+
+func _paste_code() -> void:
+	var r := MVDeckCode.decode(DisplayServer.clipboard_get())
+	if r.has("error"):
+		msg = tr(String(r["error"]))
+		_build()
+		return
+	var d: Dictionary = r["deck"]
+	var kept := []
+	var missing := 0
+	for id in d["cards"]:
+		if kept.count(id) < MVEconomy.owned(id):
+			kept.append(id)
+		else:
+			missing += 1
+	index = -1
+	deck = {"name": tr("Imported deck"), "leader": d["leader"], "cards": kept}
+	msg = ("OK: " + tr("Deck imported.")) if missing == 0 else tr("Deck imported: %d cards you don't own were left out.") % missing
+	_build()
+
+
+func _complete() -> void:
+	var n := MVDeckCode.complete(deck)
+	msg = "OK: " + tr("Added %d cards.") % n
+	_build()
 
 
 func _save() -> void:

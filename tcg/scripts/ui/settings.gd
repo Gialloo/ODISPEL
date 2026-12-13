@@ -171,7 +171,9 @@ func _mv_column(P, s: Dictionary) -> void:
 	cbb.text = "Modalità daltonici"
 	cbb.button_pressed = s.get("colorblind", false)
 	cbb.add_theme_font_size_override("font_size", 20)
-	cbb.toggled.connect(func(v): P.set_setting("colorblind", v))
+	cbb.toggled.connect(func(v):
+		P.set_setting("colorblind", v)
+		MVCardView.apply_palette())
 	col.add_child(cbb)
 	var vo := CheckButton.new()
 	vo.text = "Voci dei Champion"

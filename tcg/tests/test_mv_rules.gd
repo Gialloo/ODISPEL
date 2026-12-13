@@ -704,3 +704,22 @@ func test_games_finish_and_are_deterministic() -> void:
 	print("  partita intera: ", r1, " / ", r2)
 	ok(str(r1) == str(r2), "stessa partita con lo stesso seme")
 	ok(not r1[0].has("timeout"), "la partita finisce")
+
+
+func test_deck_code_roundtrip() -> void:
+	var dk: Dictionary = MVCards.decks[0]
+	var deck := {"leader": dk["leader"], "cards": dk["cards"].duplicate()}
+	var code := MVDeckCode.encode(deck)
+	var r := MVDeckCode.decode(code)
+	ok(r.has("deck"), "codice del mazzo: si rilegge")
+	var a: Array = deck["cards"].duplicate(); a.sort()
+	var b: Array = r["deck"]["cards"].duplicate(); b.sort()
+	ok(a == b and r["deck"]["leader"] == deck["leader"], "codice del mazzo: stesse carte e stesso Champion")
+	ok(MVDeckCode.decode("ciao").has("error") and MVDeckCode.decode("MV1:E0:L01:999x3").has("error"), "codice del mazzo: codici sbagliati rifiutati")
+	var part := {"leader": dk["leader"], "cards": dk["cards"].slice(0, 10)}
+	MVDeckCode.complete(part)
+	var bad := 0
+	for id in part["cards"]:
+		if part["cards"].count(id) > mini(3, MVEconomy.owned(id)) and not dk["cards"].slice(0, 10).has(id):
+			bad += 1
+	ok(part["cards"].size() <= MVGame.DECK_MAX and bad == 0, "Completa: al massimo 40 carte, solo copie possedute")

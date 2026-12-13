@@ -366,6 +366,10 @@ func _build_ui() -> void:
 	help_btn = UIKit.button("?", _toggle_rules, Vector2(34, 40), 18)
 	help_btn.position = Vector2(176, 8)
 	add_child(help_btn)
+	if not online.is_empty():   # emote: 6 frasi fisse, l'avversario si può silenziare (QoL 13/12/2026)
+		var eb := UIKit.button(tr("Emote"), _emote_panel, Vector2(96, 40), 14)
+		eb.position = Vector2(216, 8)
+		add_child(eb)
 	fx = Control.new()
 	fx.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -386,7 +390,62 @@ func _build_ui() -> void:
 var _pad_key = null  # ultima carta col cursore di tastiera/controller
 
 
+## Timer del turno online (QoL 13/12/2026): 90 s per turno più 3 minuti di riserva a partita.
+## Finito il tempo, il gioco risponde da solo con la scelta più prudente (passa, nessuna difesa, fine turno).
+const TURN_SECONDS := 90.0
+const RESERVE_SECONDS := 180.0
+var _clock_turn := -1
+var _turn_left := TURN_SECONDS
+var _reserve_left := RESERVE_SECONDS
+var _clock_lbl: Label
+
+
+func _tick_clock(d: float) -> void:
+	if online.is_empty() or g == null or not g.result.is_empty() or results_shown:
+		return
+	if req.is_empty() or g.active != HUMAN and String(req.get("kind", "")) == "main":
+		return
+	if g.turn != _clock_turn and g.active == HUMAN:
+		_clock_turn = g.turn
+		_turn_left = TURN_SECONDS
+	if _turn_left > 0.0:
+		_turn_left -= d
+	else:
+		_reserve_left -= d
+	if _clock_lbl == null:
+		_clock_lbl = UIKit.label("", 20, UIKit.GOLD)
+		_clock_lbl.position = Vector2(320, 14)
+		add_child(_clock_lbl)
+	var left := maxf(0.0, _turn_left) if _turn_left > 0.0 else maxf(0.0, _reserve_left)
+	_clock_lbl.text = (tr("Time %d s") if _turn_left > 0.0 else tr("Reserve %d s")) % int(ceil(left))
+	_clock_lbl.add_theme_color_override("font_color", UIKit.DANGER if left <= 15.0 else UIKit.GOLD)
+	if _turn_left <= 0.0 and _reserve_left <= 0.0:
+		_answer(timeout_answer(req))
+
+
+## La risposta più prudente per ogni tipo di richiesta (sempre valida per MVNetCodec.validate).
+static func timeout_answer(r: Dictionary):
+	var opts: Array = r.get("options", [])
+	match String(r.get("kind", "")):
+		"main":
+			return {"type": "end"}
+		"dp":
+			return "1E1D"
+		"counter_choice":
+			return "COUNTER"
+		"order_top":
+			return (r.get("cards", []) as Array)[0]
+		"hand_pick":
+			return opts.slice(0, int(r.get("min", 0)))
+		"targets":
+			return [] if bool(r.get("optional", false)) or opts.is_empty() else opts.slice(0, 1)
+		"redirect", "defend", "guard":
+			return opts[0] if bool(r.get("forced", false)) and not opts.is_empty() else null
+	return false
+
+
 func _process(_d: float) -> void:
+	_tick_clock(_d)
 	# ricorda l'ultima carta col cursore: le viste possono sparire prima del refresh
 	var fo := get_viewport().gui_get_focus_owner()
 	if fo is MVCardView:
@@ -677,6 +736,7 @@ static var TARGET_WEAK := Color(1.0, 0.62, 0.25, 0.65) # arancio spento: bersagl
 
 static func _apply_palette() -> void:
 	var cb := bool(UIKit.profile().pd.data["settings"].get("colorblind", false))
+	MVCardView.apply_palette()
 	PLAYABLE = Color("0072B2", 0.95) if cb else Color(0.25, 0.88, 0.58, 0.9)
 	READY = Color("56B4E9", 0.95) if cb else Color(0.25, 0.88, 0.58, 0.95)
 	TARGET = Color("E69F00", 1.0) if cb else Color(0.9, 0.2, 0.28, 1.0)
@@ -1220,6 +1280,14 @@ func _record_mv(res: String) -> void:
 	if online.is_empty() and not hotseat and not _replay_log.is_empty():
 		pd.data["mv_last_replay"] = {"seed": _seed, "log": _replay_log.duplicate(true), "difficulty": difficulty,
 			"my_deck": my_deck.duplicate(true), "cpu_deck": cpu_deck.duplicate(true), "result": res}
+		# storico delle ultime 20 partite, ognuna col suo replay (QoL 13/12/2026)
+		var hist: Array = pd.data.get("mv_history", [])
+		var rp: Dictionary = pd.data["mv_last_replay"].duplicate(true)
+		rp["date"] = Time.get_datetime_string_from_system().replace("T", " ").left(16)
+		rp["turns"] = g.turn
+		rp["mode"] = "arena" if _arena else ("challenge" if _challenge != "" else "cpu")
+		hist.push_front(rp)
+		pd.data["mv_history"] = hist.slice(0, 20)
 	pd.save()
 
 
@@ -2454,7 +2522,40 @@ func _exit_tree() -> void:
 			(pair[0] as Signal).disconnect(pair[1])
 
 
+const EMOTES := ["Hello!", "Good game!", "Well played.", "Nice move!", "Hmm...", "Oops!"]
+var _emotes_muted := false
+var _emote_box: Control
+
+
+func _emote_panel() -> void:
+	if _emote_box != null and is_instance_valid(_emote_box):
+		_emote_box.queue_free()
+		_emote_box = null
+		return
+	_emote_box = VBoxContainer.new()
+	_emote_box.position = Vector2(216, 52)
+	_emote_box.z_index = 40
+	add_child(_emote_box)
+	for i in EMOTES.size():
+		var idx := i
+		_emote_box.add_child(UIKit.button(tr(EMOTES[i]), func():
+			var net := MVNet.get_session(get_tree())
+			if net != null:
+				net.say("§e:%d" % idx)
+			_emote_panel(), Vector2(190, 38), 15))
+	_emote_box.add_child(UIKit.button(tr("Unmute opponent") if _emotes_muted else tr("Mute opponent"), func():
+		_emotes_muted = not _emotes_muted
+		_emote_panel(), Vector2(190, 38), 14))
+
+
 func _on_net_chat(from_name: String, text: String, mine: bool) -> void:
+	if text.begins_with("§e:"):
+		if _emotes_muted and not mine:
+			return
+		var i := int(text.substr(3))
+		if i < 0 or i >= EMOTES.size():
+			return
+		text = tr(EMOTES[i])
 	_toast("%s: %s" % [tr("You") if mine else from_name, text], UIKit.ACCENT)
 
 

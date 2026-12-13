@@ -9,7 +9,14 @@ signal long_pressed(view)
 signal pressed_at(view, pos)   # inizio di un possibile trascinamento (la battaglia decide con la soglia)
 
 const BASE := Vector2(200, 280)
-const ARCH_COLORS := {"AS": Color(0.95, 0.32, 0.22), "DO": Color(1.0, 0.78, 0.25), "DE": Color(0.62, 0.42, 1.0)}
+static var ARCH_COLORS := {"AS": Color(0.95, 0.32, 0.22), "DO": Color(1.0, 0.78, 0.25), "DE": Color(0.62, 0.42, 1.0)}
+
+
+## Modalità daltonici: colori degli archetipi presi dalla palette Okabe-Ito (rosso e oro si confondono con protanopia).
+static func apply_palette() -> void:
+	var cb := bool(UIKit.profile().pd.data["settings"].get("colorblind", false))
+	ARCH_COLORS = {"AS": Color("D55E00"), "DO": Color("F0E442"), "DE": Color("56B4E9")} if cb \
+		else {"AS": Color(0.95, 0.32, 0.22), "DO": Color(1.0, 0.78, 0.25), "DE": Color(0.62, 0.42, 1.0)}
 const RARITY_COLORS := {"C": Color(0.72, 0.74, 0.8), "UC": Color(0.45, 0.85, 0.6), "R": Color(0.35, 0.65, 1.0),
 	"SR": Color(0.75, 0.45, 1.0), "SSR": Color(1.0, 0.55, 0.3), "UR": Color(1.0, 0.82, 0.3), "MR": Color(1.0, 0.4, 0.75)}
 
