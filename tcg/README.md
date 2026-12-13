@@ -1,4 +1,4 @@
-# Digital TCG 1.3
+# Multiverse TCG · UI refresh 1.4
 
 Gioco di carte collezionabili digitale, originale, in stile science fantasy. Godot 4.7.2 (Standard, GDScript), renderer `gl_compatibility`, 1280×720 orizzontale, mouse e touch. Tutto offline, nessun denaro reale, nessun pay-to-win.
 
@@ -109,6 +109,19 @@ Richiesta dell'autore: font poco chiari e scritte troppo piccole.
 - Banner al centro del tavolo a ogni cambio di fase, con titolo e una riga di spiegazione: IL TUO TURNO, TURNO AVVERSARIO, INTERCETTA?, BLOCK («Scarta dalla mano le carte che vuoi usare per difenderti…»), REAZIONI, SCARTA.
 - Fluidità: le illustrazioni delle carte leggono un rumore precalcolato (una texture condivisa) invece di calcolarlo per ogni pixel; impostazione «FPS massimi» (Automatico, come lo schermo, 60, 120, 144, 240, 360, illimitati). Automatico vuol dire 360 FPS senza V-Sync su PC e la frequenza dello schermo su telefono e browser, dove di più non si può. Input più reattivo (`agile_event_flushing`). Misura: `tools/prestazioni.gd` (nel container il disegno è software, i numeri servono solo a confrontare versioni).
 - Arena: nomi dei combattenti a 15 px, abilità a 12 px, etichette che si adattano alla larghezza, bonus +/- con contorno, carta ingrandita più larga (214 px), cronaca e istruzioni più grandi.
+
+## Versione 1.4 (13/12/2026): rifinitura visiva della battaglia
+
+Primo passaggio di restyling dell'interfaccia Multiverse, senza interventi su costi, keyword, combattimento o bilanciamento.
+
+- Pannelli laterali e ispettore carta con superfici più profonde, bordi sobri e accenti oro controllati.
+- Pannello delle azioni contestuali separato visivamente dal tavolo: le decisioni e i pulsanti hanno una gerarchia più chiara.
+- Pulsanti secondari della battaglia uniformati a uno stile tattico scuro; le azioni principali mantengono l'evidenza oro.
+- HUD Energia con maggiore gerarchia tra risorsa disponibile, costo selezionato e gemme; bordo superiore legato alla Fazione.
+- Cornice dell'arena rifinita con linea centrale più discreta e dettagli metallici meno luminosi.
+- La struttura del campo, le dimensioni delle carte, le zone interattive e i flussi di gioco restano invariati.
+
+Verifica: modifiche revisionate sul branch dedicato; test Godot e controllo visivo runtime ancora da eseguire.
 
 ## Limiti noti
 
