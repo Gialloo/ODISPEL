@@ -31,6 +31,8 @@ var variant := false            # variante premium (Full Art + foil): stesse reg
 var _foil: ColorRect
 var _kw_rects: Array = []        # [Rect2, keyword]: chip delle parole chiave, per la spiegazione al passaggio del mouse
 var _text_rect := Rect2()        # riquadro del testo: col mouse sopra spiega tutte le parole chiave della carta
+var _has_art := false            # c'è un'illustrazione vera in assets/cards/art (altrimenti arte procedurale)
+static var _art_cache := {}      # id -> Texture2D o null: si carica una volta sola
 
 
 ## Rarità come prestigio, non potenza (Art Bible §5): 0 C/UC pulita · 1 R metallo e foil leggero ·
@@ -114,7 +116,18 @@ func _build() -> void:
 	_art = ColorRect.new()
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art.show_behind_parent = true
+	var tex := art_texture(String(card.get("id", "")))
+	_has_art = tex != null
 	var m := ShaderMaterial.new()
+	if _has_art:
+		# illustrazione vera: riempie il riquadro tagliando, soggetto nella parte alta (prompt E0)
+		m.shader = UIKit.shader("card_art_tex")
+		m.set_shader_parameter("art", tex)
+		m.set_shader_parameter("tex_aspect", float(tex.get_width()) / float(tex.get_height()))
+		_art.material = m
+		add_child(_art)
+		_build_foil()
+		return
 	m.shader = UIKit.shader("card_art")
 	m.set_shader_parameter("noise_tex", UIKit.noise_texture())
 	var col := arch_color()
@@ -125,9 +138,25 @@ func _build() -> void:
 	m.set_shader_parameter("silhouette", 0.0)
 	_art.material = m
 	add_child(_art)
+	_build_foil()
+
+
+## Illustrazione della carta, se c'è: res://assets/cards/art/<ID>.jpg (tagliata da tools/mv_slice_sheets.py).
+static func art_texture(cid: String) -> Texture2D:
+	if cid == "":
+		return null
+	if not _art_cache.has(cid):
+		var path := "res://assets/cards/art/%s.jpg" % cid
+		_art_cache[cid] = load(path) if ResourceLoader.exists(path) else null
+	return _art_cache[cid]
+
+
+func _build_foil() -> void:
 	var fs: float = [0.0, 0.1, 0.16, 0.28, 0.36][tier()]
 	if variant:
 		fs = maxf(fs, 0.34)
+	if _has_art:
+		fs *= 0.4    # sull'illustrazione vera il foil è un riflesso, non un arcobaleno che la copre
 	if fs > 0.0:
 		_foil = ColorRect.new()
 		_foil.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -167,6 +196,10 @@ func _layout() -> void:
 		# Full Art: l'illustrazione occupa tutta la carta, le informazioni restano negli stessi posti
 		_art.position = Vector2(4, 4) * k
 		_art.size = size - Vector2(8, 8) * k
+	if _has_art and _art.material is ShaderMaterial:
+		var am := _art.material as ShaderMaterial
+		am.set_shader_parameter("rect_aspect", _art.size.x / maxf(1.0, _art.size.y))
+		am.set_shader_parameter("vignette", 0.15 if (is_leader() or variant) else 0.35)
 	if _foil != null:
 		_foil.visible = face_up
 		var full := tier() >= 3 or variant
@@ -203,7 +236,7 @@ func _draw() -> void:
 	var bold := UIKit.font("bold")
 	var f := UIKit.font("text")
 	_draw_frame(r, rc, k)
-	if face_up and _art != null:
+	if face_up and _art != null and not _has_art:
 		_draw_emblem(Rect2(_art.position, _art.size))
 	# testata a due toni con filo luminoso
 	draw_rect(Rect2(Vector2(6, 6) * k, Vector2(188, 30) * k), ac.darkened(0.5))
@@ -374,7 +407,8 @@ func _draw_leader(k: float) -> void:
 	var l: Dictionary = unit.card()
 	var ac := arch_color()
 	var bold := UIKit.font("bold")
-	_draw_emblem(Rect2(Vector2(4, 30) * k, Vector2(192, 156) * k), true)
+	if not _has_art:
+		_draw_emblem(Rect2(Vector2(4, 30) * k, Vector2(192, 156) * k), true)
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), UIKit.GOLD, int(14 * k), maxi(3, int(5 * k))), Rect2(Vector2.ZERO, size))
 	draw_rect(Rect2(Vector2(6, 186) * k, Vector2(188, 88) * k), Color(0, 0, 0, 0.62))
 	var nm := MVCards.name(l)
