@@ -2052,8 +2052,12 @@ func _on_over(result: Dictionary) -> void:
 		return
 	if _challenge != "":
 		var won := res == "win"
+		var gems := 0
 		if won:
+			gems = MVChallenges.reward_weekly(_challenge)
 			MVChallenges.mark_done(_challenge)
+			if gems > 0:
+				_toast(tr("+%d GEMS") % gems, UIKit.GOLD)
 		UIKit.sfx("win" if won else "lose")
 		_modal(tr("Challenge complete!") if won else tr("Challenge failed: the turn is over."),
 			[[tr("Challenges"), func(): UIKit.go(get_tree(), "mv_modes")], [tr("Retry"), func(): get_tree().reload_current_scene()]])

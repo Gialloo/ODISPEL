@@ -24,7 +24,59 @@ static func get_def(id: String) -> Dictionary:
 	for c in LIST:
 		if c["id"] == id:
 			return c
+	for c in weekly():
+		if c["id"] == id:
+			return c
 	return {}
+
+
+# ---- Sfide della settimana: 3 posizioni nuove ogni lunedì, prese da data/multiverse/weekly_challenges.json
+# (generate e risolte da tools/mv_weekly_gen.gd). Premio: WEEKLY_GEMS a sfida, una volta sola.
+const WEEKLY_GEMS := 5
+static var _weekly_all: Array = []
+
+
+static func _load_weekly() -> Array:
+	if _weekly_all.is_empty():
+		var f := FileAccess.open("res://data/multiverse/weekly_challenges.json", FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				_weekly_all = d.get("list", [])
+	return _weekly_all
+
+
+## Numero della settimana dal lunedì 14/12/2026 (la prima): cambia ogni lunedì, ricomincia a fine lista.
+static func week_index() -> int:
+	var t := Time.get_unix_time_from_system()
+	var start := Time.get_unix_time_from_datetime_string("2026-12-14T00:00:00")
+	return maxi(0, int(floor((t - start) / 604800.0)))
+
+
+static func weekly() -> Array:
+	var all := _load_weekly()
+	if all.size() < 3:
+		return []
+	var weeks := all.size() / 3
+	var w := week_index() % weeks
+	var out := []
+	for k in 3:
+		var c: Dictionary = all[w * 3 + k].duplicate(true)
+		c["id"] = "w%d_%d" % [week_index(), k + 1]
+		c["title"] = "Weekly challenge %d" % (k + 1)
+		var hits := int(c["seals"]) + 1
+		c["text"] = "Their Champion needs %d hits. Win this turn." % hits if hits > 1 else "One hit wins. Find it."
+		out.append(c)
+	return out
+
+
+## Premio della Sfida della settimana: la prima volta che la vinci.
+static func reward_weekly(id: String) -> int:
+	if not id.begins_with("w") or done().has(id):
+		return 0
+	var e := MVEconomy.state()
+	e["gems"] = int(e["gems"]) + WEEKLY_GEMS
+	return WEEKLY_GEMS
 
 
 ## I due mazzi della sfida: Champion e riempitivo (le carte vere vengono messe da apply()).
@@ -38,7 +90,10 @@ static func decks(id: String) -> Array:
 
 ## Prepara la posizione: un solo turno del giocatore (P0), che inizia; la partita finisce alla fine del turno.
 static func apply(g: MVGame, id: String) -> void:
-	var c := get_def(id)
+	apply_def(g, get_def(id))
+
+
+static func apply_def(g: MVGame, c: Dictionary) -> void:
 	g.first = 0
 	g.active = 0
 	g.turn = MVGame.NO_ATTACK_GLOBAL_TURNS     # il prossimo turno è il primo in cui si attacca

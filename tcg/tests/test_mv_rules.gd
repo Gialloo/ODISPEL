@@ -723,3 +723,33 @@ func test_deck_code_roundtrip() -> void:
 		if part["cards"].count(id) > mini(3, MVEconomy.owned(id)) and not dk["cards"].slice(0, 10).has(id):
 			bad += 1
 	ok(part["cards"].size() <= MVGame.DECK_MAX and bad == 0, "Completa: al massimo 40 carte, solo copie possedute")
+
+
+
+func test_weekly_challenges_solvable() -> void:
+	var f := FileAccess.open("res://data/multiverse/weekly_challenges.json", FileAccess.READ)
+	var all: Array = JSON.parse_string(f.get_as_text())["list"]
+	ok(all.size() >= 78, "sfide della settimana: almeno 26 settimane da 3 (%d)" % all.size())
+	var bad := 0
+	var naive_wins := 0
+	for c in all:
+		for solve in [true, false]:
+			var ds: Array = MVChallenges.decks("")
+			var sc := Scripted.new()
+			sc.think_delay = 0.0
+			sc.dp = String(c["dp"]) if solve else "1E1D"
+			var naive: Array = []
+			for i in c["field"].size():
+				naive.append(["atk", i])
+			sc.steps = c["solution"] if solve else naive
+			var g := MVGame.new([ds[0]["cards"], ds[1]["cards"]], [ds[0]["leader"], ds[1]["leader"]], [sc, MVAI.new("ADAPTIVE")], 9)
+			MVChallenges.apply_def(g, c)
+			await g.play(true)
+			var won := g.result.has("win") and int(g.result["win"]) == 0
+			if solve and not won:
+				bad += 1
+			if not solve and won:
+				naive_wins += 1
+	ok(bad == 0, "sfide della settimana: ogni soluzione salvata vince (%d sbagliate)" % bad)
+	ok(naive_wins == 0, "sfide della settimana: attaccare con tutti senza pensare non basta (%d)" % naive_wins)
+	ok(MVChallenges.weekly().size() == 3, "ogni settimana ci sono 3 sfide")

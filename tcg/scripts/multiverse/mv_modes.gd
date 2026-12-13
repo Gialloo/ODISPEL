@@ -51,7 +51,15 @@ func _challenges(r: Rect2) -> void:
 	list.add_theme_constant_override("separation", 8)
 	sc.add_child(list)
 	var done := MVChallenges.done()
-	for c in MVChallenges.LIST:
+	var all: Array = []
+	var wk := MVChallenges.weekly()
+	if not wk.is_empty():
+		list.add_child(UIKit.label(tr("THIS WEEK · +%d GEMS each") % MVChallenges.WEEKLY_GEMS, 17, UIKit.GOLD))
+		all.append_array(wk)
+	all.append_array(MVChallenges.LIST)
+	for c in all:
+		if c == MVChallenges.LIST[0] and not wk.is_empty():
+			list.add_child(UIKit.label(tr("TRAINING"), 17, Color("B98CFF")))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		var tv := VBoxContainer.new()

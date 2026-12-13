@@ -492,5 +492,14 @@
  "CINDER MATRIARCH: draw 1": "MATRIARCA DELLA CENERE: pesca 1",
  "MASK OF A THOUSAND puts the top card of the deck at the bottom": "MASCHERA DAI MILLE VOLTI mette in fondo la prima carta del mazzo",
  "%s AWAKENS: Champion ability twice per turn": "%s SI RISVEGLIA: abilità del Champion due volte per turno",
- "%s: Champion protected from attacks until the next turn": "%s: Champion al riparo dagli attacchi fino al prossimo turno"
+ "%s: Champion protected from attacks until the next turn": "%s: Champion al riparo dagli attacchi fino al prossimo turno",
+ "+%d GEMS": "+%d GEMS",
+ "THIS WEEK · +%d GEMS each": "QUESTA SETTIMANA · +%d GEMS ciascuna",
+ "TRAINING": "ALLENAMENTO",
+ "Weekly challenge 1": "Sfida della settimana 1",
+ "Weekly challenge 2": "Sfida della settimana 2",
+ "Weekly challenge 3": "Sfida della settimana 3",
+ "One hit wins. Find it.": "Basta un colpo. Trovalo.",
+ "Their Champion needs 2 hits. Win this turn.": "Al loro Champion servono 2 colpi. Vinci in questo turno.",
+ "Their Champion needs 3 hits. Win this turn.": "Al loro Champion servono 3 colpi. Vinci in questo turno."
 }
