@@ -231,6 +231,9 @@ func _draw() -> void:
 		_draw_leader(k)
 		_overlays(k)
 		return
+	if FANTASY_FRAME:
+		_draw_card_fantasy(k)
+		return
 	var ac := arch_color()
 	var rc: Color = RARITY_COLORS.get(String(card.get("rarity", "C")), Color.GRAY)
 	var bold := UIKit.font("bold")
@@ -718,3 +721,146 @@ func _draw_leader_fantasy(k: float) -> void:
 		draw_polyline(_close(_diamond(c, 9 * k)), F_GOLD if on else Color(F_GOLD, 0.45), maxf(1.0, 1.5 * k), true)
 	if not unit.ready:
 		_shadow_text(nf, Vector2(0, 44) * k, tr("EXHAUSTED"), _fs(13, k, 9), Color(1, 0.6, 0.5), k)
+
+
+## Cornice fantasy per Personaggi, Tecniche ed Equipaggiamenti: stesso linguaggio del Champion
+## (bronzo e oro, nastro col nome in Cinzel, scudi araldici), testo delle regole in Inter per leggibilità.
+func _draw_card_fantasy(k: float) -> void:
+	var ac := arch_color()
+	var rc: Color = RARITY_COLORS.get(String(card.get("rarity", "C")), Color.GRAY)
+	var r := Rect2(Vector2.ZERO, size)
+	var nf := UIKit.font("fantasy")
+	var f := UIKit.font("text")
+	var bold := UIKit.font("bold")
+	if _art != null and not _has_art:
+		_draw_emblem(Rect2(_art.position, _art.size))
+	if variant:
+		_vgrad(150 * k, 276 * k, Color(0, 0, 0, 0), Color(0.02, 0.01, 0.02, 0.85))
+	elif _art != null:
+		# sotto l'illustrazione: cuoio scuro caldo invece del blu della cornice classica
+		var y0 := _art.position.y + _art.size.y
+		draw_polygon(PackedVector2Array([Vector2(4 * k, y0), Vector2(size.x - 4 * k, y0), Vector2(size.x - 4 * k, size.y - 4 * k), Vector2(4 * k, size.y - 4 * k)]),
+			PackedColorArray([Color(0.13, 0.08, 0.06), Color(0.13, 0.08, 0.06), Color(0.05, 0.035, 0.03), Color(0.05, 0.035, 0.03)]))
+		draw_rect(Rect2(Vector2(4, 4) * k, Vector2(192, 34) * k), Color(0.07, 0.05, 0.04))
+	# cornice: bronzo, oro, filo della rarità
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), F_GOLD_DK, int(12 * k), maxi(3, int(6 * k))), r)
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), F_GOLD, int(10 * k), maxi(1, int(2 * k))), r.grow(-3.5 * k))
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(rc, 0.9), int(8 * k), maxi(1, int(1.5 * k))), r.grow(-6.5 * k))
+	if tier() >= 3 or variant:   # SSR/UR/MR e Full Art: la luce che corre lungo il bordo resta
+		var per := 2.0 * (r.size.x + r.size.y)
+		var pos := fmod(Time.get_ticks_msec() / 1000.0 * (220.0 * k), per)
+		for i in 6:
+			draw_circle(_border_point(r.grow(-2), fmod(pos - i * 6.0 * k, per)), (3.0 - i * 0.4) * k, Color(1, 0.95, 0.8, 0.9 - i * 0.14))
+	for cn in [[Vector2(6, 274), 1, -1], [Vector2(194, 274), -1, -1]]:
+		_corner(cn[0] * k, cn[1], cn[2], k * 0.8)
+	# riquadro dell'illustrazione: filo d'oro
+	if _art != null and not variant:
+		draw_rect(Rect2(_art.position, _art.size).grow(1.0 * k), F_GOLD, false, maxf(1.0, 1.5 * k))
+	# nastro del nome
+	var by := 8.0
+	var bh := 26.0
+	var band := ac.darkened(0.55)
+	draw_colored_polygon(Transform2D.IDENTITY.scaled(Vector2(k, k)) * PackedVector2Array([Vector2(180, by + 4), Vector2(196, by + 4), Vector2(190, by + bh / 2 + 4), Vector2(196, by + bh + 4), Vector2(180, by + bh + 4)]), band.darkened(0.45))
+	draw_rect(Rect2(Vector2(22, by) * k, Vector2(164, bh) * k), band)
+	draw_rect(Rect2(Vector2(22, by) * k, Vector2(164, bh * 0.45) * k), Color(1, 1, 1, 0.07))
+	draw_line(Vector2(22, by) * k, Vector2(186, by) * k, F_GOLD, maxf(1.5, 2 * k), true)
+	draw_line(Vector2(22, by + bh) * k, Vector2(186, by + bh) * k, F_GOLD, maxf(1.5, 2 * k), true)
+	var nm := MVCards.name(card)
+	var nfs := _fs(13, k, 9)
+	while nfs > 7 and nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 140 * k:
+		nfs -= 1
+	var nx := 40.0 * k + (144.0 * k - nf.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x) / 2.0
+	for o in [Vector2(0, 2), Vector2(1, 1)]:
+		draw_string(nf, Vector2(nx, (by + bh / 2) * k + nfs * 0.36) + o * maxf(1.0, k), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(0, 0, 0, 0.85))
+	draw_string(nf, Vector2(nx, (by + bh / 2) * k + nfs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(1, 0.96, 0.88))
+	# costo: gemma dell'Energia incastonata nell'oro
+	var gc := Vector2(20, 21) * k
+	var dr := 17.0 * k
+	draw_colored_polygon(_diamond(gc, dr + 4 * k), F_GOLD_DK)
+	draw_colored_polygon(_diamond(gc, dr), Color(0.08, 0.32, 0.6) if not cost_blocked else Color(0.18, 0.18, 0.24))
+	draw_colored_polygon(_diamond(gc + Vector2(-3, -6) * k, 4 * k), Color(1, 1, 1, 0.35))
+	draw_polyline(_close(_diamond(gc, dr + 4 * k)), F_GOLD_HI, maxf(1.5, 2 * k), true)
+	var df := UIKit.font("fantasy_deco")
+	var cfs := _fs(19, k, 11)
+	var ct := str(int(card.get("cost", 0)))
+	var cw := df.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs).x
+	draw_string(df, gc + Vector2(-cw / 2 + 1, cfs * 0.36 + 1.5 * k), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color(0, 0, 0, 0.8))
+	draw_string(df, gc + Vector2(-cw / 2, cfs * 0.36), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color.WHITE if not cost_blocked else Color(1, 0.6, 0.55))
+	if _compact():
+		_draw_compact_body(k, ac)
+		_draw_stats_fantasy(k)
+		_overlays(k)
+		return
+	# riga del tipo, incisa
+	var ty := 146.0
+	var tline := tr(String(MVCards.TYPE_NAME.get(String(card.get("type", "")), "")))
+	if card.get("type") == "TC":
+		tline += " · " + MVCards.term(String(card.get("timing", "MAIN")))
+	tline += " · " + MVCards.term(String(MVCards.ARCH_NAME.get(String(card.get("arch", "")), "")))
+	var tfs := _fs(9, k, 8)
+	for o in [Vector2(0, 1.5)]:
+		draw_string(nf, Vector2(12, ty) * k + o * k, tline.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 150 * k, tfs, Color(0, 0, 0, 0.8))
+	draw_string(nf, Vector2(12, ty) * k, tline.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 150 * k, tfs, F_GOLD_HI)
+	# rarità: piccola gemma del suo colore con la sigla
+	var rg := Vector2(182, ty - 4) * k
+	draw_colored_polygon(_diamond(rg, 7 * k), rc.darkened(0.3))
+	draw_polyline(_close(_diamond(rg, 7 * k)), F_GOLD, maxf(1.0, 1.2 * k), true)
+	draw_string(bold, Vector2(140, ty) * k, String(card.get("rarity", "")), HORIZONTAL_ALIGNMENT_RIGHT, 32 * k, _fs(10, k, 8), rc.lightened(0.2))
+	# testo delle regole su pergamena scura con filo d'oro
+	var kws: Array = card.get("keywords", [])
+	var txt := MVCards.text(card)
+	if not kws.is_empty():
+		txt = " ".join(kws.map(func(x): return MVCards.term(String(x)))) + ("\n" + txt if txt != "" else "")
+	var fs := _fs(14.0 if txt.length() < 90 else (12.5 if txt.length() < 140 else 11.5), k, 9)
+	var room := (240.0 - ty - 6.0) * k
+	var tb := Rect2(Vector2(9, ty + 5) * k, Vector2(182 * k, room))
+	draw_style_box(UIKit.box(Color(0.05, 0.035, 0.03, 0.86), Color(F_GOLD, 0.75), int(4 * k), 1), tb)
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(F_GOLD, 0.25), int(3 * k), 1), tb.grow(-3 * k))
+	_text_rect = tb
+	if size.x >= 120:
+		draw_multiline_string(f, Vector2(14 * k, (ty + 9) * k + fs), txt, HORIZONTAL_ALIGNMENT_LEFT, 172 * k, fs, maxi(1, int(room / (fs * 1.15))), Color(0.97, 0.94, 0.88))
+	elif not kws.is_empty():
+		draw_string(bold, Vector2(12, ty + 24) * k, " ".join(kws.map(func(x): return MVCards.term(String(x)))), HORIZONTAL_ALIGNMENT_LEFT, 176 * k, _fs(14, k, 9), Color(1, 0.9, 0.6))
+	_draw_stats_fantasy(k)
+	_overlays(k)
+
+
+func _heraldic(c: Vector2, r: float, value: String, col: Color, txt_col: Color) -> void:
+	var sh := PackedVector2Array([c + Vector2(-r, -r), c + Vector2(r, -r), c + Vector2(r, r * 0.15), c + Vector2(0, r * 1.15), c + Vector2(-r, r * 0.15)])
+	var out := PackedVector2Array()
+	for p in sh:
+		out.append(c + (p - c) * 1.18)
+	draw_colored_polygon(out, Color(0, 0, 0, 0.85))
+	draw_colored_polygon(sh, col.darkened(0.3))
+	draw_colored_polygon(PackedVector2Array([sh[0], sh[1], c + Vector2(r, -r * 0.35), c + Vector2(-r, -r * 0.35)]), Color(1, 1, 1, 0.13))
+	draw_polyline(_close(sh), F_GOLD_HI, maxf(1.5, r * 0.13), true)
+	var df := UIKit.font("fantasy_deco")
+	var fs := int(r * 1.15)
+	var w := df.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string_outline(df, c + Vector2(-w / 2, fs * 0.38), value, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(r * 0.2)), Color(0, 0, 0, 0.85))
+	draw_string(df, c + Vector2(-w / 2, fs * 0.38), value, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, txt_col)
+
+
+func _draw_stats_fantasy(k: float) -> void:
+	var bold := UIKit.font("bold")
+	var big := 1.3 if _compact() else 1.0
+	if card.get("type") == "CH":
+		var a := int(card["atk"])
+		var d := int(card["def"])
+		var ac2 := Color.WHITE
+		var dc2 := Color.WHITE
+		if game != null and unit != null:
+			var ca := game.atk(unit)
+			var cd := game.defense(unit)
+			ac2 = Color(0.5, 1, 0.5) if ca > a else (Color(1, 0.5, 0.5) if ca < a else Color.WHITE)
+			dc2 = Color(0.5, 1, 0.5) if cd > d else (Color(1, 0.5, 0.5) if cd < d else Color.WHITE)
+			a = ca
+			d = cd
+		_heraldic(Vector2(28, 250) * k, 15 * k * big, str(a), Color(0.85, 0.2, 0.16), ac2)
+		_heraldic(Vector2(172, 250) * k, 15 * k * big, str(d), Color(0.2, 0.42, 0.85), dc2)
+	if int(card.get("block", -1)) > 0:
+		_shield(Vector2(100, 260) * k, 16 * k, MVCards.term("BLOCK") + " " + str(int(card["block"])), k)
+	if unit != null and not unit.is_leader and unit.equip != null:
+		var er := Rect2(Vector2(50, 244) * k, Vector2(100, 26) * k)
+		draw_style_box(UIKit.box(Color(0.12, 0.1, 0.05, 0.95), F_GOLD, int(6 * k), 2), er)
+		draw_string(bold, er.position + Vector2(0, 18 * k), MVCards.name(unit.equip.card), HORIZONTAL_ALIGNMENT_CENTER, er.size.x, _fs(10, k, 9), F_GOLD_HI)
