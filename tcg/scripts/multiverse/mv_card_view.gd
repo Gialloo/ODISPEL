@@ -21,6 +21,8 @@ var face_up := true
 var selected := false
 var highlight := Color(0, 0, 0, 0)
 var dim := false
+var forecast := ""            # anteprima dell'attacco scritta sul bersaglio (QoL): «Distrugge», «−1 Sigillo»…
+var forecast_good := true
 var interactive := true
 var _art: ColorRect
 var _hover := false
@@ -496,6 +498,16 @@ func _overlays(k: float) -> void:
 		var pulse := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 180.0)
 		_halo(r, highlight, highlight.a * pulse, k)   # alone morbido: la luce "esce" dalla carta, si vede da lontano
 		draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(highlight, highlight.a * pulse), int(12 * k), maxi(3, int(5 * k))), r.grow(3 * k))
+	if forecast != "":
+		var ff := UIKit.font("bold")
+		var fsz := _fs(13, k, 11)
+		var lines := forecast.split("\n")
+		var bh := (fsz + 6) * lines.size() + 6
+		var br := Rect2(Vector2(6 * k, size.y * 0.36 - bh / 2), Vector2(size.x - 12 * k, bh))
+		draw_style_box(UIKit.box(Color(0.03, 0.02, 0.02, 0.88), Color(0.4, 1.0, 0.5) if forecast_good else Color(1.0, 0.55, 0.35), int(6 * k), 2), br)
+		for i in lines.size():
+			draw_string(ff, br.position + Vector2(0, 4 + (fsz + 6) * i + fsz), lines[i], HORIZONTAL_ALIGNMENT_CENTER, br.size.x, fsz,
+				Color(1, 0.55, 0.45) if lines[i].begins_with("✖") else Color(0.85, 1, 0.85) if forecast_good else Color(1, 0.85, 0.7))
 	if selected:
 		_halo(r, UIKit.GOLD, 0.9, k)
 		draw_style_box(UIKit.box(Color(0, 0, 0, 0), UIKit.GOLD, int(12 * k), maxi(3, int(6 * k))), r.grow(5 * k))

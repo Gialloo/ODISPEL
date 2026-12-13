@@ -9,6 +9,7 @@ var HUMAN := 0
 var CPU := 1
 var hotseat := false
 var agents: Array = []          # agenti MVHuman per giocatore (in Hotseat due)
+var _modal_ov: Control = null   # finestrella di conferma (fine turno, menu): blocca il tavolo finché è aperta
 var _curtain: Control = null    # schermata di passaggio: copre la mano finché il nuovo giocatore non tocca
 var online: Dictionary = {}     # partita in rete: {seat, seed, decks, names} (vuoto = locale)
 var remote: MVHuman = null      # l'avversario in rete: le sue risposte arrivano dal server
@@ -28,6 +29,13 @@ var human: MVHuman
 var ai: MVAI
 var my_deck: Dictionary
 var cpu_deck: Dictionary
+# annulla contro la CPU (QoL 9): la partita ha un seme fisso e la CPU non tira a caso,
+# quindi rigiocando le stesse risposte si torna esattamente allo stesso punto
+var _seed := 0
+var _replay_log: Array = []      # risposte date in questa partita: {k, v, t}
+var _replay_queue: Array = []    # risposte da rigiocare dopo un Annulla
+var _replaying := false
+var _ai_delay := 0.0
 var difficulty := "normal"
 var req: Dictionary = {}
 var sel_card = null            # CardInst selected in hand (equipment/technique waiting for targets)
@@ -91,6 +99,11 @@ func _ready() -> void:
 	MVCards.load_all()
 	var cfg: Dictionary = UIKit.profile().match_config if UIKit.profile().match_config != null else {}
 	difficulty = cfg.get("difficulty", "normal")
+	_seed = int(cfg.get("mv_seed", 0))
+	_replay_queue = (cfg.get("mv_replay", []) as Array).duplicate(true) if cfg.get("mv_replay", null) is Array else []
+	var undo_cpu := String(cfg.get("mv_replay_cpu", ""))
+	for key in ["mv_seed", "mv_replay", "mv_replay_cpu"]:   # valgono una volta sola: «Gioca ancora» riparte da zero
+		cfg.erase(key)
 	my_deck = MVCards.deck(cfg.get("mv_deck", "A1"))
 	if cfg.get("mv_custom", null) is Dictionary:   # mazzo costruito dal giocatore (Deck Builder Multiverse)
 		my_deck = cfg["mv_custom"].duplicate(true)
@@ -99,6 +112,8 @@ func _ready() -> void:
 		my_deck = MVCards.decks[0]
 	var others := MVCards.decks.filter(func(d): return d["id"] != my_deck["id"])
 	cpu_deck = MVCards.deck(cfg.get("mv_cpu_deck", "")) if cfg.has("mv_cpu_deck") else others[randi() % others.size()]
+	if undo_cpu != "":
+		cpu_deck = MVCards.deck(undo_cpu)
 	hotseat = bool(cfg.get("mv_hotseat", false))
 	if cfg.get("mv_online", null) is Dictionary:
 		online = cfg["mv_online"]
@@ -149,7 +164,14 @@ func _ready() -> void:
 		net.reconnecting.connect(_on_net_reconnecting)
 		net.in_match = true
 	else:
-		g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, agents[1] if hotseat else ai])
+		if not hotseat:
+			if _seed == 0:
+				_seed = randi_range(1, 2000000000)
+			_replaying = not _replay_queue.is_empty()
+		g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, agents[1] if hotseat else ai], _seed)
+		if _replaying:
+			_ai_delay = ai.think_delay
+			ai.think_delay = 0.0
 	# arena ibrida (§3): Grand Arena + ambiente delle due Fazioni (in alto l'avversario, in basso tu)
 	var arena := MVArenaBG.new()
 	arena.top_faction = String(MVCards.leader(cpu_deck["leader"]).get("arch", ""))
@@ -311,7 +333,7 @@ func _build_ui() -> void:
 	side = VBoxContainer.new()
 	side.add_theme_constant_override("separation", 8)
 	add_child(side)
-	var menu_b := UIKit.button("Menu", func(): _confirm_quit(), Vector2(64, 40), 15)
+	var menu_b := UIKit.button("Menu", _battle_menu, Vector2(64, 40), 15)
 	menu_b.position = Vector2(8, 8)
 	add_child(menu_b)
 	_log_open = not DisplayServer.is_touchscreen_available()   # telefono: registro chiuso, si apre a richiesta
@@ -852,6 +874,18 @@ func _unit_view(u, sz: Vector2) -> MVCardView:
 		var need: int = g.seal_threshold(u) if u.is_leader else g.defense(u)
 		# red: the attack succeeds; orange: it can be declared but would fail
 		v.highlight = TARGET if g.atk(sel_attacker) >= need else TARGET_WEAK
+		var pv: Dictionary = g.attack_preview(sel_attacker, u)
+		var ft := ""
+		if pv["zero"]:
+			ft = tr("No effect")
+		elif u.is_leader:
+			ft = (tr("VICTORY") if pv["win"] else tr("−1 Seal")) if pv["hit"] else tr("Not enough")
+		else:
+			ft = tr("Destroys") if pv["hit"] else tr("Survives")
+		if pv["dies"]:
+			ft += "\n✖ " + tr("Yours dies")
+		v.forecast = ft
+		v.forecast_good = pv["hit"] and not pv["dies"]
 	if sel_card != null and _card_targets(sel_card).has(u):
 		v.highlight = TARGET
 		v.selected = u in picked
@@ -964,7 +998,9 @@ func _build_side() -> void:
 			else:
 				if g.turn <= 4:   # dopo i primi turni l'aiuto sparisce: lo dicono già le luci sulle carte
 					info.text = tr("Green: playable. Gold: can attack.") if g.turn > MVGame.NO_ATTACK_GLOBAL_TURNS else tr("Green: playable. No attacks yet.")
-				var eb := _btn(tr("End turn"), func(): _answer({"type": "end"}), true)
+				if _can_undo():
+					_btn(tr("Undo"), _undo)
+				var eb := _btn(tr("End turn"), _try_end_turn, true)
 				eb.custom_minimum_size = Vector2(196, 76)
 				eb.add_theme_font_size_override("font_size", 23)
 				eb.pivot_offset = Vector2(98, 38)
@@ -1055,6 +1091,16 @@ func _combat_text(c) -> String:
 # ------------------------------------------------------------------ input
 
 func _on_request(r: Dictionary, p: int = 0) -> void:
+	if _replaying and p == HUMAN:
+		var e: Dictionary = _replay_queue[0] if not _replay_queue.is_empty() else {}
+		if not e.is_empty() and String(e.get("k", "")) == String(r.get("kind", "")):
+			_replay_queue.pop_front()
+			_replay_log.append(e)
+			human.answer.call_deferred(MVNetCodec.deref(g, e["v"]))
+			if _replay_queue.is_empty():
+				_end_replay.call_deferred()
+			return
+		_end_replay()   # qualcosa non torna: da qui si gioca normalmente
 	if hotseat and p != HUMAN:
 		HUMAN = p
 		CPU = 1 - p
@@ -1087,7 +1133,48 @@ func _answer(v) -> void:
 		MVNet.get_session(get_tree()).game(pay)
 		if OS.has_environment("MV_NET_DEBUG"):
 			print("SEND ", _my_seq, " ", _k, " ", JSON.stringify(MVNetCodec.ref(g, v)), " t", g.turn)
+	if not hotseat:
+		_replay_log.append({"k": _k, "v": MVNetCodec.ref(g, v), "t": g.turn})
 	(agents[HUMAN] if hotseat else human).answer(v)
+
+
+func _end_replay() -> void:
+	if not _replaying:
+		return
+	_replaying = false
+	_replay_queue.clear()
+	ai.think_delay = _ai_delay
+	_seen_events = g.events.size()
+	_dirty = true
+
+
+## Annulla è possibile contro la CPU se in questo turno hai già fatto una mossa.
+func _can_undo() -> bool:
+	if hotseat or not online.is_empty() or auth or _replaying or g == null or not g.result.is_empty():
+		return false
+	return _undo_index() >= 0
+
+
+func _undo_index() -> int:
+	for i in range(_replay_log.size() - 1, -1, -1):
+		var e: Dictionary = _replay_log[i]
+		if int(e.get("t", -1)) != g.turn:
+			return -1
+		if String(e.get("k", "")) == "main" and not (e.get("v") is Dictionary and String(e["v"].get("t", e["v"].get("type", ""))) == "end"):
+			return i
+	return -1
+
+
+func _undo() -> void:
+	var i := _undo_index()
+	if i < 0:
+		return
+	var cfg: Dictionary = UIKit.profile().match_config
+	cfg["mv_seed"] = _seed
+	cfg["mv_replay"] = _replay_log.slice(0, i)
+	cfg["mv_replay_cpu"] = String(cpu_deck.get("id", "")) if not String(cpu_deck.get("id", "")).begins_with("custom") else ""
+	UIKit.sfx("click")
+	get_tree().reload_current_scene()
 
 
 func _clear_sel() -> void:
@@ -1207,10 +1294,13 @@ func _close_big_on_press(e: InputEvent) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	# tastiera e controller: E / Y (pulsante 3) chiude il turno quando si può
 	if (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E) or (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y):
-		if req.get("kind") == "main" and _curtain == null:
-			_answer({"type": "end"})
+		if req.get("kind") == "main" and _curtain == null and _modal_ov == null:
+			_try_end_turn()
 			get_viewport().set_input_as_handled()
 			return
+	if _shortcut(e):
+		get_viewport().set_input_as_handled()
+		return
 	if _curtain != null and e.is_action_pressed("ui_accept"):
 		_hide_curtain()
 		get_viewport().set_input_as_handled()
@@ -1254,6 +1344,9 @@ func _show_zoom(v: MVCardView) -> void:
 
 func _show_events() -> void:
 	_anim_delay = 0.0
+	if _replaying:
+		_seen_events = g.events.size()
+		return
 	while _seen_events < g.events.size():
 		var e: Dictionary = g.events[_seen_events]
 		_seen_events += 1
@@ -1280,12 +1373,14 @@ func _show_events() -> void:
 					_float(tr("-1 Seal"), (lp as Vector2) + Vector2(50, 40), UIKit.GOLD, 24, _anim_delay + _t(0.2))
 				_toast((tr("Seal broken! %s has %d left") % [_who(CPU), e["left"]]) if e["p"] == CPU else (tr("Seal broken! You have %d left") % e["left"]), UIKit.GOLD)
 				UIKit.sfx("hit")
+				_buzz(90 if e["p"] == HUMAN else 40)
 			"destroy":
 				_anim_destroy(e["unit"])
 				var dp = _pos_of(e["unit"])
 				if dp != null:
 					_float(tr("Destroyed"), (dp as Vector2) + Vector2(70, 60), Color(1, 0.45, 0.4), 20, _anim_delay + _t(0.2))
 				_toast(tr("%s destroyed") % e["unit"].name(), UIKit.DANGER)
+				_buzz(35)
 			"counter":
 				_anim_attack(g.players[e["p"]].leader, e["unit"])
 				_toast(tr("Champion counterattack!"), UIKit.DANGER)
@@ -2289,3 +2384,127 @@ func _kw_chips(kws: Array, ac: Color, fs: int, width: float, clickable := true) 
 		flow.add_child(b)
 	col.add_child(help)
 	return col
+
+
+# ------------------------------------------------------------------ qualità della vita (13/12/2026)
+
+## Finestrella al centro con un testo e dei pulsanti [[testo, Callable]]; il primo è quello principale.
+func _modal(text: String, buttons: Array) -> void:
+	if _modal_ov != null:
+		_modal_ov.queue_free()
+	var ov := ColorRect.new()
+	ov.color = Color(0, 0, 0, 0.6)
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ov.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(ov)
+	_modal_ov = ov
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ov.add_child(cc)
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", UIKit.box(Color(0.07, 0.05, 0.05, 0.97), Color(0.86, 0.69, 0.36), 12, 2))
+	cc.add_child(pc)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	pc.add_child(vb)
+	var l := UIKit.label(text, 22, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(440, 0)
+	vb.add_child(l)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 12)
+	vb.add_child(hb)
+	for b in buttons:
+		var cb: Callable = b[1]
+		hb.add_child(UIKit.button(String(b[0]), func() -> void:
+			_close_modal()
+			cb.call(), Vector2(190, 58), 20))
+
+
+func _close_modal() -> void:
+	if _modal_ov != null:
+		_modal_ov.queue_free()
+		_modal_ov = null
+
+
+func _setting(key: String, def = true):
+	return UIKit.profile().pd.data["settings"].get(key, def)
+
+
+## Fine turno con avviso se restano attacchi o carte giocabili (si spegne nelle Impostazioni).
+func _try_end_turn() -> void:
+	if req.get("kind") != "main":
+		return
+	var atk_left := 0
+	var me = g.players[HUMAN]
+	for u in me.field + [me.leader]:
+		if not g.attack_targets(HUMAN, u).is_empty():
+			atk_left += 1
+	var play_left := 0
+	for inst in me.hand:
+		if g.can_play(HUMAN, inst):
+			play_left += 1
+	if not bool(_setting("confirm_end_turn", true)) or (atk_left == 0 and play_left == 0):
+		_answer({"type": "end"})
+		return
+	var parts: Array = []
+	if atk_left > 0:
+		parts.append(tr("%d attacks") % atk_left if atk_left > 1 else tr("1 attack"))
+	if play_left > 0:
+		parts.append(tr("%d playable cards") % play_left if play_left > 1 else tr("1 playable card"))
+	_modal(tr("You still have %s. End the turn?") % tr(" and ").join(parts),
+		[[tr("End turn"), func(): _answer({"type": "end"})], [tr("Back"), func(): pass]])
+
+
+## Menu della partita: riprendere, arrendersi (conta come sconfitta) o tornare al menu a partita finita.
+func _battle_menu() -> void:
+	if results_shown:
+		_confirm_quit()
+		return
+	_modal(tr("Match menu"), [[tr("Resume"), func(): pass], [tr("Surrender"), func():
+		_modal(tr("Surrender? The match counts as a loss."), [[tr("Surrender"), func(): _confirm_quit()], [tr("Back"), func(): pass]])]])
+
+
+## Scorciatoie su PC: Spazio/Invio fine turno, 1-9 carta della mano, Tab attaccante successivo.
+func _shortcut(e: InputEvent) -> bool:
+	if not (e is InputEventKey and e.pressed and not e.echo) or _curtain != null:
+		return false
+	var key: int = (e as InputEventKey).keycode
+	if _modal_ov != null:
+		if key == KEY_ESCAPE:
+			_close_modal()
+			return true
+		return false
+	if req.get("kind") != "main":
+		return false
+	if key == KEY_Z and (e as InputEventKey).is_command_or_control_pressed() and _can_undo():
+		_undo()
+		return true
+	if key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] and sel_card == null and sel_attacker == null:
+		_try_end_turn()
+		return true
+	if key >= KEY_1 and key <= KEY_9:
+		var i := key - KEY_1
+		var hand: Array = g.players[HUMAN].hand
+		if i < hand.size():
+			for v in find_children("*", "MVCardView", true, false):
+				if v.inst == hand[i] and v.unit == null:
+					_on_hand_click(v)
+					return true
+	if key == KEY_TAB:
+		var me = g.players[HUMAN]
+		var ready_units: Array = (me.field + [me.leader]).filter(func(u): return not g.attack_targets(HUMAN, u).is_empty())
+		if not ready_units.is_empty():
+			var j := (ready_units.find(sel_attacker) + 1) % ready_units.size()
+			sel_attacker = ready_units[j]
+			sel_card = null
+			_dirty = true
+			return true
+	return false
+
+
+## Vibrazione leggera sul telefono (si spegne nelle Impostazioni).
+func _buzz(ms: int) -> void:
+	if OS.has_feature("mobile") and bool(_setting("vibration", true)):
+		Input.vibrate_handheld(ms)

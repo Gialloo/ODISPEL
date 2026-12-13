@@ -45,6 +45,15 @@ func _ready() -> void:
 	duel.set_meta("pulse", true)
 	duel.position = Vector2(vs.x * 0.5 - 170, vs.y - 120 - oy * 0.3)
 	add_child(duel)
+	# QoL: «Gioca ancora» con l'ultimo mazzo e «Partita veloce» con due mazzi a caso, senza passare dalla scelta
+	var last: Dictionary = UIKit.profile().pd.data["settings"].get("mv_last", {})
+	var qb := HBoxContainer.new()
+	qb.add_theme_constant_override("separation", 10)
+	if not last.is_empty():
+		qb.add_child(UIKit.button(tr("Play again"), _play_again, Vector2(165, 44), 17))
+	qb.add_child(UIKit.button(tr("Quick match"), _quick_match, Vector2(165, 44), 17))
+	add_child(qb)
+	qb.position = Vector2(vs.x * 0.5 - qb.get_combined_minimum_size().x * 0.5, duel.position.y - 54)
 	var pulse := duel.create_tween().set_loops()
 	duel.pivot_offset = Vector2(170, 42)
 	pulse.tween_property(duel, "scale", Vector2(1.04, 1.04), 0.9).set_trans(Tween.TRANS_SINE)
@@ -302,6 +311,8 @@ func _cycle_p2(step: int, ids: Array) -> void:
 
 
 func _start() -> void:
+	# ultimo mazzo ricordato (QoL 13/12/2026): la prossima volta «Gioca ancora» riparte da qui
+	UIKit.profile().set_setting("mv_last", {"deck": sel_mv_deck, "custom": sel_custom, "diff": sel_diff})
 	UIKit.profile().match_config = {"mv_deck": sel_mv_deck, "difficulty": sel_diff}
 	if sel_hotseat:
 		UIKit.profile().match_config["mv_hotseat"] = true
@@ -309,4 +320,24 @@ func _start() -> void:
 	var mine := MVEconomy.decks()
 	if sel_custom >= 0 and sel_custom < mine.size() and MVEconomy.check_owned(mine[sel_custom]["cards"]) == "":
 		UIKit.profile().match_config["mv_custom"] = mine[sel_custom]
+	UIKit.go(get_tree(), "mv_battle")
+
+
+func _play_again() -> void:
+	var last: Dictionary = UIKit.profile().pd.data["settings"].get("mv_last", {})
+	MVCards.load_all()
+	sel_mv_deck = String(last.get("deck", "A1"))
+	sel_custom = int(last.get("custom", -1))
+	sel_diff = String(last.get("diff", "normal"))
+	sel_hotseat = false
+	if sel_custom >= MVEconomy.decks().size():
+		sel_custom = -1
+	_start()
+
+
+func _quick_match() -> void:
+	MVCards.load_all()
+	var ids: Array = MVCards.decks.map(func(d): return String(d["id"]))
+	ids.shuffle()
+	UIKit.profile().match_config = {"mv_deck": ids[0], "mv_cpu_deck": ids[1], "difficulty": sel_diff}
 	UIKit.go(get_tree(), "mv_battle")

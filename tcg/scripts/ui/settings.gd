@@ -54,6 +54,14 @@ func _ready() -> void:
 	fast.add_theme_font_size_override("font_size", 22)
 	fast.toggled.connect(func(v): P.set_setting("fast_mode", v))
 	vb.add_child(fast)
+	for opt in [["confirm_end_turn", "Avviso se finisci il turno con azioni ancora possibili"], ["vibration", "Vibrazione sul telefono"]]:
+		var cbx := CheckButton.new()
+		cbx.text = opt[1]
+		cbx.button_pressed = s.get(opt[0], true)
+		cbx.add_theme_font_size_override("font_size", 22)
+		var key: String = opt[0]
+		cbx.toggled.connect(func(v): P.set_setting(key, v))
+		vb.add_child(cbx)
 	var desktop := OS.get_name() in ["Windows", "Linux", "macOS"]
 	if desktop:
 		var rh := HBoxContainer.new()

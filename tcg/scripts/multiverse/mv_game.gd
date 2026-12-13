@@ -356,6 +356,22 @@ func counter_value(t, a, kw: String, c = null) -> int:
 	return atk(t) if kw == "COUNTER" else defense(t, c)
 
 
+## Anteprima di un attacco per l'interfaccia (QoL 13/12/2026): cosa succede se `a` attacca `t` adesso,
+## senza Tecniche o reazioni di mezzo. hit = l'attacco riesce (distrugge o toglie un Sigillo),
+## win = toglie l'ultimo Sigillo, dies = l'attaccante muore per COUNTER/SPIKES o per il Champion.
+func attack_preview(a, t) -> Dictionary:
+	var av := atk(a)
+	var out := {"hit": false, "win": false, "dies": counter_kills(t, a), "zero": av <= 0}
+	if av <= 0:
+		return out
+	if t.is_leader:
+		out["hit"] = av >= seal_threshold(t)
+		out["win"] = out["hit"] and t.seals <= 0
+	else:
+		out["hit"] = av >= defense(t)
+	return out
+
+
 ## Il contrattacco di `t` distruggerebbe `a`? (per l'IA: con due keyword prende la migliore)
 func counter_kills(t, a, c = null) -> bool:
 	if a.is_leader or (t.is_leader and not t.ready):

@@ -11,6 +11,7 @@ var _scroll := 0
 var msg := ""
 var type_f := ""
 var query := ""
+var cost_f := -1                 # filtro per costo (QoL 13/12/2026): -1 tutti, 6 = 6 o più
 var search: LineEdit             # fuori da body: resta a fuoco mentre si scrive
 
 
@@ -90,6 +91,19 @@ func _build() -> void:
 		if type_f == tv:
 			UIKit.select_style(tb, MVEconomy.GOLD_COL, 10)
 		row2.add_child(tb)
+	# filtro costo: menu compatto in fondo alla riga
+	var co := OptionButton.new()
+	co.custom_minimum_size = Vector2(0, 38)
+	co.add_theme_font_size_override("font_size", 15)
+	co.add_item(tr("Cost: all"))
+	for cv in range(1, 7):
+		co.add_item(tr("Cost %s") % (str(cv) if cv < 6 else "6+"))
+	co.select(0 if cost_f < 0 else cost_f)
+	co.item_selected.connect(func(i):
+		cost_f = -1 if i == 0 else i
+		_sc = null
+		_build())
+	rowa.add_child(co)
 	body.add_child(rowa)
 	if search.get_parent() == null:
 		add_child(search)
@@ -112,8 +126,12 @@ func _build() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	sc.add_child(grid)
 	var ids: Array = MVCards.cards.keys()
-	ids.sort()
+	# ordine per costo, poi per numero di carta (QoL): la curva si legge scorrendo
+	ids.sort_custom(func(a, b): return int(MVCards.card(a)["cost"]) < int(MVCards.card(b)["cost"]) or (int(MVCards.card(a)["cost"]) == int(MVCards.card(b)["cost"]) and a < b))
 	for id in ids:
+		var cc := int(MVCards.card(id)["cost"])
+		if cost_f > 0 and (cc != cost_f if cost_f < 6 else cc < 6):
+			continue
 		if MVEconomy.owned(id) == 0 or (arch_f != "" and MVCards.card(id)["arch"] != arch_f):
 			continue
 		if (type_f != "" and MVCards.card(id)["type"] != type_f) or not MVCards.matches(MVCards.card(id), query):
@@ -226,8 +244,9 @@ func _side(vs: Vector2) -> void:
 	fillb.shadow_size = 6
 	pb.add_theme_stylebox_override("fill", fillb)
 	vb.add_child(pb)
+	vb.add_child(_curve())
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(310, vs.y - 400)
+	sc.custom_minimum_size = Vector2(310, vs.y - 470)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(sc)
 	var list := VBoxContainer.new()
@@ -287,3 +306,30 @@ func _on_search(t: String) -> void:
 	query = t
 	_sc = null
 	_build()
+
+
+## Curva dei costi del mazzo: una barra per costo 0-6+, con il numero sopra.
+func _curve() -> Control:
+	var counts := [0, 0, 0, 0, 0, 0, 0]
+	for id in deck["cards"]:
+		counts[mini(6, int(MVCards.card(id)["cost"]))] += 1
+	var top := 1
+	for n in counts:
+		top = maxi(top, n)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	hb.custom_minimum_size = Vector2(310, 66)
+	for i in 7:
+		var col := VBoxContainer.new()
+		col.alignment = BoxContainer.ALIGNMENT_END
+		col.custom_minimum_size = Vector2(38, 66)
+		col.add_theme_constant_override("separation", 1)
+		var lab := UIKit.label(str(counts[i]) if counts[i] > 0 else "", 12, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		col.add_child(lab)
+		var bar := ColorRect.new()
+		bar.color = Color("5CA8FF") if counts[i] > 0 else Color(1, 1, 1, 0.08)
+		bar.custom_minimum_size = Vector2(38, maxf(3.0, 34.0 * counts[i] / top))
+		col.add_child(bar)
+		col.add_child(UIKit.label(str(i) if i < 6 else "6+", 12, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+		hb.add_child(col)
+	return hb

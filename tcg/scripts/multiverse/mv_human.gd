@@ -86,11 +86,19 @@ func want_veil(g: MVGame, u) -> bool:
 
 ## Abilità facoltative (Champion e REDLINE COMMANDER): il gioco chiede conferma, alla One Piece TCG
 ## (richiesta dell'autore, 11/12/2026: prima si attivavano da sole e il giocatore non se ne accorgeva).
+## QoL 13/12/2026: non si chiede quando il +1 non può cambiare niente (l'abilità resta da usare più avanti).
+## +1 ATK: inutile se anche con +1 l'attacco non arriva (una reazione può solo alzare la DEF).
+## +1 DEF: inutile se l'attacco già non basta e il difensore non ha SPIKES (lì la DEF è il contrattacco).
 func want_bonus(g: MVGame, p: int, c, src := "") -> bool:
+	var need: int = g.seal_threshold(c.target) if c.target.is_leader else g.defense(c.target, c)
+	if g.atk(c.attacker, c) + 1 < need:
+		return false
 	return bool(await ask({"kind": "power", "src": src, "stat": "ATK", "unit": c.attacker}))
 
 
 func want_def_bonus(g: MVGame, p: int, c, src := "") -> bool:
+	if not c.target.is_leader and g.atk(c.attacker, c) < g.defense(c.target, c) and not g.has_kw(c.target, "SPIKES"):
+		return false
 	return bool(await ask({"kind": "power", "src": src, "stat": "DEF", "unit": c.target}))
 
 
