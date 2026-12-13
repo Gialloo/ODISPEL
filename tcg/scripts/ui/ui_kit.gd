@@ -35,6 +35,7 @@ const SCENES := {
 static var _theme: Theme
 static var _fonts := {}
 static var _noise: NoiseTexture2D
+static var _scene_transition_busy := false
 
 
 ## Rumore condiviso da tutte le illustrazioni delle carte (generato una volta, in un thread).
@@ -89,8 +90,31 @@ static func profile():
 
 
 static func go(tree: SceneTree, key: String) -> void:
+	if not SCENES.has(key) or _scene_transition_busy:
+		return
 	sfx("click")
-	tree.change_scene_to_file(SCENES[key])
+	var overlay := CanvasLayer.new()
+	overlay.layer = 128
+	var veil := ColorRect.new()
+	veil.color = Color(0.015, 0.02, 0.04, 0.0)
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(veil)
+	tree.root.add_child(overlay)
+	_scene_transition_busy = true
+	tree.scene_changed.connect(func():
+		var reveal := veil.create_tween()
+		reveal.tween_property(veil, "color:a", 0.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		reveal.tween_callback(func():
+			overlay.queue_free()
+			_scene_transition_busy = false), CONNECT_ONE_SHOT)
+	var fade := veil.create_tween()
+	fade.tween_property(veil, "color:a", 1.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	fade.tween_callback(func():
+		var err := tree.change_scene_to_file(SCENES[key])
+		if err != OK:
+			_scene_transition_busy = false
+			overlay.queue_free())
 
 
 static func shader(name: String) -> Shader:
