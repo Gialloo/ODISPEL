@@ -246,8 +246,9 @@ func _draw() -> void:
 	_text_rect = Rect2()
 	var k := size.x / BASE.x
 	var r := Rect2(Vector2.ZERO, size)
-	if has_focus():                            # cursore di tastiera e controller
-		draw_rect(r.grow(5), Color("C6A15B"), false, 4.0)
+	if has_focus():                            # cursore di tastiera e controller: distinto dalla selezione oro
+		draw_rect(r.grow(6), Color("56B4E9"), false, 4.0)
+		draw_rect(r.grow(2), Color(1, 1, 1, 0.92), false, 1.5)
 	if not face_up:
 		_draw_back(k)
 		return
