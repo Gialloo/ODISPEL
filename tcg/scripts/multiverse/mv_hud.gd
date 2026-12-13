@@ -42,9 +42,10 @@ func _draw() -> void:
 		return
 	var r := Rect2(Vector2.ZERO, size)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
-	draw_style_box(UIKit.box(Color(Color("11151B"), 0.9), Color(arch, 0.55 + (0.4 * pulse if active else 0.0)), 14, 3 if active else 2), r)
-	# filo luminoso del colore del Champion lungo il bordo alto: dà identità a ogni pannello
-	draw_rect(Rect2(16, 3, maxf(0.0, size.x - 32), 2), Color(arch, 0.85 if active else 0.5))
+	draw_style_box(UIKit.box(Color("0B1018", 0.97), Color(arch, 0.62 if active else 0.30), 14, 2 if active else 1), r)
+	# doppio filo superiore: identità della Fazione, senza rubare attenzione alle carte
+	draw_rect(Rect2(14, 2, maxf(0.0, size.x - 28), 2), Color(arch.lightened(0.25), 0.95 if active else 0.58))
+	draw_rect(Rect2(14, size.y - 3, maxf(0.0, size.x - 28), 1), Color(UIKit.GOLD, 0.30 if active else 0.12))
 	if mode == "energy":
 		_draw_energy(pulse)
 	elif mode == "counters":
@@ -167,7 +168,8 @@ func _draw_energy(pulse: float) -> void:
 	var f := UIKit.font("text")
 	var b := UIKit.font("bold")
 	var e := player.energy()
-	draw_string(b, Vector2(12, 24), tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GEM_ON)
+	draw_string(b, Vector2(12, 24), tr("ENERGY"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(GEM_ON, 0.95))
+	draw_string(UIKit.font("text"), Vector2(12, 42), tr("AVAILABLE THIS TURN"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(UIKit.MUTED, 0.82))
 	var cost_s := ""
 	if preview_cost > 0:
 		cost_s = "  -%d" % preview_cost
