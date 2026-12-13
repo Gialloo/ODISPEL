@@ -6,6 +6,13 @@ extends RefCounted
 static var cards: Dictionary = {}     # id -> Dictionary
 static var leaders: Dictionary = {}   # id -> Dictionary
 static var decks: Array = []          # [{id, name, leader, cards}]
+## Special Deck DARK MOLA CHAMPIONS (Handover 12-15): file a parte, le carte E0 restano come sono.
+## Le carte SD entrano in `cards` (Collezione e Deck Builder le vedono come carte normali); i token no:
+## stanno in `tokens`, si creano solo in partita e card(id) li trova lo stesso.
+static var tokens: Dictionary = {}    # id -> Dictionary (TK-xxx)
+static var special_decks: Array = []  # [{id, name, leader, cards}] SD01-SD03: non sono Structure Deck
+static var products: Array = []       # prodotti dello Store (SD-PROD-xx, Mega Pack)
+static var sd_version := ""
 static var _loaded := false
 static var version := ""             # versione del database carte (es. "E0 v1.0 (+ v1.0.2 ...)")
 
@@ -82,6 +89,7 @@ static func load_all() -> void:
 		l["seals"] = int(l["seals"])
 		leaders[l["id"]] = l
 	decks = _read("res://data/multiverse/e0_decks.json").get("decks", [])
+	_load_special()
 	# nomi inglesi -> italiani (carte, Leader), dal più lungo: «REDLINE COMMAND» non deve rovinare «REDLINE COMMANDER»
 	for x in cards.values() + leaders.values():
 		if String(x.get("name_it", "")) != "":
@@ -89,6 +97,60 @@ static func load_all() -> void:
 	_name_keys = _it_names.keys()
 	_name_keys.sort_custom(func(a, b): return String(a).length() > String(b).length())
 	_loaded = true
+
+
+static func _norm(x: Dictionary) -> void:
+	x["cost"] = int(x["cost"])
+	for k in ["atk", "def", "block"]:
+		x[k] = -1 if x.get(k) == null else int(x[k])
+
+
+static func _load_special() -> void:
+	var s := _read("res://data/multiverse/sd_dark_mola.json")
+	sd_version = String(s.get("version", ""))
+	if sd_version != "":
+		version += " + " + sd_version
+	for x in s.get("cards", []):
+		_norm(x)
+		cards[x["id"]] = x
+	for x in s.get("tokens", []):
+		_norm(x)
+		tokens[x["id"]] = x
+	for l in s.get("leaders", []):
+		l["atk"] = int(l["atk"])
+		l["seals"] = int(l["seals"])
+		leaders[l["id"]] = l
+	special_decks = s.get("decks", [])
+	products = s.get("products", [])
+
+
+## Leader che si possono scegliere: i tre di E0 sempre, quelli dei Special Deck solo se posseduti
+## (owned_fn riceve l'id del Leader). Senza owned_fn: tutti.
+static func leader_ids(owned_fn: Callable = Callable()) -> Array:
+	load_all()
+	var out: Array = ["E0-L01", "E0-L02", "E0-L03"]
+	for d in special_decks:
+		var lid := String(d["leader"])
+		if not owned_fn.is_valid() or owned_fn.call(lid):
+			out.append(lid)
+	return out
+
+
+static func product(pid: String) -> Dictionary:
+	load_all()
+	for p in products:
+		if p["product_id"] == pid:
+			return p
+	return {}
+
+
+## Carte di un tipo DARK MOLA con il sottotipo dato (Construct, Mage...): i sottotipi non sono keyword.
+static func has_subtype(c: Dictionary, sub: String) -> bool:
+	return sub.to_upper() in c.get("subtypes", [])
+
+
+static func is_token(c: Dictionary) -> bool:
+	return bool(c.get("token", false))
 
 
 static func _read(path: String) -> Dictionary:
@@ -102,7 +164,12 @@ static func _read(path: String) -> Dictionary:
 
 static func card(id: String) -> Dictionary:
 	load_all()
-	return cards.get(id, {})
+	return cards.get(id, tokens.get(id, {}))
+
+
+## Carte di confine (fase 2): «arch2» è il secondo archetipo a cui appartengono.
+static func in_arch(c: Dictionary, a: String) -> bool:
+	return String(c.get("arch", "")) == a or String(c.get("arch2", "")) == a
 
 
 static func leader(id: String) -> Dictionary:
@@ -112,7 +179,7 @@ static func leader(id: String) -> Dictionary:
 
 static func deck(id: String) -> Dictionary:
 	load_all()
-	for d in decks:
+	for d in decks + special_decks:
 		if d["id"] == id:
 			return d
 	return {}

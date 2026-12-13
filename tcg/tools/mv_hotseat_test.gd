@@ -61,6 +61,7 @@ func _run(a: Array) -> void:
 				fails.append("in mano una carta che non è del giocatore %d" % (p + 1))
 				break
 		match String(r["kind"]):
+			"hand_pick": b._answer([] if String(r.get("key", "")) == "mulligan" else [r["options"][0]])
 			"mulligan": b._answer(driver.want_mulligan(g, p))
 			"dp": b._answer(driver.choose_dp(g, p))
 			"main":

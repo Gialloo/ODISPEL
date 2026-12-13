@@ -31,7 +31,7 @@ func _build() -> void:
 	tabs.position = Vector2(24, 78)
 	tabs.add_theme_constant_override("separation", 10)
 	body.add_child(tabs)
-	for tb in [["booster", tr("BOOSTER")], ["structure", tr("STRUCTURE DECKS")]]:
+	for tb in [["booster", tr("BOOSTER")], ["structure", tr("STRUCTURE DECKS")], ["special", tr("SPECIAL DECKS")]]:
 		var key: String = tb[0]
 		var b := UIKit.button(tb[1], func(): _tab = key; _build(), Vector2(260, 48), 20)
 		if _tab == key:
@@ -39,8 +39,76 @@ func _build() -> void:
 		tabs.add_child(b)
 	if _tab == "booster":
 		_build_boosters()
+	elif _tab == "special":
+		_build_special()
 	else:
 		_build_structures()
+
+
+## Special Deck DARK MOLA CHAMPIONS: i tre mazzi e il Mega Pack, ognuno acquistabile da solo.
+func _build_special() -> void:
+	var sc := ScrollContainer.new()
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.offset_top = 132
+	sc.offset_left = 16
+	sc.offset_right = -16
+	sc.offset_bottom = -8
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(sc)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 10)
+	sc.add_child(vb)
+	vb.add_child(UIKit.section_title("DARK MOLA CHAMPIONS", Color("9B6BFF"), 20))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	vb.add_child(row)
+	for p in MVCards.products:
+		row.add_child(_special_cell(p))
+	var note := UIKit.label(tr("Each Special Deck: FOIL Leader + 40-card Main Deck, ready in My decks. The Mega Pack contains the three Special Decks. Prices not decided yet: free in the Closed Alpha."), 14, UIKit.MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(700, 0)
+	vb.add_child(note)
+
+
+func _special_cell(p: Dictionary) -> VBoxContainer:
+	var pid := String(p["product_id"])
+	var cell := VBoxContainer.new()
+	cell.add_theme_constant_override("separation", 6)
+	cell.custom_minimum_size = Vector2(240, 0)
+	var did = p.get("deck")
+	if did != null:
+		var bx := MVDeckBox.new().setup(MVCards.deck(String(did)))
+		bx.custom_minimum_size = Vector2(230, 280)
+		var d2 := String(did)
+		bx.gui_input.connect(func(e): if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed: _show_list(d2))
+		cell.add_child(bx)
+	else:
+		var mega := UIKit.label(tr("3 FOIL Leaders\n120 Main Deck cards"), 18, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		mega.custom_minimum_size = Vector2(230, 280)
+		mega.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cell.add_child(mega)
+	var nm := UIKit.label(String(p["display_name"]), 16, MVEconomy.GOLD_COL)
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cell.add_child(nm)
+	cell.add_child(UIKit.label(tr("Owned %d") % MVEconomy.product_copies(pid), 15, UIKit.TEXT))
+	var pr := MVEconomy.product_price(pid)
+	var label := tr("Get (Alpha)") if pr.is_empty() else "%d %s" % [pr[1], String(pr[0]).to_upper()]
+	var b := UIKit.button(label, func(): _buy_special(pid), Vector2(230, 44), 16)
+	b.disabled = not MVEconomy.can_acquire(pid)
+	cell.add_child(b)
+	if did != null:
+		var d3 := String(did)
+		cell.add_child(UIKit.button(tr("Card list"), func(): _show_list(d3), Vector2(230, 40), 16))
+	return cell
+
+
+func _buy_special(pid: String) -> void:
+	if MVEconomy.acquire_product(pid):
+		UIKit.sfx("pack")
+		_toast(tr("%s added: cards in the Collection, deck in My decks.") % MVCards.product(pid)["display_name"])
+	_build()
 
 
 func _build_boosters() -> void:

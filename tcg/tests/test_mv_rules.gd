@@ -22,6 +22,39 @@ class Passive extends MVAI:
 		return null
 
 
+class Picky extends MVAI:
+	## Regole 0.8: rimette nel mazzo le prime 2 carte e mette in fondo la prima della mano.
+	var put_back := 2
+	var bottom_seen = null
+	func choose_mulligan(g, p) -> Array:
+		return g.players[p].hand.slice(0, put_back)
+	func choose_bottom(g, p):
+		bottom_seen = g.players[p].hand[0]
+		return bottom_seen
+	func main_phase(_g, _p) -> void:
+		pass
+
+
+class Scripted extends MVAI:
+	## Sfide: esegue una soluzione scritta. ["tc", indice in mano, indici dei bersagli] o ["atk", indice in campo].
+	var dp := "1E1D"
+	var steps: Array = []
+	func choose_dp(_g, _p) -> String:
+		return dp
+	func main_phase(g, p) -> void:
+		for st in steps:
+			var me = g.players[p]
+			if st[0] == "tc":
+				var inst = me.hand.filter(func(c): return c.card["type"] == "TC")[0]
+				var tg: Array = []
+				for i in st[1]:
+					tg.append(me.field[i])
+				await g.play_technique(p, inst, tg)
+			elif st[0] == "atk":
+				if g.result.is_empty():
+					await g.declare_attack(p, me.field[st[1]], g.players[1 - p].leader)
+
+
 class Fixed extends MVAI:
 	## Sceglie sempre la stessa conversione dei DP e non fa nulla nella Main Phase.
 	var dp := "2E"
@@ -200,6 +233,82 @@ func test_both_keywords_defender_chooses_not_summed() -> void:
 
 
 # ------------------------------------------------------------------ Leader e Sigilli
+
+func test_08_partial_mulligan() -> void:
+	var k0 := MVCards.deck("A1")
+	var k1 := MVCards.deck("D1")
+	var pk := Picky.new()
+	pk.think_delay = 0.0
+	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [pk, _fixed()], 3)
+	g.first = 0
+	for pl in g.players:
+		g.draw(pl.idx, MVGame.OPENING_HAND)
+	var kept: Array = g.players[0].hand.slice(2)
+	var back: Array = await pk.choose_mulligan(g, 0)
+	ok(back.size() == 2, "il giocatore sceglie 2 carte da rimettere")
+	# stessa procedura di setup(): si rimettono le scelte e se ne pescano altrettante
+	var g2 := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [pk, _fixed()], 3)
+	await g2.setup()
+	var h: Array = g2.players[0].hand
+	ok(h.size() == MVGame.OPENING_HAND, "dopo il mulligan parziale la mano ha ancora 5 carte")
+
+
+func test_08_draw_dp_three_one_bottom() -> void:
+	var k0 := MVCards.deck("A1")
+	var k1 := MVCards.deck("D1")
+	var pk := Picky.new()
+	pk.think_delay = 0.0
+	var fx := _fixed("2D")
+	var g := MVGame.new([k0["cards"], k1["cards"]], [k0["leader"], k1["leader"]], [fx, pk], 5)
+	g.first = 0
+	g.turn = 1
+	var h0: int = g.players[0].hand.size()
+	var d0: int = g.players[0].deck.size()
+	# il Fixed sceglie «2D» e (come l'IA) mette in fondo la carta più cara
+	await g.take_turn(0)
+	ok(g.players[0].hand.size() == h0 + 2, "2D: 3 carte pescate, 1 in fondo: +2 in mano")
+	ok(g.players[0].deck.size() == d0 - 2, "il mazzo perde 2 carte in tutto")
+
+
+func test_08_replace_when_field_full() -> void:
+	var g := new_game()
+	for i in MVGame.FIELD_SLOTS:
+		put(g, 0, "E0-003")
+	var before: Array = g.players[0].field.duplicate()
+	var inst := MVGame.CardInst.new(MVCards.card("E0-001"), 0)
+	g.players[0].hand.append(inst)
+	g.players[0].bonus_energy = 10
+	ok(g.can_play(0, inst), "col campo pieno il Character si può giocare")
+	var u = await g.play_character(0, inst)
+	ok(u != null and g.players[0].field.size() == MVGame.FIELD_SLOTS, "il nuovo entra, il campo resta a 5")
+	var gone: Array = before.filter(func(x): return not x in g.players[0].field)
+	ok(gone.size() == 1 and gone[0].inst in g.players[0].discard, "il sostituito va negli scarti")
+
+
+func test_challenges_solvable() -> void:
+	var sol := {
+		"c1": ["1E1D", [["atk", 0]]],
+		"c2": ["1E1D", [["tc", [0]], ["atk", 0]]],
+		"c3": ["2E", [["tc", []], ["atk", 0], ["atk", 1], ["atk", 2]]],
+		"c4": ["1E1D", [["atk", 0], ["atk", 1]]],
+		"c5": ["1E1D", [["tc", [0]], ["atk", 0]]],
+	}
+	for c in MVChallenges.LIST:
+		for solve in [true, false]:
+			var ds: Array = MVChallenges.decks(c["id"])
+			var sc := Scripted.new()
+			sc.think_delay = 0.0
+			sc.dp = sol[c["id"]][0]
+			sc.steps = sol[c["id"]][1] if solve else [["atk", 0]]
+			var g := MVGame.new([ds[0]["cards"], ds[1]["cards"]], [ds[0]["leader"], ds[1]["leader"]], [sc, MVAI.new("ADAPTIVE")], 9)
+			MVChallenges.apply(g, c["id"])
+			await g.play(true)
+			var won := g.result.has("win") and int(g.result["win"]) == 0
+			if solve:
+				ok(won, "sfida %s: la soluzione vince" % c["id"])
+			elif c["id"] != "c1":
+				ok(not won, "sfida %s: senza la soluzione non si vince" % c["id"])
+
 
 func test_07_first_player_one_seal_less() -> void:
 	# regole 0.7: chi inizia mette da parte un Sigillo in meno
@@ -595,3 +704,52 @@ func test_games_finish_and_are_deterministic() -> void:
 	print("  partita intera: ", r1, " / ", r2)
 	ok(str(r1) == str(r2), "stessa partita con lo stesso seme")
 	ok(not r1[0].has("timeout"), "la partita finisce")
+
+
+func test_deck_code_roundtrip() -> void:
+	var dk: Dictionary = MVCards.decks[0]
+	var deck := {"leader": dk["leader"], "cards": dk["cards"].duplicate()}
+	var code := MVDeckCode.encode(deck)
+	var r := MVDeckCode.decode(code)
+	ok(r.has("deck"), "codice del mazzo: si rilegge")
+	var a: Array = deck["cards"].duplicate(); a.sort()
+	var b: Array = r["deck"]["cards"].duplicate(); b.sort()
+	ok(a == b and r["deck"]["leader"] == deck["leader"], "codice del mazzo: stesse carte e stesso Champion")
+	ok(MVDeckCode.decode("ciao").has("error") and MVDeckCode.decode("MV1:E0:L01:999x3").has("error"), "codice del mazzo: codici sbagliati rifiutati")
+	var part := {"leader": dk["leader"], "cards": dk["cards"].slice(0, 10)}
+	MVDeckCode.complete(part)
+	var bad := 0
+	for id in part["cards"]:
+		if part["cards"].count(id) > mini(3, MVEconomy.owned(id)) and not dk["cards"].slice(0, 10).has(id):
+			bad += 1
+	ok(part["cards"].size() <= MVGame.DECK_MAX and bad == 0, "Completa: al massimo 40 carte, solo copie possedute")
+
+
+
+func test_weekly_challenges_solvable() -> void:
+	var f := FileAccess.open("res://data/multiverse/weekly_challenges.json", FileAccess.READ)
+	var all: Array = JSON.parse_string(f.get_as_text())["list"]
+	ok(all.size() >= 78, "sfide della settimana: almeno 26 settimane da 3 (%d)" % all.size())
+	var bad := 0
+	var naive_wins := 0
+	for c in all:
+		for solve in [true, false]:
+			var ds: Array = MVChallenges.decks("")
+			var sc := Scripted.new()
+			sc.think_delay = 0.0
+			sc.dp = String(c["dp"]) if solve else "1E1D"
+			var naive: Array = []
+			for i in c["field"].size():
+				naive.append(["atk", i])
+			sc.steps = c["solution"] if solve else naive
+			var g := MVGame.new([ds[0]["cards"], ds[1]["cards"]], [ds[0]["leader"], ds[1]["leader"]], [sc, MVAI.new("ADAPTIVE")], 9)
+			MVChallenges.apply_def(g, c)
+			await g.play(true)
+			var won := g.result.has("win") and int(g.result["win"]) == 0
+			if solve and not won:
+				bad += 1
+			if not solve and won:
+				naive_wins += 1
+	ok(bad == 0, "sfide della settimana: ogni soluzione salvata vince (%d sbagliate)" % bad)
+	ok(naive_wins == 0, "sfide della settimana: attaccare con tutti senza pensare non basta (%d)" % naive_wins)
+	ok(MVChallenges.weekly().size() == 3, "ogni settimana ci sono 3 sfide")

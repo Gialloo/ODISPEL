@@ -38,6 +38,16 @@ func want_mulligan(g: MVGame, p: int) -> bool:
 	return bool(await ask({"kind": "mulligan"}))
 
 
+func choose_mulligan(g: MVGame, p: int) -> Array:
+	var r = await ask({"kind": "hand_pick", "key": "mulligan", "options": g.players[p].hand.duplicate(), "n": g.players[p].hand.size(), "min": 0})
+	return r if r is Array else []
+
+
+func choose_bottom(g: MVGame, p: int):
+	var r = await ask({"kind": "hand_pick", "key": "dp_bottom", "options": g.players[p].hand.duplicate(), "n": 1, "min": 1})
+	return r[0] if r is Array and not r.is_empty() else null
+
+
 func choose_dp(g: MVGame, p: int) -> String:
 	return String(await ask({"kind": "dp"}))
 
@@ -56,11 +66,21 @@ func main_phase(g: MVGame, p: int) -> void:
 				await g.play_technique(p, a["card"], a.get("targets", []))
 			"attack":
 				await g.declare_attack(p, a["attacker"], a["target"])
+			"ability":                                  # Special Deck: abilità attivabili (Leader, Character, Equipment)
+				await g.activate(p, String(a.get("id", "")))
 
 
 func choose_targets(g: MVGame, p: int, key: String, options: Array, n: int) -> Array:
 	var r = await ask({"kind": "targets", "options": options, "n": n, "key": key, "optional": true})
 	return r if r is Array else []
+
+
+## Special Deck: sceglie fra carte che non sono sul tavolo (cima del mazzo, Scarto, mano).
+func choose_cards(g: MVGame, p: int, key: String, cards: Array, n: int) -> Array:
+	var r = await ask({"kind": "card_pick", "key": key, "cards": cards, "n": n, "optional": key != "discard"})
+	if r == null:
+		return []
+	return [r] if not (r is Array) else r
 
 
 func order_top(g: MVGame, p: int, two: Array):
@@ -82,6 +102,14 @@ func mirror_sigil(g: MVGame, target, alts: Array):
 
 func want_veil(g: MVGame, u) -> bool:
 	return bool(await ask({"kind": "yes_no", "key": "veil", "unit": u}))
+
+
+func want_burst(g: MVGame, p: int, inst) -> bool:
+	return bool(await ask({"kind": "yes_no", "key": "burst", "name": String(inst.card["name"])}))
+
+
+func want_mask(g: MVGame, m: int, top) -> bool:
+	return bool(await ask({"kind": "yes_no", "key": "mask", "card": top}))
 
 
 ## Abilità facoltative (Champion e REDLINE COMMANDER): il gioco chiede conferma, alla One Piece TCG

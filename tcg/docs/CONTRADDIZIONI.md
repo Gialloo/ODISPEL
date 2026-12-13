@@ -102,3 +102,12 @@ Con le regole 0.3 (combattimento reciproco, contrattacco solo da Ready): stessi 
 | Mazzo fisso da 40 carte | `DECK_MIN = DECK_MAX = 40`, deck builder fino a 40 | Pescate più costanti; le liste ufficiali erano già da 40 | test_07_deck_fixed_40 |
 | Guardia dalla mano | `_guard()` prima del confronto: il difensore può scartare un Character dalla mano (costo 1: +2 DEF, costo 2: +1 DEF), una Guardia per attacco, solo se basta a fermare l'attacco | Interazione nel turno avversario e valore alle carte tenute in mano; attiva nella Closed Alpha per misurarla (`GUARD_ENABLED`) | test_07_guard |
 | Liste D1, D2, D3 | `e0_decks.json`: D1 −3 E0-031 −2 E0-047 +2 E0-039 +2 E0-038 +1 E0-036; D2 −1 E0-039 −1 E0-040 +1 E0-052 +1 E0-055; D3 −2 E0-053 −1 E0-044 +2 E0-033 +1 E0-039 | D1 era al 38%, D2 al 61% | simulazione |
+
+## Regole 0.8 (autore, 13/12/2026: «Tutte e 12» le migliorie di PROPOSTE_GAMEPLAY_2026-12-13.md, fase 1)
+
+| Regola | Cosa fa il motore | Test |
+|---|---|---|
+| Mulligan parziale | `choose_mulligan()`: si rimettono nel mazzo le carte scelte e se ne pescano altrettante, una volta | test_08_partial_mulligan |
+| DP «2D» | Si pescano 3 carte (`DRAW_DP_CARDS`) e se ne mette 1 in fondo al mazzo (`choose_bottom()`) | test_08_draw_dp_three_one_bottom |
+| Sostituzione | Col campo pieno un Character si gioca al posto di uno proprio, che va negli scarti (non è distrutto: niente effetti «quando muore») | test_08_replace_when_field_full |
+| Champion «in guardia» | Regola invariata (il Champion con COUNTER contrattacca se è pronto, cioè se nel suo turno non ha attaccato). Cambia l'IA, che ora resta in guardia quando conviene, e il Tutorial lo spiega | simulazione |

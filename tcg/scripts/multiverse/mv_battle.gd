@@ -19,6 +19,7 @@ var _my_seq := 0
 var _r_seq := 0
 var _sent_log: Array = []      # le mie risposte già inviate: si rimandano se l'avversario rientra
 var _net_banner: Label = null
+var _spectator := false         # guarda una partita online senza giocare (13/12/2026)
 var auth := false               # partita con arbitro sul server: il motore gira là, qui c'è la copia locale
 var mirror: MVStateCodec.Mirror = null
 var _auth_rid := 0   # avviso fisso durante una caduta di rete
@@ -35,6 +36,11 @@ var _seed := 0
 var _replay_log: Array = []      # risposte date in questa partita: {k, v, t}
 var _replay_queue: Array = []    # risposte da rigiocare dopo un Annulla
 var _replaying := false
+var _watching := false          # replay dell'ultima partita (Profilo): le tue mosse si rigiocano da sole, con le animazioni
+var _challenge := ""             # Sfida in corso (MVChallenges): una posizione da risolvere in un turno
+var _arena := false              # partita dell'Arena: il risultato conta per la corsa (mv_modes)
+var _tutorial := false           # partita guidata (Tutorial): un consiglio alla prima occasione di ogni mossa
+var _tips_seen := {}
 var _ai_delay := 0.0
 var difficulty := "normal"
 var req: Dictionary = {}
@@ -99,6 +105,7 @@ func _ready() -> void:
 	MVCards.load_all()
 	var cfg: Dictionary = UIKit.profile().match_config if UIKit.profile().match_config != null else {}
 	difficulty = cfg.get("difficulty", "normal")
+	_tutorial = bool(cfg.get("mv_tutorial", false))
 	_seed = int(cfg.get("mv_seed", 0))
 	_replay_queue = (cfg.get("mv_replay", []) as Array).duplicate(true) if cfg.get("mv_replay", null) is Array else []
 	var undo_cpu := String(cfg.get("mv_replay_cpu", ""))
@@ -114,12 +121,28 @@ func _ready() -> void:
 	cpu_deck = MVCards.deck(cfg.get("mv_cpu_deck", "")) if cfg.has("mv_cpu_deck") else others[randi() % others.size()]
 	if undo_cpu != "":
 		cpu_deck = MVCards.deck(undo_cpu)
+	if cfg.get("mv_watch", null) is Dictionary:
+		var w: Dictionary = cfg["mv_watch"]
+		cfg.erase("mv_watch")
+		_watching = true
+		difficulty = String(w.get("difficulty", "normal"))
+		_seed = int(w.get("seed", 0))
+		_replay_queue = (w.get("log", []) as Array).duplicate(true)
+		my_deck = (w["my_deck"] as Dictionary).duplicate(true)
+		cpu_deck = (w["cpu_deck"] as Dictionary).duplicate(true)
+	_challenge = String(cfg.get("mv_challenge", ""))
+	_arena = bool(cfg.get("mv_arena", false))
+	if _challenge != "":
+		var cds: Array = MVChallenges.decks(_challenge)
+		my_deck = cds[0]
+		cpu_deck = cds[1]
 	hotseat = bool(cfg.get("mv_hotseat", false))
 	if cfg.get("mv_online", null) is Dictionary:
 		online = cfg["mv_online"]
 		HUMAN = int(online["seat"])
 		CPU = 1 - HUMAN
 		auth = bool(online.get("auth", false))
+		_spectator = bool(online.get("spectator", false))
 		if auth:
 			# il mazzo avversario resta segreto: si conosce solo il suo Leader
 			my_deck = online["deck"]
@@ -130,6 +153,7 @@ func _ready() -> void:
 	human = MVHuman.new()
 	ai = MVAI.new({"easy": "BALANCED", "normal": "ADAPTIVE", "hard": "ADAPTIVE"}.get(difficulty, "ADAPTIVE"))
 	ai.reserve_block = difficulty != "easy"
+	ai.expert = difficulty == "hard"     # Difficile = CPU Esperta (vince il 54% contro la normale a parità di mazzo)
 	ai.think_delay = 0.9 / maxf(0.25, UIKit.profile().anim_speed())
 	if hotseat:
 		agents = [human, MVHuman.new()]
@@ -167,8 +191,10 @@ func _ready() -> void:
 		if not hotseat:
 			if _seed == 0:
 				_seed = randi_range(1, 2000000000)
-			_replaying = not _replay_queue.is_empty()
+			_replaying = not _replay_queue.is_empty() and not _watching
 		g = MVGame.new([my_deck["cards"], cpu_deck["cards"]], [my_deck["leader"], cpu_deck["leader"]], [human, agents[1] if hotseat else ai], _seed)
+		if _challenge != "":
+			MVChallenges.apply(g, _challenge)
 		if _replaying:
 			_ai_delay = ai.think_delay
 			ai.think_delay = 0.0
@@ -190,7 +216,7 @@ func _ready() -> void:
 	UIKit.music("play", arena.bottom_faction if arena.bottom_faction != "" else "menu")   # tema della tua Fazione
 	_intro_lines()
 	if not auth:
-		g.play()
+		g.play(_challenge != "")
 
 
 # ------------------------------------------------------------------ voci dei Leader (bozza demo, §7-§8)
@@ -343,6 +369,10 @@ func _build_ui() -> void:
 	help_btn = UIKit.button("?", _toggle_rules, Vector2(34, 40), 18)
 	help_btn.position = Vector2(176, 8)
 	add_child(help_btn)
+	if not online.is_empty() and not _spectator:   # emote: 6 frasi fisse, l'avversario si può silenziare (QoL 13/12/2026)
+		var eb := UIKit.button(tr("Emote"), _emote_panel, Vector2(96, 40), 14)
+		eb.position = Vector2(216, 8)
+		add_child(eb)
 	fx = Control.new()
 	fx.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -363,7 +393,62 @@ func _build_ui() -> void:
 var _pad_key = null  # ultima carta col cursore di tastiera/controller
 
 
+## Timer del turno online (QoL 13/12/2026): 90 s per turno più 3 minuti di riserva a partita.
+## Finito il tempo, il gioco risponde da solo con la scelta più prudente (passa, nessuna difesa, fine turno).
+const TURN_SECONDS := 90.0
+const RESERVE_SECONDS := 180.0
+var _clock_turn := -1
+var _turn_left := TURN_SECONDS
+var _reserve_left := RESERVE_SECONDS
+var _clock_lbl: Label
+
+
+func _tick_clock(d: float) -> void:
+	if online.is_empty() or g == null or not g.result.is_empty() or results_shown:
+		return
+	if req.is_empty() or g.active != HUMAN and String(req.get("kind", "")) == "main":
+		return
+	if g.turn != _clock_turn and g.active == HUMAN:
+		_clock_turn = g.turn
+		_turn_left = TURN_SECONDS
+	if _turn_left > 0.0:
+		_turn_left -= d
+	else:
+		_reserve_left -= d
+	if _clock_lbl == null:
+		_clock_lbl = UIKit.label("", 20, UIKit.GOLD)
+		_clock_lbl.position = Vector2(320, 14)
+		add_child(_clock_lbl)
+	var left := maxf(0.0, _turn_left) if _turn_left > 0.0 else maxf(0.0, _reserve_left)
+	_clock_lbl.text = (tr("Time %d s") if _turn_left > 0.0 else tr("Reserve %d s")) % int(ceil(left))
+	_clock_lbl.add_theme_color_override("font_color", UIKit.DANGER if left <= 15.0 else UIKit.GOLD)
+	if _turn_left <= 0.0 and _reserve_left <= 0.0:
+		_answer(timeout_answer(req))
+
+
+## La risposta più prudente per ogni tipo di richiesta (sempre valida per MVNetCodec.validate).
+static func timeout_answer(r: Dictionary):
+	var opts: Array = r.get("options", [])
+	match String(r.get("kind", "")):
+		"main":
+			return {"type": "end"}
+		"dp":
+			return "1E1D"
+		"counter_choice":
+			return "COUNTER"
+		"order_top":
+			return (r.get("cards", []) as Array)[0]
+		"hand_pick":
+			return opts.slice(0, int(r.get("min", 0)))
+		"targets":
+			return [] if bool(r.get("optional", false)) or opts.is_empty() else opts.slice(0, 1)
+		"redirect", "defend", "guard":
+			return opts[0] if bool(r.get("forced", false)) and not opts.is_empty() else null
+	return false
+
+
 func _process(_d: float) -> void:
+	_tick_clock(_d)
 	# ricorda l'ultima carta col cursore: le viste possono sparire prima del refresh
 	var fo := get_viewport().gui_get_focus_owner()
 	if fo is MVCardView:
@@ -571,7 +656,10 @@ func refresh() -> void:
 		cv.pivot_offset = sz * 0.5
 		if not is_sel:
 			cv.rotation = deg_to_rad((i - mid) * 2.5)
-		if req.get("kind") == "main" and g.can_play(HUMAN, inst):
+		if req.get("kind") == "hand_pick" and inst in req.get("options", []):
+			cv.highlight = TARGET
+			cv.selected = inst in picked
+		elif req.get("kind") == "main" and g.can_play(HUMAN, inst):
 			cv.highlight = PLAYABLE
 		elif req.get("kind") == "main":
 			cv.dim = true
@@ -651,6 +739,7 @@ static var TARGET_WEAK := Color(1.0, 0.62, 0.25, 0.65) # arancio spento: bersagl
 
 static func _apply_palette() -> void:
 	var cb := bool(UIKit.profile().pd.data["settings"].get("colorblind", false))
+	MVCardView.apply_palette()
 	PLAYABLE = Color("0072B2", 0.95) if cb else Color(0.25, 0.88, 0.58, 0.9)
 	READY = Color("56B4E9", 0.95) if cb else Color(0.25, 0.88, 0.58, 0.95)
 	TARGET = Color("E69F00", 1.0) if cb else Color(0.9, 0.2, 0.28, 1.0)
@@ -966,6 +1055,15 @@ func _build_side() -> void:
 			info.text = _combat_text(g.combat)
 		return
 	match k:
+		"hand_pick":
+			if String(req.get("key", "")) == "mulligan":
+				banner.text = tr("Opening hand")
+				info.text = tr("Tap the cards to put back: you draw as many new ones. Once only.")
+				_btn(tr("Keep hand") if picked.is_empty() else tr("Redraw %d") % picked.size(), func(): _answer(picked.duplicate()), true)
+			else:
+				banner.text = tr("2 DRAW · you drew 3")
+				info.text = tr("Tap the card to put at the bottom of your deck.")
+				_btn(tr("To the bottom"), func(): _answer(picked.duplicate()), true).disabled = picked.size() < int(req.get("min", 0))
 		"mulligan":
 			banner.text = tr("Opening hand")
 			info.text = tr("Keep them, or redraw 5 once.")
@@ -977,7 +1075,7 @@ func _build_side() -> void:
 			info.text = tr("Base Energy this turn: %d. Spend 2 Development Points: extra Energy lasts only this turn.") % base_next
 			_btn(tr("2 Energy"), func(): _answer("2E"), true)
 			_btn(tr("1 Energy + 1 Draw"), func(): _answer("1E1D"))
-			_btn(tr("2 Draw"), func(): _answer("2D"))
+			_btn(tr("3 Draw, 1 to the bottom"), func(): _answer("2D"))
 		"main":
 			banner.text = tr("YOUR MAIN PHASE")
 			if sel_card != null:
@@ -1000,6 +1098,9 @@ func _build_side() -> void:
 					info.text = tr("Green: playable. Gold: can attack.") if g.turn > MVGame.NO_ATTACK_GLOBAL_TURNS else tr("Green: playable. No attacks yet.")
 				if _can_undo():
 					_btn(tr("Undo"), _undo)
+				for ab in g.activatables(HUMAN):        # Special Deck: abilità del Leader e delle carte
+					var aid := String(ab["id"])
+					_btn("%s (%d E)" % [ab["label"], int(ab["cost"])], func(): _answer({"type": "ability", "id": aid}))
 				var eb := _btn(tr("End turn"), _try_end_turn, true)
 				eb.custom_minimum_size = Vector2(196, 76)
 				eb.add_theme_font_size_override("font_size", 23)
@@ -1036,7 +1137,7 @@ func _build_side() -> void:
 				if seen.has(o[1].cid()):
 					continue
 				seen[o[1].cid()] = true
-				var label := "%s %s (%d E)" % [(tr("BLOCK %d ·") % int(o[1].card["block"])) if o[0] == "BLOCK" else tr("REACTION ·"), o[1].card["name"], int(o[1].card["cost"])]
+				var label := "%s %s (%d E)" % [(tr("BLOCK %d ·") % int(o[1].card["block"])) if o[0] == "BLOCK" else (tr("QUICK ·") if o[0] == "QUICK" else tr("REACTION ·")), o[1].card["name"], int(o[1].card["cost"])]
 				_btn(label, func(): _answer(oo))
 			_btn(tr("Pass"), func(): _answer(null), true)
 		"order_top":
@@ -1045,6 +1146,19 @@ func _build_side() -> void:
 			for cdx in req["cards"]:
 				var cc = cdx
 				_btn(tr("Top: ") + String(cc.card["name"]), func(): _answer(cc))
+		"card_pick":
+			# Special Deck: scelta fra carte fuori dal tavolo (cima del mazzo, Scarto, mano)
+			banner.text = _key_title(String(req.get("key", "")))
+			info.text = tr("Choose a card.")
+			var seen_c := {}
+			for cdx in req["cards"]:
+				var cc = cdx
+				if seen_c.has(cc.cid()):
+					continue
+				seen_c[cc.cid()] = true
+				_btn("%s (%d E)" % [cc.card["name"], int(cc.card["cost"])], func(): _answer(cc))
+			if req.get("optional", true):
+				_btn(tr("Skip"), func(): _answer(null), true)
 		"bottom_top":
 			banner.text = tr("Top card of your deck")
 			info.text = tr("%s: keep it on top or put it on the bottom?") % req["card"].card["name"]
@@ -1077,6 +1191,18 @@ func _build_side() -> void:
 			_btn(tr("Activate"), func(): _answer(true), true)
 			_btn(tr("Not now"), func(): _answer(false))
 		"yes_no":
+			if String(req.get("key", "")) == "burst":
+				banner.text = "BURST"
+				info.text = tr("Your broken Seal was %s. Use its BURST for free?") % MVCards.localize(String(req.get("name", "")))
+				_btn(tr("Use it"), func(): _answer(true), true)
+				_btn(tr("Discard it"), func(): _answer(false))
+				return
+			if String(req.get("key", "")) == "mask":
+				banner.text = "MASK OF A THOUSAND"
+				info.text = tr("Top card of the opponent's deck: %s. Put it at the bottom?") % String(req["card"].card["name"])
+				_btn(tr("To the bottom"), func(): _answer(true), true)
+				_btn(tr("Leave it"), func(): _answer(false))
+				return
 			banner.text = "VEIL OF THE UNSEEN"
 			info.text = tr("%s would be destroyed. Return it to your hand instead?") % req["unit"].name()
 			_btn(tr("Yes, to hand"), func(): _answer(true), true)
@@ -1086,7 +1212,13 @@ func _build_side() -> void:
 func _key_title(key: String) -> String:
 	return {"buff_atk": tr("+1 ATK to another Character"), "warpath": tr("WARPATH CAPTAIN: +1 ATK until end of turn"),
 		"exhaust": tr("Exhaust an opposing Character"), "bounce": tr("Return a Character to hand"),
-		"debuff_atk": tr("DISRUPT: -1 ATK to an opposing Character")}.get(key, tr("Choose"))
+		"debuff_atk": tr("DISRUPT: -1 ATK to an opposing Character"),
+		"replace": tr("Field full: choose the Character to replace"),
+		"bounce_own": tr("Return your Character to hand"), "recall_return": tr("DARK RECALL: Character to return"),
+		"recall_play": tr("DARK RECALL: Character to play for free"), "search": tr("Reveal a card and add it to your hand"),
+		"recover": tr("Return a Technique from the Discard"), "discard": tr("Discard a card"),
+		"buff_def": tr("+1 DEF to a Character"), "debuff_def": tr("DEF malus to an opposing Character"),
+		"lock": tr("Opposing Character: no RESTAND"), "destroy": tr("Destroy an opposing Character")}.get(key, tr("Choose"))
 
 
 func _combat_text(c) -> String:
@@ -1103,6 +1235,15 @@ func _combat_text(c) -> String:
 # ------------------------------------------------------------------ input
 
 func _on_request(r: Dictionary, p: int = 0) -> void:
+	if _watching and p == HUMAN:
+		if not _replay_queue.is_empty():
+			var e: Dictionary = _replay_queue.pop_front()
+			var v = MVNetCodec.deref(g, e["v"])
+			req = {}
+			_dirty = true
+			get_tree().create_timer(0.8 / maxf(0.25, UIKit.profile().anim_speed())).timeout.connect(func(): human.answer(v))
+			return
+		_watching = false   # il replay è finito prima della partita: da qui si gioca
 	if _replaying and p == HUMAN:
 		var e: Dictionary = _replay_queue[0] if not _replay_queue.is_empty() else {}
 		if not e.is_empty() and String(e.get("k", "")) == String(r.get("kind", "")):
@@ -1124,6 +1265,8 @@ func _on_request(r: Dictionary, p: int = 0) -> void:
 	_dirty = true
 	if r["kind"] in ["main", "dp"]:
 		UIKit.sfx("click")
+	if _tutorial:
+		_tutorial_tip(r)
 
 
 func _answer(v) -> void:
@@ -1148,6 +1291,70 @@ func _answer(v) -> void:
 	if not hotseat:
 		_replay_log.append({"k": _k, "v": MVNetCodec.ref(g, v), "t": g.turn})
 	(agents[HUMAN] if hotseat else human).answer(v)
+
+
+## Statistiche Multiverse (Profilo) e replay dell'ultima partita contro la CPU.
+func _record_mv(res: String) -> void:
+	var pd = UIKit.profile().pd
+	var st: Dictionary = pd.data.get("mv_stats", {})
+	for key in ["played", "wins", "losses", "draws", "first_played", "first_wins"]:
+		st[key] = int(st.get(key, 0))
+	st["played"] += 1
+	st[{"win": "wins", "loss": "losses"}.get(res, "draws")] += 1
+	if g.first == HUMAN:
+		st["first_played"] += 1
+		if res == "win":
+			st["first_wins"] += 1
+	for grp in [["per_leader", String(my_deck.get("leader", ""))], ["per_deck", String(my_deck.get("id", "custom"))]]:
+		var m: Dictionary = st.get(grp[0], {})
+		var row: Dictionary = m.get(grp[1], {"p": 0, "w": 0})
+		row["p"] = int(row["p"]) + 1
+		row["w"] = int(row["w"]) + (1 if res == "win" else 0)
+		m[grp[1]] = row
+		st[grp[0]] = m
+	pd.data["mv_stats"] = st
+	if online.is_empty() and not hotseat and not _replay_log.is_empty():
+		pd.data["mv_last_replay"] = {"seed": _seed, "log": _replay_log.duplicate(true), "difficulty": difficulty,
+			"my_deck": my_deck.duplicate(true), "cpu_deck": cpu_deck.duplicate(true), "result": res}
+		# storico delle ultime 20 partite, ognuna col suo replay (QoL 13/12/2026)
+		var hist: Array = pd.data.get("mv_history", [])
+		var rp: Dictionary = pd.data["mv_last_replay"].duplicate(true)
+		rp["date"] = Time.get_datetime_string_from_system().replace("T", " ").left(16)
+		rp["turns"] = g.turn
+		rp["mode"] = "arena" if _arena else ("challenge" if _challenge != "" else "cpu")
+		hist.push_front(rp)
+		pd.data["mv_history"] = hist.slice(0, 20)
+	pd.save()
+
+
+## Partita guidata: il consiglio giusto, una volta sola per tipo di mossa.
+func _tutorial_tip(r: Dictionary) -> void:
+	var k := String(r.get("kind", ""))
+	if k == "hand_pick":
+		k += ":" + String(r.get("key", ""))
+	if k == "main":
+		var can_attack := false
+		for u in g.players[HUMAN].field + [g.players[HUMAN].leader]:
+			if not g.attack_targets(HUMAN, u).is_empty():
+				can_attack = true
+		if can_attack:
+			k = "main_attack"
+	var tips := {
+		"hand_pick:mulligan": tr("TIP: this is your opening hand. Tap the expensive cards you can't play soon, then Redraw. Or keep them all."),
+		"dp": tr("TIP: choose your Development Points. Early on, Energy helps you play more; later, cards give you options."),
+		"main": tr("TIP: the green cards can be played. Tap one, then tap it again (or drag it to the field)."),
+		"main_attack": tr("TIP: you can attack! Tap a ready Character, then the target. The label on the target tells you how it ends."),
+		"hand_pick:dp_bottom": tr("TIP: you drew 3 cards. Put at the bottom the one you need least."),
+		"guard": tr("TIP: GUARD. Discard a cheap Character from your hand to stop this attack. Worth it to save your Champion."),
+		"defend": tr("TIP: you are attacked. You can use a BLOCK or REACTION card from your hand, or pass."),
+		"counter_choice": tr("TIP: your Character has both COUNTER and SPIKES. Pick the higher value."),
+		"power": tr("TIP: your Champion's ability can be used now, once per turn."),
+		"targets": tr("TIP: choose the targets of the effect by tapping them."),
+	}
+	if not tips.has(k) or _tips_seen.has(k):
+		return
+	_tips_seen[k] = true
+	_modal(String(tips[k]), [[tr("Got it"), func(): pass]])
 
 
 func _end_replay() -> void:
@@ -1197,6 +1404,15 @@ func _clear_sel() -> void:
 
 
 func _on_hand_click(v: MVCardView) -> void:
+	if req.get("kind") == "hand_pick" and v.inst in req.get("options", []):
+		if v.inst in picked:
+			picked.erase(v.inst)
+		elif picked.size() < int(req.get("n", 1)):
+			picked.append(v.inst)
+		elif int(req.get("n", 1)) == 1:
+			picked = [v.inst]
+		_dirty = true
+		return
 	if req.get("kind") != "main":
 		_set_detail(null, v.card)
 		return
@@ -1408,6 +1624,11 @@ func _show_events() -> void:
 				if e["p"] == CPU:
 					_show_played(e["card"].card)
 				_toast(tr("%s: GUARD with %s (+%d DEF)") % [_who(e["p"]), e["card"].card["name"], int(e["value"])], UIKit.ACCENT)
+			"awaken":
+				UIKit.sfx("win")
+				_toast(tr("%s AWAKENS: Champion ability twice per turn") % g.players[e["p"]].leader.name(), UIKit.GOLD)
+			"shield":
+				_toast(tr("%s: Champion protected from attacks until the next turn") % _who(e["p"]), UIKit.ACCENT)
 			"negate":
 				_toast(tr("MIRROR WRAITH negates the effect"), UIKit.ACCENT)
 			"prevent":
@@ -1855,6 +2076,28 @@ func _on_over(result: Dictionary) -> void:
 	if hotseat:
 		_hotseat_over(result)
 		return
+	if _spectator:            # chi guarda non vince, non perde e non riceve premi
+		var who := String(online.get("names", ["?", "?"])[int(result.get("win", 0))]) if result.has("win") else ""
+		_modal(tr("%s wins the match.") % who if who != "" else tr("Draw."), [[tr("Menu"), func(): UIKit.go(get_tree(), "menu")]])
+		return
+	if _watching:
+		_modal(tr("End of the replay."), [[tr("Menu"), func(): UIKit.go(get_tree(), "menu")]])
+		return
+	if _challenge != "":
+		var won := res == "win"
+		var gems := 0
+		if won:
+			gems = MVChallenges.reward_weekly(_challenge)
+			MVChallenges.mark_done(_challenge)
+			if gems > 0:
+				_toast(tr("+%d GEMS") % gems, UIKit.GOLD)
+		UIKit.sfx("win" if won else "lose")
+		_modal(tr("Challenge complete!") if won else tr("Challenge failed: the turn is over."),
+			[[tr("Challenges"), func(): UIKit.go(get_tree(), "mv_modes")], [tr("Retry"), func(): get_tree().reload_current_scene()]])
+		return
+	if _arena:
+		MVArena.record(res)
+	_record_mv(res)
 	var rew = UIKit.profile().pd.finish_match(res, difficulty, String(my_deck["leader"]))
 	var mv_rew := MVEconomy.reward(res)
 	if res != "draw":
@@ -2328,7 +2571,40 @@ func _exit_tree() -> void:
 			(pair[0] as Signal).disconnect(pair[1])
 
 
+const EMOTES := ["Hello!", "Good game!", "Well played.", "Nice move!", "Hmm...", "Oops!"]
+var _emotes_muted := false
+var _emote_box: Control
+
+
+func _emote_panel() -> void:
+	if _emote_box != null and is_instance_valid(_emote_box):
+		_emote_box.queue_free()
+		_emote_box = null
+		return
+	_emote_box = VBoxContainer.new()
+	_emote_box.position = Vector2(216, 52)
+	_emote_box.z_index = 40
+	add_child(_emote_box)
+	for i in EMOTES.size():
+		var idx := i
+		_emote_box.add_child(UIKit.button(tr(EMOTES[i]), func():
+			var net := MVNet.get_session(get_tree())
+			if net != null:
+				net.say("§e:%d" % idx)
+			_emote_panel(), Vector2(190, 38), 15))
+	_emote_box.add_child(UIKit.button(tr("Unmute opponent") if _emotes_muted else tr("Mute opponent"), func():
+		_emotes_muted = not _emotes_muted
+		_emote_panel(), Vector2(190, 38), 14))
+
+
 func _on_net_chat(from_name: String, text: String, mine: bool) -> void:
+	if text.begins_with("§e:"):
+		if _emotes_muted and not mine:
+			return
+		var i := int(text.substr(3))
+		if i < 0 or i >= EMOTES.size():
+			return
+		text = tr(EMOTES[i])
 	_toast("%s: %s" % [tr("You") if mine else from_name, text], UIKit.ACCENT)
 
 

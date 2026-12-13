@@ -19,6 +19,7 @@ static var _splash_done := false   # il reveal del logo si vede una volta per av
 func _ready() -> void:
 	theme = UIKit.theme()
 	sel_diff = UIKit.profile().settings().get("default_difficulty", "normal")
+	MVCardView.apply_palette()
 	var vs := get_viewport_rect().size
 	var arena := MVArenaBG.new()
 	arena.cycle = true
@@ -60,7 +61,7 @@ func _ready() -> void:
 	pulse.tween_property(duel, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
 	var left := _menu_panel(tr("PLAY AND BUILD"), UIKit.ACCENT, [
 		["Online", "mv_online", Color("3FD0E0")], ["Collection", "mv_collection", Color("8E7BFF")],
-		["Deck Builder", "mv_deck_builder", Color("5CA8FF")], ["Shop", "mv_shop", Color("E8C77E")], ["Season", "mv_season", Color("FFB347")]])
+		["Deck Builder", "mv_deck_builder", Color("5CA8FF")], ["Shop", "mv_shop", Color("E8C77E")], ["Season", "mv_season", Color("FFB347")], ["Challenges & Arena", "mv_modes", Color("B98CFF")]])
 	left.position = Vector2(28, 196 + oy * 0.6)
 	add_child(left)
 	var right := _menu_panel(tr("EXPLORE"), Color("FF7A8A"), [
@@ -69,7 +70,7 @@ func _ready() -> void:
 	right.position = Vector2(vs.x - 28 - 290, 196 + oy * 0.6)
 	add_child(right)
 	if not UIKit.profile().pd.data["tutorial"].get("done", false):
-		var tip := UIKit.label("Prima partita? Apri il Tutorial: 7 pagine brevi.", 16, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		var tip := UIKit.label("Prima partita? Apri il Tutorial: 8 pagine e una partita guidata.", 16, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 		tip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		tip.offset_top = -32
 		add_child(tip)

@@ -41,6 +41,7 @@ func _run(a: Array) -> void:
 			await _shot("%02d_%s_t%d" % [shots.size(), tag, b.g.turn])
 		var g = b.g
 		match k:
+			"hand_pick": b._answer([] if String(r.get("key", "")) == "mulligan" else [r["options"][0]])
 			"mulligan": b._answer(driver.want_mulligan(g, 0))
 			"dp": b._answer(driver.choose_dp(g, 0))
 			"main":

@@ -31,8 +31,10 @@ func _init() -> void:
 func _total(g: MVGame) -> int:
 	var n := 0
 	for pl in g.players:
-		n += pl.deck.size() + pl.hand.size() + pl.discard.size() + pl.exile.size() + pl.seal_cards.size() + pl.field.size()
+		n += pl.deck.size() + pl.hand.size() + pl.discard.size() + pl.exile.size() + pl.seal_cards.size()
 		for u in pl.field:
+			if not MVCards.is_token(u.card()):   # i token (Special Deck) non sono carte: nascono e spariscono in Campo
+				n += 1
 			if u.equip != null:
 				n += 1
 	return n
@@ -157,6 +159,13 @@ func _test_card(id: String) -> void:
 		if not g.can_play(0, inst):
 			for u3 in g.players[1].field:      # alcune Tecniche colpiscono solo Personaggi Esausti
 				u3.ready = false
+		if not g.can_play(0, inst):            # HIGH EDICT conta i tuoi Personaggi della Corte
+			for u4 in g.players[0].field:
+				u4.inst.card = u4.inst.card.duplicate()
+				u4.inst.card["family"] = "COURT"
+		if not g.can_play(0, inst) and id == "SD02-011":   # vuole un Construct DARK MOLA alleato: ne crea uno
+			g.leave_field(g.players[0].field.back(), "discard")
+			await g.create_token(0, "TK-001")
 		if not g.can_play(0, inst):
 			failed += 1
 			fails.append("%s: Tecnica MAIN senza bersagli su un tavolo pieno" % id)

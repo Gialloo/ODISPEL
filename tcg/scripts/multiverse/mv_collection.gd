@@ -31,7 +31,7 @@ func _ids() -> Array:
 	ids.sort()
 	return ids.filter(func(id):
 		var c := MVCards.card(id)
-		return (arch_f == "" or c["arch"] == arch_f) and (rar_f == "" or c["rarity"] == rar_f) \
+		return (arch_f == "" or MVCards.in_arch(c, arch_f)) and (rar_f == "" or c["rarity"] == rar_f) \
 			and (type_f == "" or c["type"] == type_f) and MVCards.matches(c, query) \
 			and (not owned_only or MVEconomy.owned(id) > 0))
 

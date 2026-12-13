@@ -44,6 +44,8 @@ func _run() -> void:
 			break
 		var r: Dictionary = b.req
 		match r.get("kind"):
+			"hand_pick":
+				b._answer([] if String(b.req.get("key", "")) == "mulligan" else [b.req["options"][0]]); continue
 			"mulligan":
 				b._answer(false); continue
 			"dp":
