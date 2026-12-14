@@ -196,4 +196,8 @@ func _draw_counters() -> void:
 		var cr := Rect2(Vector2(x, size.y * 0.5 - 15), Vector2(21, 30))
 		draw_style_box(UIKit.box(Color(0.12, 0.1, 0.25), Color(arch, 0.9), 4, 2), cr)
 		draw_string(b, Vector2(x + 28, size.y * 0.5 - 2), str(items[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
-		draw_string(f, Vector2(x + 28, size.y * 0.5 + 16), items[i][0], HORIZONTAL_ALIGNMENT_LEFT, cw - 34, 13, UIKit.MUTED)
+		# la scritta si rimpicciolisce fino a starci intera (colonna stretta della disposizione arena)
+		var lfs := 13
+		while lfs > 9 and f.get_string_size(items[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x > cw - 32:
+			lfs -= 1
+		draw_string(f, Vector2(x + 28, size.y * 0.5 + 16), items[i][0], HORIZONTAL_ALIGNMENT_LEFT, cw - 30, lfs, UIKit.MUTED)

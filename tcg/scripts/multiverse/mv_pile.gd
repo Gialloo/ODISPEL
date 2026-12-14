@@ -37,6 +37,9 @@ func _back(r: Rect2, faded := false) -> void:
 func _draw() -> void:
 	var b := UIKit.font("bold")
 	var f := UIKit.font("text")
+	if kind == "seal_badge":
+		_draw_seal_badge(b)
+		return
 	if kind == "seals":
 		var step := (size.y - 26) / maxf(1, total)
 		var cw := size.x
@@ -66,3 +69,39 @@ func _draw() -> void:
 	draw_circle(c, 19, Color(0.01, 0.01, 0.05, 0.85))
 	draw_arc(c, 19, 0, TAU, 28, Color(arch, 0.9), 2.0, true)
 	draw_string(b, c + Vector2(-19, 8), str(count), HORIZONTAL_ALIGNMENT_CENTER, 38, 22, Color.WHITE)
+
+
+## Disposizione «arena» (14/12/2026): i Sigilli diventano lo scudo accanto al Champion, come i punti vita
+## nei TCG digitali: numero grande su scudo di bronzo, sotto una pallina per Sigillo.
+func _draw_seal_badge(b: Font) -> void:
+	var w := size.x
+	var sh := minf(w * 1.15, size.y - 26.0)
+	var c := Vector2(w * 0.5, 8.0 + sh * 0.5)
+	var hw := sh * 0.42
+	var pts := PackedVector2Array([
+		c + Vector2(-hw, -sh * 0.46), c + Vector2(hw, -sh * 0.46), c + Vector2(hw, sh * 0.08),
+		c + Vector2(0, sh * 0.5), c + Vector2(-hw, sh * 0.08)])
+	var low := count <= 1
+	var fill := Color(0.42, 0.08, 0.1) if low else Color(0.2, 0.12, 0.07)
+	draw_colored_polygon(pts, fill)
+	draw_colored_polygon(PackedVector2Array([pts[0], pts[1], c + Vector2(0, -sh * 0.05)]), Color(1, 1, 1, 0.07))
+	var outline := pts.duplicate()
+	outline.append(pts[0])
+	draw_polyline(outline, Color(UIKit.GOLD, 0.95), 3.0, true)
+	var inner := PackedVector2Array()
+	for q in outline:
+		inner.append(c + (q - c) * 0.8)
+	draw_polyline(inner, Color(arch, 0.55), 1.5, true)
+	var fs := int(sh * 0.42)
+	draw_string(UIKit.font("display"), c + Vector2(-w * 0.5, fs * 0.36), str(count), HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color.WHITE)
+	# una pallina per Sigillo: accese quelle rimaste
+	var n := maxi(total, count)
+	var step := minf(12.0, (w - 4.0) / maxf(1, n))
+	var x0 := w * 0.5 - step * (n - 1) * 0.5
+	for i in n:
+		var on := i < count
+		var pc := Vector2(x0 + i * step, size.y - 10.0)
+		draw_circle(pc, 4.0, UIKit.GOLD if on else Color(0.2, 0.2, 0.25))
+		draw_arc(pc, 4.0, 0, TAU, 14, Color(1, 1, 1, 0.5 if on else 0.15), 1.0, true)
+	if label != "":
+		draw_string(b, Vector2(0, size.y - 18.0), label, HORIZONTAL_ALIGNMENT_CENTER, w, 11, Color(UIKit.GOLD, 0.8))

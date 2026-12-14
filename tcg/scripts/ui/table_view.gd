@@ -16,6 +16,11 @@ var quiet_slots := false      # Multiverse: slot vuoti appena accennati, compaio
 var glow_bottom := false       # slot liberi accesi (stai per schierare un Personaggio)
 var mid_y := 0.0
 var side_names := true      # scritte AVVERSARIO / TU (la battaglia Multiverse non le usa: disposizione alla Shadowverse)
+## Disposizione «arena» (autore, 14/12/2026): il tavolo diventa il palco a tutto schermo (shader arena_stage),
+## senza cornice; le file di Personaggi galleggiano sugli anelli incisi come nei TCG digitali moderni.
+var stage := false
+var stage_center := Vector2.ZERO
+var stage_rows: Array = []     # [Rect2] le due file, in coordinate locali: binario dorato sotto le carte
 
 
 func _ready() -> void:
@@ -43,6 +48,17 @@ func configure(rect: Rect2, mid: float, top: Color, bottom: Color) -> void:
 		m.set_shader_parameter("col_bottom", bottom)
 		m.set_shader_parameter("mid", mid_y / rect.size.y)
 		m.set_shader_parameter("px", rect.size)
+		var want := "arena_stage" if stage else "arena_mat"
+		if String(m.get_meta("kind", "arena_mat")) != want:
+			m.shader = UIKit.shader(want)
+			m.set_meta("kind", want)
+			m.set_shader_parameter("col_top", top)
+			m.set_shader_parameter("col_bottom", bottom)
+			m.set_shader_parameter("mid", mid_y / rect.size.y)
+			m.set_shader_parameter("px", rect.size)
+		if stage:
+			m.set_shader_parameter("center", stage_center - rect.position)
+			m.set_shader_parameter("scale", maxf(0.5, rect.size.y / 720.0))
 	queue_redraw()
 
 
@@ -53,6 +69,10 @@ func _process(_d: float) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
+	if stage:
+		_draw_stage_rows()
+		_draw_slots()
+		return
 	# cornice doppia: bordo scuro, filo luminoso, angoli dorati
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(0.02, 0.03, 0.05, 0.92), 26, 5), r.grow(3))
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), Color(UIKit.GOLD, 0.26), 26, 1), r)
@@ -72,6 +92,28 @@ func _draw() -> void:
 		for i in 4:
 			draw_circle(c, lr.size.x * (0.62 - i * 0.1), Color(lc, 0.05 + i * 0.03))
 		draw_arc(c, lr.size.x * 0.62, PI, TAU, 40, Color(lc, 0.5), 2.0, true)
+	_draw_slots()
+
+
+## Sotto ogni fila: un'ombra morbida e un binario d'oro con un rombo al centro (disposizione arena).
+func _draw_stage_rows() -> void:
+	for i in stage_rows.size():
+		var rr: Rect2 = stage_rows[i]
+		var col := col_top if i == 0 else col_bottom
+		draw_style_box(UIKit.box(Color(0.0, 0.0, 0.0, 0.22), Color(col, 0.10), 18, 1), rr.grow(10))
+		var y := rr.end.y + 9.0 if i == 1 else rr.position.y - 9.0
+		var x0 := rr.position.x + 10.0
+		var x1 := rr.end.x - 10.0
+		draw_line(Vector2(x0, y), Vector2(x1, y), Color(UIKit.GOLD, 0.35), 1.5, true)
+		var cx := (x0 + x1) * 0.5
+		var k := 5.0
+		draw_colored_polygon(PackedVector2Array([Vector2(cx, y - k), Vector2(cx + k, y), Vector2(cx, y + k), Vector2(cx - k, y)]), Color(UIKit.GOLD, 0.7))
+		for sx in [x0, x1]:
+			draw_circle(Vector2(sx, y), 2.5, Color(UIKit.GOLD, 0.6))
+
+
+func _draw_slots() -> void:
+	var f := UIKit.font("bold")
 	# slot dei Personaggi
 	var t := Time.get_ticks_msec() / 1000.0
 	for side in 2:

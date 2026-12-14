@@ -209,6 +209,12 @@ func _mv_column(P, s: Dictionary) -> void:
 		P.set_setting("colorblind", v)
 		MVCardView.apply_palette())
 	col.add_child(cbb)
+	var ct := CheckButton.new()   # 14/12/2026: la nuova disposizione «arena» è quella di partenza; la vecchia resta qui
+	ct.text = "Tavolo classico (disposizione precedente)"
+	ct.button_pressed = s.get("classic_table", false)
+	ct.add_theme_font_size_override("font_size", 20)
+	ct.toggled.connect(func(v): P.set_setting("classic_table", v))
+	col.add_child(ct)
 	var vo := CheckButton.new()
 	vo.text = "Voci dei Champion"
 	vo.button_pressed = s.get("voices", true)
