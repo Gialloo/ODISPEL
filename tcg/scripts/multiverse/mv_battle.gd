@@ -63,6 +63,15 @@ var zoom: Control
 var table: TableView
 var hud_me: MVHud
 var hud_op: MVHud
+## Disposizione «arena» (richiesta dell'autore, 14/12/2026, riferimenti Shadowverse: Worlds Beyond): Champion in alto
+## e in basso al centro con lo scudo dei Sigilli, due file al centro su un palco a tutto schermo, Energia e pulsante
+## rotondo di fine turno a destra, contatori mano/mazzo/scarti agli angoli, mano a ventaglio in basso a destra.
+## La disposizione precedente resta: Impostazioni › «Tavolo classico».
+var _stage := true
+var end_round: Button
+var _arena_cx := 0.0
+var _arena_band := Rect2()
+var _end_tw: Tween
 var cnt_me: MVHud
 var cnt_op: MVHud
 var name_me: Label
@@ -212,6 +221,7 @@ func _ready() -> void:
 	g.game_over.connect(_on_over)
 	UIKit.profile().pd.begin_match()
 	start_msec = Time.get_ticks_msec()
+	_stage = not bool(_setting("classic_table", false))
 	_build_ui()
 	resized.connect(func(): _dirty = true)
 	UIKit.music("play", arena.bottom_faction if arena.bottom_faction != "" else "menu")   # tema della tua Fazione
@@ -250,6 +260,8 @@ func _leader_line(p: int, lid: String, key: String) -> void:
 	pill.add_child(l)
 	fx.add_child(pill)
 	pill.position = Vector2(LEFT_W + 20, 150 if p == CPU else H() - 260)
+	if _stage and _arena_cx > 0.0:   # arena: la battuta sta al centro del palco, sotto o sopra il suo Champion
+		pill.position.x = _arena_cx - pill.get_combined_minimum_size().x * 0.5
 	pill.modulate.a = 0.0
 	var tw := pill.create_tween()
 	tw.tween_property(pill, "modulate:a", 1.0, 0.2)
@@ -371,6 +383,14 @@ func _build_ui() -> void:
 	side.add_theme_constant_override("separation", 8)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side_scroll.add_child(side)
+	end_round = Button.new()
+	end_round.text = tr("End turn")
+	end_round.visible = false
+	end_round.focus_mode = Control.FOCUS_ALL
+	end_round.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	end_round.add_theme_font_override("font", UIKit.font("display"))
+	end_round.pressed.connect(_try_end_turn)
+	add_child(end_round)
 	var menu_b := UIKit.button("Menu", _battle_menu, Vector2(64, 40), 15)
 	_style_battle_button(menu_b, GOLD_ACCENT)
 	menu_b.position = Vector2(8, 8)
@@ -551,8 +571,34 @@ func refresh() -> void:
 	var y_op_row := 4.0
 	var y_op := y_op_row + rowh + 6
 	var y_me := y_op + ch_ + band
+	var cx := (fx0 + fx1) * 0.5
+	var y_me_row_override := 0.0
+	if _stage:
+		# palco a tutto schermo: colonna destra (Energia, fine turno, azioni), campo centrato nel resto
+		right_w = ARENA_RIGHT_W
+		fx0 = 12.0
+		fx1 = w - right_w - 8.0
+		fw = fx1 - fx0
+		cx = (fx0 + fx1) * 0.5
+		rowh = clampf(h * 0.17, 74.0, 128.0)
+		lh = rowh
+		lw = lh / 1.4
+		y_op_row = 6.0
+		y_op = y_op_row + lh + clampf(h * 0.02, 6.0, 16.0)
+		var bottom_row := h - lh - 6.0
+		var avail := bottom_row - clampf(h * 0.02, 6.0, 16.0) - y_op
+		ch_ = minf(h * 0.25, (avail - 24.0) / 2.0)
+		cw = minf(ch_ / 1.4, (minf(fw, 900.0) - 4 * 14.0) / 5.0)
+		ch_ = cw * 1.4
+		band = avail - 2.0 * ch_
+		# il campo non passa mai sotto l'ispettore della colonna sinistra
+		cx = maxf(cx, LEFT_W + 14.0 + (5.0 * cw + 4.0 * clampf(cw * 0.1, 8.0, 16.0)) * 0.5)
+		y_me = y_op + ch_ + band
+		y_me_row_override = bottom_row
 	_band_y = y_op + ch_
 	var y_me_row := y_me + ch_ + 6
+	if _stage:
+		y_me_row = y_me_row_override
 	_hand_top = y_me_row
 	var me: MVGame.Player = g.players[HUMAN]
 	var op: MVGame.Player = g.players[CPU]
@@ -586,6 +632,26 @@ func refresh() -> void:
 	disc_op.position = Vector2(deck_op.position.x - 74, y_op_row)
 	disc_op.size = Vector2(68, rowh)
 	disc_op.set_state("discard", op.discard.size(), 0, NEUTRAL, tr("Discard"))
+	if _stage:
+		# Champion al centro; a destra lo scudo dei Sigilli; Mazzo e Scarti accanto (a sinistra i tuoi, a destra della CPU)
+		var pw := clampf(lh * 0.5, 44.0, 62.0)
+		var bw_ := clampf(lh * 0.52, 48.0, 66.0)
+		lead_me_pos = Vector2(cx - lw * 0.5, y_me_row)
+		seal_me.position = Vector2(lead_me_pos.x + lw + 10, y_me_row)
+		seal_me.size = Vector2(bw_, lh)
+		seal_me.set_state("seal_badge", me.leader.seals, int(me.leader.card().get("seals", 5)), my_col, tr("Seals"))
+		disc_me.position = Vector2(lead_me_pos.x - 12 - pw, y_me_row)
+		disc_me.size = Vector2(pw, lh)
+		deck_me.position = Vector2(disc_me.position.x - 8 - pw, y_me_row)
+		deck_me.size = Vector2(pw, lh)
+		lead_op_pos = Vector2(cx - lw * 0.5, y_op_row)
+		seal_op.position = Vector2(lead_op_pos.x + lw + 10, y_op_row)
+		seal_op.size = Vector2(bw_, lh)
+		seal_op.set_state("seal_badge", op.leader.seals, int(op.leader.card().get("seals", 5)), op_col, tr("Seals"))
+		deck_op.position = Vector2(seal_op.position.x + bw_ + 12, y_op_row)
+		deck_op.size = Vector2(pw, lh)
+		disc_op.position = Vector2(deck_op.position.x + pw + 8, y_op_row)
+		disc_op.size = Vector2(pw, lh)
 	# colonna destra: Energia CPU in alto, la tua in basso
 	var rx := w - right_w + 2
 	hud_op.position = Vector2(rx, 6)
@@ -596,8 +662,35 @@ func refresh() -> void:
 	hud_me.set_state(me, "", NEUTRAL, g.active == HUMAN and g.result.is_empty(), cost)
 	for x in [cnt_me, cnt_op, name_me, name_op] + name_bgs:
 		x.visible = false
+	var end_d := clampf(h * 0.16, 84.0, 116.0)
+	var mid_y := y_op + ch_ + band * 0.5
+	if _stage:
+		# colonna destra: contatori CPU in alto, Energia CPU, fine turno rotondo all'altezza della linea centrale, la tua Energia
+		var colw := right_w - 12.0
+		hud_op.position = Vector2(rx + 2, mid_y - end_d * 0.5 - 12 - 84)
+		hud_op.size = Vector2(colw, 84)
+		hud_me.position = Vector2(rx + 2, mid_y + end_d * 0.5 + 12)
+		hud_me.size = Vector2(colw, 100)
+		cnt_op.visible = true
+		cnt_op.position = Vector2(rx + 2, 6)
+		cnt_op.size = Vector2(colw, 48)
+		cnt_op.set_state(op, "", op_col, false, -1)
+		cnt_me.visible = true
+		cnt_me.position = Vector2(8, h - 54)
+		cnt_me.size = Vector2(minf(colw, deck_me.position.x - 20), 48)
+		cnt_me.set_state(me, "", my_col, false, -1)
+		end_round.size = Vector2(end_d, end_d)
+		end_round.position = Vector2(rx + 2 + (colw - end_d) * 0.5, mid_y - end_d * 0.5)
+		end_round.pivot_offset = end_round.size * 0.5
+		_style_end_round(end_d)
+		_arena_cx = cx
+		_arena_band = Rect2(fx0, y_op + ch_, fw, band)
 	# tavolo: solo le due file di Personaggi
 	var trect := Rect2(fx0 - 6, y_op - 6, fw + 12, y_me + ch_ + 6 - (y_op - 6))
+	table.stage = _stage
+	if _stage:
+		trect = Rect2(0, 0, w, h)   # il palco copre tutto lo schermo
+		table.stage_center = Vector2(cx, mid_y)
 	table.configure(trect, _band_y + band * 0.5, op_col, my_col)
 	table.quiet_slots = true
 	table.slots_top = []
@@ -609,8 +702,13 @@ func refresh() -> void:
 	_place(_unit_view(op.leader, Vector2(lw, lh)), op.leader, lead_op_pos, old_pos, -1)
 	_place(_unit_view(me.leader, Vector2(lw, lh)), me.leader, lead_me_pos, old_pos, 1)
 	var gap := (fw - 5 * cw) / 6.0
+	var row_x0 := fx0 + gap
+	if _stage:
+		gap = clampf(cw * 0.1, 8.0, 16.0)   # file compatte e centrate
+		row_x0 = cx - (5 * cw + 4 * gap) * 0.5
+		table.stage_rows = [Rect2(Vector2(row_x0, y_op), Vector2(5 * cw + 4 * gap, ch_)), Rect2(Vector2(row_x0, y_me), Vector2(5 * cw + 4 * gap, ch_))]
 	for i in MVGame.FIELD_SLOTS:
-		var x := fx0 + gap + i * (cw + gap)
+		var x := row_x0 + i * (cw + gap)
 		table.slots_top.append(Rect2(Vector2(x, y_op) - trect.position, Vector2(cw, ch_)))
 		table.slots_bottom.append(Rect2(Vector2(x, y_me) - trect.position, Vector2(cw, ch_)))
 		if i < op.field.size():
@@ -627,10 +725,15 @@ func refresh() -> void:
 		back.face_up = false
 		back.interactive = false
 		back.position = Vector2(fx0 + 10 + i * 30, y_op_row + 30 + absf(i - (nb - 1) * 0.5) * 2)
+		if _stage:   # dorsi a ventaglio a sinistra del Champion avversario
+			back.position = Vector2(lead_op_pos.x - 24 - bw - (nb - 1 - i) * 26, y_op_row + 18 + absf(i - (nb - 1) * 0.5) * 2)
 		back.pivot_offset = back.size * 0.5
 		back.rotation = deg_to_rad((i - (nb - 1) * 0.5) * -5.0)
 		board.add_child(back)
-	_count_pill(Vector2(fx0 + 14 + maxi(0, nb - 1) * 30 + bw - 8, y_op_row + 18), nb, tr("in hand"))
+	if _stage:
+		_count_pill(Vector2(lead_op_pos.x - 24 - bw - maxi(0, nb - 1) * 26 - 8, y_op_row + 4), nb, tr("in hand"))
+	else:
+		_count_pill(Vector2(fx0 + 14 + maxi(0, nb - 1) * 30 + bw - 8, y_op_row + 18), nb, tr("in hand"))
 	# Scarti: l'ultima carta scartata è scoperta e si può ispezionare; tenendola premuta (o col tasto destro) si apre l'elenco
 	for pp in [[disc_me, me, HUMAN], [disc_op, op, CPU]]:
 		var pile: MVPile = pp[0]
@@ -654,6 +757,13 @@ func refresh() -> void:
 	var n := me.hand.size()
 	var hx0 := disc_me.position.x + disc_me.size.x + 12
 	var hspan := fx1 - hx0
+	if _stage:
+		# mano a ventaglio in basso a destra, dallo scudo dei Sigilli alla colonna destra
+		hh = clampf(lh * 1.12, 76.0, 150.0)
+		hw = hh / 1.4
+		hand_top = h - hh - 6.0
+		hx0 = seal_me.position.x + seal_me.size.x + 14
+		hspan = w - right_w - 6.0 - hx0
 	var step := minf(hw + 6, (hspan - hw) / maxf(1, n - 1)) if n > 1 else 0.0
 	var hx := hx0 + maxf(0.0, (hspan - (step * (n - 1) + hw)) * 0.5)
 	var sel_view: MVCardView = null
@@ -719,20 +829,29 @@ func refresh() -> void:
 	banner.text = MVCards.localize(banner.text)
 	info.text = MVCards.localize(info.text)
 	turn_lbl.text = (tr("TURN %d") % g.turn) if g.turn > 0 else ""
-	info_bg.position = Vector2(rx - 4, 108)
-	turn_lbl.position = Vector2(rx + 6, 114)
+	var iy := 60.0 if _stage else 108.0   # arena: la fascia del turno sale sotto i contatori della CPU
+	info_bg.position = Vector2(rx - 4, iy)
+	turn_lbl.position = Vector2(rx + 6, iy + 6)
 	turn_lbl.size = Vector2(right_w - 24, 26)
-	banner.position = Vector2(rx + 6, 140)
+	banner.position = Vector2(rx + 6, iy + 32)
 	banner.size = Vector2(right_w - 24, 26)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	banner.add_theme_font_size_override("font_size", 16 if banner.text.length() > 16 else 18)
-	info.position = Vector2(rx + 6, 168)
+	info.position = Vector2(rx + 6, iy + 60)
 	info.size = Vector2(right_w - 24, 60)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var ih := 0.0
 	if info.text != "":
 		ih = info.get_theme_font("font").get_multiline_string_size(info.text, HORIZONTAL_ALIGNMENT_LEFT, info.size.x, info.get_theme_font_size("font_size")).y + 10
-	info_bg.size = Vector2(right_w, (66.0 if banner.text != "" else 40.0) + minf(ih, 110.0))
+	var info_max := 110.0
+	if _stage:
+		info_max = maxf(20.0, hud_op.position.y - 10.0 - iy - 66.0)
+	info_bg.size = Vector2(right_w, (66.0 if banner.text != "" else 40.0) + minf(ih, info_max))
+	if _stage and not end_round.visible:
+		# testo lungo (difese, BURST...): la fascia si allunga e l'Energia della CPU scende sotto, mai sopra il testo
+		info_bg.size.y = (66.0 if banner.text != "" else 40.0) + minf(ih, 190.0)
+		info.size.y = info_bg.size.y - 60.0
+		hud_op.position.y = maxf(hud_op.position.y, info_bg.position.y + info_bg.size.y + 8.0)
 	_toast_top = info_bg.position.y + info_bg.size.y + 10
 	var sh := 0.0
 	for b in side.get_children():
@@ -751,11 +870,26 @@ func refresh() -> void:
 	action_bg.position = side_scroll.position - Vector2(5, 9)
 	action_bg.size = side_scroll.size + Vector2(10, 18)
 	_toast_bottom = side_scroll.position.y - 8
+	if _stage:
+		# azioni sotto la tua Energia; se il pulsante rotondo non serve, salgono al suo posto e l'Energia scende
+		var top := hud_me.position.y + hud_me.size.y + 10.0
+		var bottom := h - 8.0
+		if not end_round.visible:
+			top = hud_op.position.y + hud_op.size.y + 10.0
+			hud_me.position.y = h - hud_me.size.y - 6.0
+			bottom = hud_me.position.y - 10.0
+		side_h = minf(sh, maxf(60.0, bottom - top))
+		side_scroll.position = Vector2(rx - 2, top)
+		side_scroll.size = Vector2(right_w - 8, side_h)
+		action_bg.position = side_scroll.position - Vector2(5, 9)
+		action_bg.size = side_scroll.size + Vector2(10, 18)
+		_toast_bottom = side_scroll.position.y - 8
 	_show_events()
 
 
 const LEFT_W := 214.0
 const RIGHT_W := 206.0
+const ARENA_RIGHT_W := 200.0
 # Palette globale approvata dall'autore (11/12/2026): Graphite, Midnight Blue, Silver, Gold.
 const GRAPHITE := Color("11151B")                # superfici e pannelli
 const MIDNIGHT := Color("172638")                # profondità
@@ -796,19 +930,26 @@ var _rules_ov: Control = null
 func _layout_left() -> void:
 	var h := H()
 	var log_top := h * 0.7 if _log_open else h
+	if _stage:
+		log_top = maxf(h * 0.5, h - 60.0 - 170.0) if _log_open else h - 60.0   # registro corto, sopra i tuoi contatori
 	insp_bg.position = Vector2(6, 54)
 	insp_bg.size = Vector2(LEFT_W - 8, log_top - 54 - (8 if _log_open else 6))
 	_layout_viewer(LEFT_W, log_top)
+	if _stage:   # arena: l'ispettore compare solo quando indichi o tocchi una carta, il palco resta libero
+		var on := _viewer_unit != null or (_viewer_card != null and not (_viewer_card as Dictionary).is_empty())
+		insp_bg.visible = on
+		viewer.visible = on
 	hint_lbl.visible = false
 	log_bg.visible = _log_open
 	log_box.visible = _log_open
 	log_btn.text = tr("Log") + (" ▾" if _log_open else " ▸")
 	if not _log_open:
 		return
+	var log_bottom := h - 60.0 if _stage else h
 	log_bg.position = Vector2(6, log_top)
-	log_bg.size = Vector2(LEFT_W - 8, h - log_top - 6)
+	log_bg.size = Vector2(LEFT_W - 8, log_bottom - log_top - 6)
 	log_box.position = Vector2(12, log_top + 6)
-	log_box.size = Vector2(LEFT_W - 20, h - log_top - 16)
+	log_box.size = Vector2(LEFT_W - 20, log_bottom - log_top - 16)
 	log_box.text = _log_bbcode(6)
 
 
@@ -1081,6 +1222,27 @@ func _style_battle_button(b: Button, accent: Color = GOLD_ACCENT) -> void:
 	b.add_theme_color_override("font_disabled_color", Color("788391"))
 
 
+## Fine turno rotondo (disposizione arena): disco blu notte con doppio anello d'oro e bronzo, testo grande.
+func _style_end_round(d: float) -> void:
+	var r := int(d * 0.5)
+	var mk := func(bg: Color, border: Color, glow: float) -> StyleBoxFlat:
+		var sb := UIKit.box(bg, border, r, 5)
+		sb.shadow_color = Color(UIKit.GOLD, glow)
+		sb.shadow_size = 14 if glow > 0.0 else 0
+		sb.anti_aliasing = true
+		return sb
+	end_round.add_theme_stylebox_override("normal", mk.call(Color("13233A"), Color(GOLD_ACCENT), 0.35))
+	end_round.add_theme_stylebox_override("hover", mk.call(Color("1B3352"), Color(GOLD_ACCENT).lightened(0.25), 0.55))
+	end_round.add_theme_stylebox_override("pressed", mk.call(Color("0C1726"), Color("8C5A2E"), 0.2))
+	end_round.add_theme_stylebox_override("focus", mk.call(Color(0, 0, 0, 0), Color.WHITE, 0.0))
+	end_round.add_theme_stylebox_override("disabled", mk.call(Color("11151B"), Color(SILVER, 0.4), 0.0))
+	end_round.add_theme_font_size_override("font_size", int(clampf(d * 0.2, 16.0, 23.0)))
+	end_round.add_theme_color_override("font_color", Color("F3E2B8"))
+	end_round.add_theme_color_override("font_hover_color", Color.WHITE)
+	end_round.add_theme_constant_override("outline_size", 4)
+	end_round.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+
+
 func _btn(text: String, cb: Callable, gold := false) -> Button:
 	text = MVCards.localize(text)
 	var compact_ui := H() < 520.0
@@ -1102,6 +1264,10 @@ func _btn(text: String, cb: Callable, gold := false) -> Button:
 func _build_side() -> void:
 	for ch in side.get_children():
 		ch.queue_free()
+	if _end_tw != null and _end_tw.is_valid():
+		_end_tw.kill()
+	end_round.visible = false
+	end_round.scale = Vector2.ONE
 	var k := String(req.get("kind", ""))
 	banner.text = ""
 	info.text = ""
@@ -1163,11 +1329,15 @@ func _build_side() -> void:
 				for ab in g.activatables(HUMAN):        # Special Deck: abilità del Leader e delle carte
 					var aid := String(ab["id"])
 					_btn("%s (%d E)" % [ab["label"], int(ab["cost"])], func(): _answer({"type": "ability", "id": aid}))
-				var eb := _btn(tr("End turn"), _try_end_turn, true)
-				var end_turn_h := 60.0 if H() < 520.0 else 76.0
-				eb.custom_minimum_size = Vector2(196, end_turn_h)
-				eb.add_theme_font_size_override("font_size", 18 if H() < 520.0 else 23)
-				eb.pivot_offset = Vector2(98, end_turn_h * 0.5)
+				var eb: Button = end_round
+				if _stage:   # pulsante rotondo a destra, all'altezza della linea centrale
+					end_round.visible = true
+				else:
+					eb = _btn(tr("End turn"), _try_end_turn, true)
+					var end_turn_h := 60.0 if H() < 520.0 else 76.0
+					eb.custom_minimum_size = Vector2(196, end_turn_h)
+					eb.add_theme_font_size_override("font_size", 18 if H() < 520.0 else 23)
+					eb.pivot_offset = Vector2(98, end_turn_h * 0.5)
 				var nothing_left := true
 				for inst in g.players[HUMAN].hand:
 					if g.can_play(HUMAN, inst):
@@ -1178,6 +1348,8 @@ func _build_side() -> void:
 				if nothing_left:
 					# niente altro da fare: il pulsante pulsa per invitarti a passare il turno
 					var tw := eb.create_tween().set_loops()
+					if eb == end_round:
+						_end_tw = tw
 					tw.tween_property(eb, "scale", Vector2(1.05, 1.05), 0.5).set_trans(Tween.TRANS_SINE)
 					tw.tween_property(eb, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
 		"targets":
@@ -1602,6 +1774,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			_clear_sel()
 	if big_ov.visible and ((e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)):
 		_hide_big()
+	elif _stage and insp_bg.visible and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		_set_detail(null, null)   # tocco sul palco vuoto: l'ispettore si chiude
 	if zoom.visible and ((e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)):
 		zoom.visible = false
 
@@ -1741,6 +1915,12 @@ func _toast(text: String, col: Color) -> void:
 	_toasts.append(pill)
 	pill.size = Vector2(RIGHT_W - 10, ph)
 	pill.position = Vector2(W() - RIGHT_W + 1, _toast_top)
+	if _stage:   # arena: gli avvisi nella fascia tra le due file, al centro del palco
+		l.custom_minimum_size.x = 340
+		pill.reset_size()
+		ph = pill.get_combined_minimum_size().y
+		pill.size = Vector2(360, ph)
+		pill.position = Vector2(_arena_cx - 180, _arena_band.position.y + 4)
 	pill.modulate.a = 0.0
 	var tw := pill.create_tween()
 	var wait := maxf(0.0, (_splash_until - Time.get_ticks_msec()) / 1000.0)

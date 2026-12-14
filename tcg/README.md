@@ -331,6 +331,21 @@ godot --path . -s tools/mv_screens.gd -- user://qa_shots A2 X1 it
 
 Per l'audit visivo, controllare almeno 390×844 mobile, 768×1024 tablet e 1280×720 desktop.
 
+## Versione 3.2 (14/12/2026): tavolo «arena»
+
+Richiesta dell'autore: HUD e qualità grafica come nei TCG digitali moderni (riferimento: Shadowverse: Worlds Beyond, solo le convenzioni del genere, nessuna arte o cornice copiata).
+
+- Palco a tutto schermo (shader `arena_stage`): notte blu, anelli incisi in bronzo e oro che girano piano, tacche runiche, raggi, polvere d'oro; colori dei due Champion in alto e in basso. Un solo passaggio, senza texture.
+- Champion al centro in alto e in basso, con accanto lo scudo dei Sigilli (numero grande + una pallina per Sigillo); Mazzo e Scarti accanto.
+- Due file di Personaggi compatte e centrate, con un binario d'oro sotto ognuna.
+- Colonna destra: contatori della CPU, fascia del turno, Energia della CPU, pulsante **rotondo** di fine turno all'altezza della linea centrale, la tua Energia, poi le azioni.
+- Contatori mano/mazzo/scarti agli angoli (CPU in alto a destra, tu in basso a sinistra); mano a ventaglio in basso a destra; dorsi della mano avversaria accanto al suo Champion.
+- Ispettore della carta solo quando indichi o tocchi una carta (un tocco sul palco vuoto lo chiude); avvisi e battute al centro del palco.
+- La disposizione precedente resta: Impostazioni › «Tavolo classico (disposizione precedente)».
+- Prova: `tools/mv_screens.gd` ora risponde anche alle richieste che arrivavano durante la mossa dell'IA (abilità del Champion, contrattacco): prima la partita automatica si fermava a metà. Con `MV_CLASSIC=1` fotografa il tavolo classico.
+
+Verifica: partite intere automatiche con schermate a 1280×720 e 1600×720 (telefono 20:9), tavolo classico ancora funzionante, `check_scripts` senza errori, `prova_trascina` ok, `mv_pad_test` e `mv_hotseat_test` ok. `mv_tap_play_test` fallisce circa una volta su quattro anche sul codice di prima (richieste non gestite dalla prova), non per la nuova disposizione. Da provare su telefono vero.
+
 ## Limiti noti
 
 - L'arte è procedurale (shader): nessuna illustrazione vera, nessun asset copiato.

@@ -15,11 +15,13 @@ func _run(a: Array) -> void:
 	if a.size() > 3: Lang.apply(a[3])  # lingua: it / en
 	root.get_node("Profile").match_config = {"mv_deck": a[1] if a.size() > 1 else "A2", "mv_cpu_deck": a[2] if a.size() > 2 else "X1", "difficulty": "normal"}
 	root.get_node("Profile").pd.data["settings"]["fast_mode"] = true
+	root.get_node("Profile").pd.data["settings"]["classic_table"] = OS.get_environment("MV_CLASSIC") == "1"   # tavolo classico o arena
 	change_scene_to_file(UIKit.SCENES["mv_battle"])
 	await create_timer(1.0).timeout
 	var b = current_scene
 	b.ai.think_delay = 0.02
 	var driver := MVAI.new("ADAPTIVE")
+	_watch(b)
 	var shots := {}
 	var n := 0
 	var errors := 0
@@ -28,6 +30,8 @@ func _run(a: Array) -> void:
 		n += 1
 		var r: Dictionary = b.req
 		if r.is_empty():
+			if n % 600 == 0:
+				print("MVSCREENS in attesa: turno ", b.g.turn, " attivo ", b.g.active)
 			continue
 		var k := String(r["kind"])
 		var tag := k
@@ -134,6 +138,12 @@ func _run(a: Array) -> void:
 			"order_top": b._answer(driver.order_top(g, 0, r["cards"]))
 			"bottom_top": b._answer(driver.bottom_top(g, 0, r["card"]))
 			"yes_no": b._answer(true)
+			"power": b._answer(true)   # richieste rimaste senza risposta: la prova si fermava
+			"counter_choice": b._answer("COUNTER")
+			"card_pick": b._answer(r["cards"][0] if not (r["cards"] as Array).is_empty() else null)
+			_:
+				if n % 200 == 0:
+					print("MVSCREENS richiesta senza risposta: ", k, " ", r.get("key", ""))
 	await create_timer(1.2).timeout
 	await _shot("99_result")
 	print("MVSCREENS result=", b.g.result, " turns=", b.g.turn, " frames=", n)
@@ -144,3 +154,19 @@ func _shot(name: String) -> void:
 	await process_frame
 	var img := root.get_viewport().get_texture().get_image()
 	img.save_png("%s/%s.png" % [out, name])
+
+
+## Cane da guardia: alcune richieste (abilità del Champion, contrattacco) arrivano mentre il ciclo qui sopra
+## aspetta la mossa dell'IA, e nessuno risponde: la prova si fermava. Se una resta ferma, risponde lui.
+func _watch(b) -> void:
+	var last := ""
+	while is_instance_valid(b) and b.g.result.is_empty():
+		await create_timer(1.0).timeout
+		if not is_instance_valid(b):
+			return
+		var k := String(b.req.get("kind", ""))
+		if k != "" and k == last and k in ["power", "counter_choice", "yes_no"]:
+			print("MVSCREENS guardia: rispondo a ", k)
+			b._answer("COUNTER" if k == "counter_choice" else true)
+			k = ""
+		last = k
